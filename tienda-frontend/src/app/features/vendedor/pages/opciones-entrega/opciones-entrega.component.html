@@ -1,0 +1,74 @@
+<div class="opciones-entrega">
+  <div class="opciones-entrega__header">
+    <h1>Opciones de entrega</h1>
+    <button class="btn-agregar" (click)="abrirFormulario()">+ Agregar
+      opción</button>
+  </div>
+
+  <!-- Formulario -->
+  <div class="opciones-entrega__form" *ngIf="mostrarFormulario">
+    <h2>{{ editando ? 'Editar opción' : 'Nueva opción' }}</h2>
+
+    <div class="form-group">
+      <label>Nombre</label>
+      <input type="text" [(ngModel)]="form.nombre"
+        placeholder="Ej: Recoger en Tienda Centro">
+    </div>
+
+    <div class="form-group">
+      <label>Descripción</label>
+      <input type="text" [(ngModel)]="form.descripcion"
+        placeholder="Ej: Calle Principal #1, Col. Centro">
+    </div>
+
+    <div class="form-group">
+      <label>Tipo</label>
+      <select [(ngModel)]="form.tipo">
+        <option value="RecogerEnTienda">Recoger en tienda</option>
+        <option value="Domicilio">Entrega a domicilio</option>
+      </select>
+    </div>
+
+    <div class="form-group form-group--check">
+      <input type="checkbox" [(ngModel)]="form.activa" id="activa">
+      <label for="activa">Activa</label>
+    </div>
+
+    <div class="form-acciones">
+      <button class="btn-guardar" (click)="guardar()">Guardar</button>
+      <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Lista -->
+  <div class="opciones-entrega__lista">
+    <div class="opcion-card" *ngFor="let opcion of opciones">
+      <div class="opcion-card__info">
+        <div class="opcion-card__header">
+          <span class="opcion-card__tipo"
+            [ngClass]="opcion.tipo === 'Domicilio' ? 'tipo--domicilio' : 'tipo--tienda'">
+            {{ opcion.tipo === 'Domicilio' ? '🚚 Domicilio' :
+            '🏪 Recoger en tienda' }}
+          </span>
+          <span class="opcion-card__estado"
+            [ngClass]="opcion.activa ? 'estado--activa' : 'estado--inactiva'">
+            {{ opcion.activa ? 'Activa' : 'Inactiva' }}
+          </span>
+        </div>
+        <h3>{{ opcion.nombre }}</h3>
+        <p>{{ opcion.descripcion }}</p>
+      </div>
+      <div class="opcion-card__acciones">
+        <button class="btn-editar" (click)="editar(opcion)">Editar</button>
+        <button class="btn-toggle" (click)="toggle(opcion)">
+          {{ opcion.activa ? 'Desactivar' : 'Activar' }}
+        </button>
+        <button class="btn-eliminar"
+          (click)="eliminar(opcion.id, opcion.nombre)">Eliminar</button> </div>
+    </div>
+
+    <div class="opciones-entrega__vacio" *ngIf="opciones.length === 0">
+      <p>No hay opciones de entrega configuradas.</p>
+    </div>
+  </div>
+</div>

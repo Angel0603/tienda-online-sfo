@@ -1,0 +1,100 @@
+<div class="mi-pedido">
+  <div class="mi-pedido__header">
+    <h1>Consultar mi pedido</h1>
+    <p>Ingresa tu número de pedido y los últimos 4 dígitos de tu WhatsApp</p>
+  </div>
+
+  <div class="mi-pedido__buscador">
+    <div class="buscador-input">
+      <span class="buscador-prefix">#</span>
+      <input
+        type="number"
+        [(ngModel)]="numeroPedido"
+        placeholder="Ej: 1001"
+        (keyup.enter)="consultar()">
+    </div>
+    <div class="buscador-input buscador-input--digitos">
+      <input
+        type="text"
+        inputmode="numeric"
+        maxlength="4"
+        autocomplete="off"
+        [(ngModel)]="ultimosDigitos"
+        placeholder="Últimos 4 dígitos"
+        (keyup.enter)="consultar()">
+    </div>
+    <button class="btn-consultar" (click)="consultar()" [disabled]="cargando">
+      Consultar
+    </button>
+  </div>
+
+  <div class="mi-pedido__error" *ngIf="error">
+    <p>{{ error }}</p>
+  </div>
+
+  <div class="mi-pedido__resultado" *ngIf="pedido">
+    <!-- Estado -->
+    <div class="estado-card" [ngClass]="'estado-card--' + pedido.estado">
+      <div class="estado-card__icono">{{ estadoIcono[pedido.estado] }}</div>
+      <div class="estado-card__info">
+        <span class="estado-card__numero">Pedido #{{ pedido.numeroPedido
+          }}</span>
+        <span class="estado-card__label">{{ estadoLabel[pedido.estado] }}</span>
+      </div>
+    </div>
+
+    <!-- Progreso -->
+    <div class="progreso">
+      <div class="progreso__paso" *ngFor="let paso of pasos"
+        [class.activo]="esPasoActivo(paso.estado)"
+        [class.completado]="esPasoCompletado(paso.estado)">
+        <div class="progreso__circulo">{{ paso.icono }}</div>
+        <span class="progreso__label">{{ paso.label }}</span>
+      </div>
+    </div>
+
+    <!-- Mensajes del vendedor -->
+    <div class="avisos" *ngIf="avisos.length > 0">
+      <h3>📢 Mensajes del vendedor</h3>
+      <div class="aviso" *ngFor="let aviso of avisos">
+        <p class="aviso__mensaje">{{ aviso.mensaje }}</p>
+        <span class="aviso__fecha">{{ aviso.creadoEn | date:'dd/MM/yyyy HH:mm' }}</span>
+      </div>
+    </div>
+
+    <!-- Detalles -->
+    <div class="mi-pedido__detalle">
+      <div class="detalle-seccion">
+        <h3>Productos</h3>
+        <div class="detalle-item" *ngFor="let item of pedido.items">
+          <span>{{ item.cantidad }}x {{ item.nombreProducto }}</span>
+          <span>${{ item.precioUnitario * item.cantidad }}</span>
+        </div>
+        <div class="detalle-total">
+          <strong>Total</strong>
+          <strong>${{ pedido.total }}</strong>
+        </div>
+      </div>
+
+      <div class="detalle-seccion">
+        <h3>Entrega</h3>
+        <p *ngIf="pedido.nombreOpcionEntrega">
+          <strong>Opción:</strong> {{ pedido.nombreOpcionEntrega }}
+        </p>
+        <p *ngIf="pedido.direccionEntrega">
+          <strong>Dirección:</strong> {{ pedido.direccionEntrega }}
+        </p>
+        <p *ngIf="pedido.fechaRecogida">
+          <strong>Fecha de recogida:</strong> {{ pedido.fechaRecogida }}
+        </p>
+      </div>
+
+      <div class="detalle-seccion">
+        <h3>Cliente</h3>
+        <p><strong>Nombre:</strong> {{ pedido.clienteNombre }}</p>
+        <p><strong>Fecha del pedido:</strong> {{ pedido.creadoEn |
+          date:'dd/MM/yyyy HH:mm' }}</p>
+      </div>
+    </div>
+  </div>
+</div>

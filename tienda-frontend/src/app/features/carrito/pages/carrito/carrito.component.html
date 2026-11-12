@@ -1,0 +1,90 @@
+<div class="carrito">
+  <div class="carrito__header">
+    <h1>Tu carrito</h1>
+    <a routerLink="/catalogo" class="btn-seguir">← Seguir comprando</a>
+  </div>
+
+  <div class="carrito__vacio" *ngIf="vacio">
+    <p>Tu carrito está vacío.</p>
+    <a routerLink="/catalogo" class="btn-primary">Ver catálogo</a>
+  </div>
+
+  <div class="carrito__contenido" *ngIf="!vacio">
+    <div class="carrito__grupos">
+
+      <!-- Con varios vendedores hay que avisar antes de que el cliente pida:
+           cada vendedor entrega por su cuenta y se piden en chats distintos -->
+      <div class="aviso-multiple" *ngIf="variosVendedores">
+        <strong>Tu compra se divide en {{ grupos.length }} pedidos</strong>
+        <p>
+          Los productos son de {{ grupos.length }} vendedores distintos y cada uno
+          entrega por su cuenta. Abre el chat de cada vendedor para cerrar su parte;
+          el código de pedido es el mismo para todos.
+        </p>
+      </div>
+
+      <!-- Un bloque por vendedor -->
+      <section class="grupo" *ngFor="let grupo of grupos"
+        [class.grupo--pedido]="yaPedido(grupo)">
+
+        <header class="grupo__header">
+          <div class="grupo__vendedor">
+            <span class="grupo__etiqueta">Vendedor</span>
+            <h2>{{ grupo.nombre }}</h2>
+          </div>
+          <span class="grupo__estado" *ngIf="yaPedido(grupo)">Chat abierto</span>
+        </header>
+
+        <div class="carrito__item" *ngFor="let item of grupo.items">
+          <img [src]="item.imagenUrl || 'assets/images/placeholder.png'"
+            [alt]="item.nombre">
+          <div class="carrito__item-info">
+            <h3>{{ item.nombre }}</h3>
+            <p>${{ item.precio }} c/u</p>
+          </div>
+          <div class="cantidad-control">
+            <button (click)="decrementar(item)" aria-label="Quitar uno">−</button>
+            <span>{{ item.cantidad }}</span>
+            <button (click)="incrementar(item)" aria-label="Agregar uno">+</button>
+          </div>
+          <span class="carrito__item-subtotal">${{ item.precio * item.cantidad }}</span>
+          <button class="btn-eliminar" (click)="eliminar(item.id)"
+            aria-label="Quitar del carrito">✕</button>
+        </div>
+
+        <footer class="grupo__footer">
+          <div class="grupo__subtotal">
+            <span>Subtotal de este pedido:</span>
+            <strong>${{ grupo.subtotal.toFixed(2) }}</strong>
+          </div>
+          <button class="btn-whatsapp" (click)="pedirPorWhatsapp(grupo)"
+            [class.btn-whatsapp--pedido]="yaPedido(grupo)"
+            [disabled]="enviandoDe !== ''">
+            {{ textoBoton(grupo) }}
+          </button>
+        </footer>
+      </section>
+    </div>
+
+    <div class="carrito__resumen">
+      <h2>Resumen</h2>
+
+      <div class="resumen__linea" *ngFor="let grupo of grupos">
+        <span>{{ grupo.nombre }}</span>
+        <span>${{ grupo.subtotal.toFixed(2) }}</span>
+      </div>
+
+      <div class="carrito__total">
+        <span>Total:</span>
+        <strong>${{ total.toFixed(2) }}</strong>
+      </div>
+
+      <p class="resumen__nota" *ngIf="variosVendedores">
+        Son {{ grupos.length }} pedidos por separado. Cada vendedor te confirmará
+        el suyo por WhatsApp.
+      </p>
+
+      <button class="btn-vaciar" (click)="vaciar()">Vaciar carrito</button>
+    </div>
+  </div>
+</div>

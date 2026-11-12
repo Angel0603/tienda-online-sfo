@@ -1,0 +1,32 @@
+<div class="producto-card" *ngIf="producto">
+  <div class="producto-card__imagen">
+    <img [src]="producto.imagenUrl || 'assets/images/placeholder.png'" 
+         [alt]="producto.nombre">
+    <span class="producto-card__badge" *ngIf="!producto.disponible">Agotado</span>
+  </div>
+
+  <div class="producto-card__info">
+    <h3 class="producto-card__nombre">{{ producto.nombre }}</h3>
+    <p class="producto-card__descripcion">{{ producto.descripcion }}</p>
+
+    <div class="producto-card__precios">
+      <span class="precio-menudeo">${{ producto.precioMenudeo }}</span>
+      <span class="precio-mayoreo" *ngIf="producto.precioMayoreo">
+        Mayoreo ({{ producto.cantidadMayoreo }}+): ${{ producto.precioMayoreo }}
+      </span>
+    </div>
+  </div>
+
+  <div class="producto-card__acciones">
+    <div class="cantidad-control">
+      <button (click)="decrementar()">−</button>
+      <span>{{ cantidad }}</span>
+      <button (click)="incrementar()">+</button>
+    </div>
+    <button class="btn-agregar" 
+            [disabled]="!producto.disponible"
+            (click)="agregarAlCarrito()">
+      Agregar al carrito
+    </button>
+  </div>
+</div>

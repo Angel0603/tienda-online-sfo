@@ -1,0 +1,92 @@
+.pedido-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.2rem;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  margin-bottom: 1rem;
+  border-left: 4px solid #ccc;
+
+  &--pendiente { border-left-color: #f39c12; }
+  &--confirmado { border-left-color: #3498db; }
+  &--en_camino { border-left-color: #9b59b6; }
+  &--entregado { border-left-color: #2ecc71; }
+  &--cancelado { border-left-color: #e74c3c; }
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.8rem;
+  }
+
+  &__id {
+    font-weight: 700;
+    color: #1a1a2e;
+    margin-right: 8px;
+    font-family: monospace;
+  }
+
+  &__fecha {
+    font-size: 0.8rem;
+    color: #999;
+  }
+
+  &__cliente {
+    margin-bottom: 0.8rem;
+    p {
+      margin: 2px 0;
+      font-size: 0.9rem;
+      color: #444;
+    }
+  }
+
+  &__items {
+    background: #f9f9f9;
+    border-radius: 8px;
+    padding: 0.8rem;
+    margin-bottom: 0.8rem;
+  }
+
+  &__item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    color: #555;
+    padding: 3px 0;
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__total {
+    font-size: 1rem;
+    color: #1a1a2e;
+  }
+}
+
+.estado {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+
+  &--pendiente { background: #fef3cd; color: #856404; }
+  &--confirmado { background: #cfe2ff; color: #084298; }
+  &--en_camino { background: #e8d5f5; color: #6f42c1; }
+  &--entregado { background: #d1e7dd; color: #0f5132; }
+  &--cancelado { background: #f8d7da; color: #842029; }
+}
+
+select {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: #444;
+  cursor: pointer;
+  &:focus { outline: none; border-color: #1a1a2e; }
+}

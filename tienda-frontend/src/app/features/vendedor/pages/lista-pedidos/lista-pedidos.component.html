@@ -1,0 +1,151 @@
+<section class="pedidos">
+  <header class="pedidos__encabezado">
+    <h1>Pedidos</h1>
+    <button class="btn-actualizar" (click)="cargar()" [disabled]="cargando">
+      {{ cargando ? 'Actualizando...' : '↻ Actualizar' }}
+    </button>
+  </header>
+
+  <!-- Filtros por estado -->
+  <div class="pedidos__filtros">
+    <button class="chip" [class.chip--activo]="filtro === 'todos'"
+      (click)="setFiltro('todos')">
+      Todos <span class="chip__n">{{ contar('todos') }}</span>
+    </button>
+    <button
+      *ngFor="let e of estados"
+      class="chip chip--{{ e.valor }}"
+      [class.chip--activo]="filtro === e.valor"
+      (click)="setFiltro(e.valor)">
+      {{ e.etiqueta }} <span class="chip__n">{{ contar(e.valor) }}</span>
+    </button>
+  </div>
+
+  <input
+    class="pedidos__buscar"
+    type="search"
+    placeholder="Buscar por número, nombre o teléfono"
+    [(ngModel)]="busqueda"
+    (ngModelChange)="limite = 20" />
+
+  <p class="pedidos__msg" *ngIf="cargando && !pedidos.length">Cargando
+    pedidos...</p>
+  <p class="pedidos__msg pedidos__msg--error" *ngIf="error">
+    No se pudieron cargar los pedidos. Toca "Actualizar" para reintentar.
+  </p>
+  <p class="pedidos__msg" *ngIf="!cargando && !error && !filtrados.length">
+    No hay pedidos {{ filtro === 'todos' ? '' : 'con este estado' }}.
+  </p>
+
+  <article class="pedido" *ngFor="let p of visibles; trackBy: trackById">
+    <div class="pedido__cabecera">
+      <div>
+        <strong class="pedido__num">#{{ p.numeroPedido }}</strong>
+        <span class="pedido__fecha">{{ p.creadoEn | date:'dd/MM/yyyy HH:mm'
+          }}</span>
+      </div>
+      <span class="badge badge--{{ p.estado }}">{{ etiqueta(p.estado) }}</span>
+    </div>
+
+    <p class="pedido__cliente">
+      {{ p.clienteNombre }}
+      <a [href]="whatsappUrl(p)" target="_blank" rel="noopener">{{
+        p.clienteTelefono }}</a>
+    </p>
+
+    <p class="pedido__cliente" *ngIf="p.numeroAlterno as alterno">
+      📞 Alterno:
+      <a [href]="'tel:+52' + alterno">{{ alterno.slice(0, 3) }} {{ alterno.slice(3, 6) }} {{ alterno.slice(6) }}</a>
+    </p>
+
+    <p class="pedido__direccion">
+      📍 {{ p.direccionTexto }}
+      <small *ngIf="p.nombreOpcionEntrega"> · {{ p.nombreOpcionEntrega
+        }}</small>
+    </p>
+
+    <ul class="pedido__items">
+      <li *ngFor="let i of p.items">
+        {{ i.cantidad }} × {{ i.nombreProducto }}
+        <span class="pedido__precio">{{ i.cantidad * i.precioUnitario | currency
+          }}</span>
+      </li>
+    </ul>
+
+    <div class="pedido__pie">
+      <strong>Total: {{ p.total | currency }}</strong>
+
+      <div class="pedido__acciones">
+        <button class="btn-aviso" (click)="abrirAviso(p)">
+          📢 Avisar al cliente
+                    <span class="btn-aviso__n" *ngIf="contarAvisos(p) > 0">{{ contarAvisos(p) }}</span>
+        </button>
+
+        <button
+          *ngIf="p.mapaUrl"
+          class="btn-mapa"
+          (click)="abrirMapa(p)"
+          [title]="p.tieneCoordenadas ? 'Ubicación exacta compartida por el cliente' : 'Búsqueda aproximada por la dirección escrita'">
+          🗺️ {{ p.tieneCoordenadas ? 'Abrir en mapa' : 'Buscar en mapa' }}
+        </button>
+
+        <select
+          class="select-estado"
+          [ngModel]="p.estado"
+          (ngModelChange)="cambiarEstado(p, $event)"
+          [disabled]="actualizandoId === p.id">
+          <option *ngFor="let e of estados" [value]="e.valor">{{ e.etiqueta
+            }}</option>
+        </select>
+      </div>
+    </div>
+  </article>
+
+  <button class="btn-mas" *ngIf="filtrados.length > limite" (click)="verMas()">
+    Ver más ({{ filtrados.length - limite }})
+  </button>
+
+  <!-- Aviso al cliente -->
+  <div class="modal" *ngIf="pedidoAviso" (click)="cerrarAviso()">
+    <div class="modal__caja" (click)="$event.stopPropagation()">
+      <h2>Aviso al pedido #{{ pedidoAviso.numeroPedido }}</h2>
+      <p class="modal__sub">
+        Le llegará por WhatsApp a {{ pedidoAviso.clienteNombre }} ({{
+        pedidoAviso.clienteTelefono }}).
+      </p>
+
+      <div class="plantillas">
+        <button type="button" class="plantilla" *ngFor="let t of plantillas"
+          (click)="usarPlantilla(t.texto)">
+          {{ t.titulo }}
+        </button>
+      </div>
+
+      <textarea
+        class="modal__texto"
+        rows="5"
+        [maxlength]="maxAviso"
+        placeholder="Escribe el mensaje para el cliente..."
+        [(ngModel)]="textoAviso"></textarea>
+      <small class="modal__contador">{{ textoAviso.length }}/{{ maxAviso
+        }}</small>
+
+      <ul class="modal__historial" *ngIf="pedidoAviso.avisos?.length">
+        <li *ngFor="let a of pedidoAviso.avisos">
+          <span>{{ a.creadoEn | date:'dd/MM HH:mm' }}</span>
+          {{ a.mensaje }}
+          <em *ngIf="!a.enviadoWhatsapp"> (no se envió)</em>
+        </li>
+      </ul>
+
+      <div class="modal__acciones">
+        <button class="btn-cancelar" (click)="cerrarAviso()"
+          [disabled]="enviandoAviso">Cancelar</button>
+        <button class="btn-enviar" (click)="enviarAviso()"
+          [disabled]="enviandoAviso">
+          {{ enviandoAviso ? 'Enviando...' : 'Enviar por WhatsApp' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

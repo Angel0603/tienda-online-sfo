@@ -1,0 +1,172 @@
+<div class="gestion-productos">
+    <div class="gestion-productos__header">
+        <h1>Mis productos</h1>
+        <button class="btn-agregar" (click)="abrirFormulario()">+ Agregar
+            producto</button>
+    </div>
+
+    <!-- Formulario -->
+    <div class="gestion-productos__form" *ngIf="mostrarFormulario">
+        <h2>{{ editando ? 'Editar producto' : 'Nuevo producto' }}</h2>
+
+        <div class="form-group form-group--full">
+            <label>Imagen del producto</label>
+            <div class="imagen-upload">
+                <input type="file"
+                    id="imagenFile"
+                    accept="image/*"
+                    (change)="onImagenSeleccionada($event)">
+                <label for="imagenFile" class="btn-upload">📷 Seleccionar
+                    imagen</label>
+
+                <img *ngIf="vistaPreviaUrl || form.imagenUrl"
+                    [src]="vistaPreviaUrl || form.imagenUrl"
+                    class="imagen-preview"
+                    alt="Vista previa">
+
+                <p class="imagen-estado" *ngIf="archivoOriginal">
+                    <span *ngIf="procesandoFondo">⏳ Eliminando fondo y
+                        subiendo...</span>
+                    <span *ngIf="!procesandoFondo && subiendoOriginal">⏳
+                        Subiendo imagen...</span>
+                    <span *ngIf="!imagenOcupada">✓ Imagen lista</span>
+                </p>
+
+                <div class="imagen-acciones" *ngIf="archivoOriginal">
+                    <button type="button"
+                        class="btn-quitar-fondo"
+                        (click)="quitarFondo()"
+                        [disabled]="procesandoFondo || sinFondo || guardando">
+                        {{ procesandoFondo ? 'Eliminando fondo...' : (sinFondo ?
+                        '✓ Fondo eliminado' : '✂️ Eliminar fondo') }}
+                    </button>
+                    <button type="button"
+                        class="btn-restaurar"
+                        *ngIf="sinFondo"
+                        (click)="restaurarOriginal()"
+                        [disabled]="guardando">
+                        Restaurar original
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Nombre</label>
+                <input type="text" [(ngModel)]="form.nombre"
+                    placeholder="Ej: Bocina Bluetooth">
+            </div>
+
+            <div class="form-group">
+                <label>Precio menudeo</label>
+                <input type="number" [(ngModel)]="form.precioMenudeo"
+                    placeholder="0.00">
+            </div>
+
+            <div class="form-group">
+                <label>Precio mayoreo</label>
+                <input type="number" [(ngModel)]="form.precioMayoreo"
+                    placeholder="0.00">
+            </div>
+
+            <div class="form-group">
+                <label>Cantidad mínima mayoreo</label>
+                <input type="number" [(ngModel)]="form.cantidadMayoreo"
+                    placeholder="0">
+            </div>
+
+            <div class="form-group form-group--full">
+                <label>Descripción</label>
+                <textarea [(ngModel)]="form.descripcion"
+                    placeholder="Describe el producto..." rows="3"></textarea>
+            </div>
+
+            <div class="form-group form-group--full">
+                <label>Categorías</label>
+                <div class="categorias-selector">
+                    <div class="categoria-opcion"
+                        *ngFor="let categoria of categorias">
+                        <input type="checkbox"
+                            [id]="'cat-' + categoria.id"
+                            [value]="categoria.id"
+                            [checked]="form.categoriaIds?.includes(categoria.id)"
+                            (change)="toggleCategoria(categoria.id, $event)">
+                        <label [for]="'cat-' + categoria.id">{{ categoria.nombre
+                            }}</label>
+                    </div>
+                    <p class="sin-categorias" *ngIf="categorias.length === 0">
+                        No tienes categorías creadas. <a
+                            routerLink="/vendedor/categorias">Crea una aquí</a>
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-acciones">
+            <button class="btn-guardar" (click)="guardar()"
+                [disabled]="guardando || imagenOcupada">
+                {{ guardando ? 'Guardando...' : (imagenOcupada ?
+                'Procesando imagen...' : 'Guardar') }}
+            </button>
+            <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- Lista de productos -->
+    <div class="gestion-productos__loading" *ngIf="cargando">
+        <p>Cargando productos...</p>
+    </div>
+
+    <div class="gestion-productos__grid" *ngIf="!cargando">
+        <div class="producto-item" *ngFor="let producto of productos">
+            <div class="producto-item__imagen">
+                <img
+                    [src]="producto.imagenUrl || 'assets/images/placeholder.png'"
+                    [alt]="producto.nombre">
+                <span class="producto-item__badge"
+                    *ngIf="!producto.disponible">Agotado</span>
+            </div>
+            <div class="producto-item__info">
+                <h3>{{ producto.nombre }}</h3>
+                <p>{{ producto.descripcion }}</p>
+                <div class="producto-item__precios">
+                    <span>Menudeo: <strong>${{ producto.precioMenudeo
+                            }}</strong></span>
+                    <span *ngIf="producto.precioMayoreo">Mayoreo ({{
+                        producto.cantidadMayoreo }}+): <strong>${{
+                            producto.precioMayoreo }}</strong></span>
+                </div>
+            </div>
+            <div class="producto-item__acciones">
+                <button class="btn-editar"
+                    (click)="editar(producto)">Editar</button>
+                <button class="btn-eliminar"
+                    (click)="eliminar(producto.id, producto.nombre)">Eliminar</button>
+            </div>
+        </div>
+
+        <div class="gestion-productos__vacio" *ngIf="productos.length === 0">
+            <p>No tienes productos aún. ¡Agrega tu primer producto!</p>
+        </div>
+    </div>
+    <!-- Paginación -->
+    <div class="paginacion" *ngIf="totalPaginas > 1">
+        <button class="btn-pag" (click)="cambiarPagina(paginaActual - 1)"
+            [disabled]="paginaActual === 1">←</button>
+        <span>Página {{ paginaActual }} de {{ totalPaginas }} ({{ total }}
+            productos)</span>
+        <button class="btn-pag" (click)="cambiarPagina(paginaActual + 1)"
+            [disabled]="paginaActual === totalPaginas">→</button>
+    </div>
+
+    <div class="por-pagina">
+        <label>Productos por página:</label>
+        <select (change)="cambiarPorPagina($event)">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+        </select>
+    </div>
+</div>

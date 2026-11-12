@@ -1,0 +1,86 @@
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background-color: #1a1a2e;
+  color: white;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+
+  &__brand a {
+    color: white;
+    text-decoration: none;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  &__links {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+
+    a {
+      color: #ccc;
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: color 0.2s;
+
+      &:hover,
+      &.active {
+        color: white;
+      }
+    }
+  }
+
+  &__carrito {
+    position: relative;
+  }
+
+  // Enlace de administración: se distingue del resto del menú
+  &__admin {
+    border: 1px solid #ffc857;
+    border-radius: 6px;
+    padding: 4px 10px;
+    color: #ffc857 !important;
+
+    &:hover,
+    &.active {
+      background: #ffc857;
+      color: #1a1a2e !important;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    top: -8px;
+    right: -12px;
+    background: #e94560;
+    color: white;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.btn-logout {
+  background: none;
+  border: 1px solid #e94560;
+  color: #e94560;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    background: #e94560;
+    color: white;
+  }
+}

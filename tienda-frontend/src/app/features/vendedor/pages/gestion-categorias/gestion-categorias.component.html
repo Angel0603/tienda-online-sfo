@@ -1,0 +1,58 @@
+<div class="gestion-categorias">
+  <div class="gestion-categorias__header">
+    <h1>Categorías</h1>
+    <button class="btn-agregar" (click)="abrirFormulario()">+ Agregar
+      categoría</button>
+  </div>
+
+  <!-- Formulario -->
+  <div class="gestion-categorias__form" *ngIf="mostrarFormulario">
+    <h2>{{ editando ? 'Editar categoría' : 'Nueva categoría' }}</h2>
+
+    <div class="form-group">
+      <label>Nombre</label>
+      <input type="text" [(ngModel)]="form.nombre" placeholder="Ej: Bocinas">
+    </div>
+
+    <div class="form-group">
+      <label>Descripción</label>
+      <input type="text" [(ngModel)]="form.descripcion"
+        placeholder="Ej: Bocinas bluetooth y de escritorio">
+    </div>
+
+    <div class="form-group form-group--check">
+      <input type="checkbox" [(ngModel)]="form.activa" id="activa">
+      <label for="activa">Activa</label>
+    </div>
+
+    <div class="form-acciones">
+      <button class="btn-guardar" (click)="guardar()">Guardar</button>
+      <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Lista -->
+  <div class="gestion-categorias__lista">
+    <div class="categoria-item" *ngFor="let categoria of categorias">
+      <div class="categoria-item__info">
+        <h3>{{ categoria.nombre }}</h3>
+        <p>{{ categoria.descripcion }}</p>
+      </div>
+      <div class="categoria-item__estado">
+        <span
+          [ngClass]="categoria.activa ? 'estado--activa' : 'estado--inactiva'">
+          {{ categoria.activa ? 'Activa' : 'Inactiva' }}
+        </span>
+      </div>
+      <div class="categoria-item__acciones">
+        <button class="btn-editar" (click)="editar(categoria)">Editar</button>
+        <button class="btn-eliminar"
+          (click)="eliminar(categoria.id, categoria.nombre)">Eliminar</button>
+      </div>
+    </div>
+
+    <div class="gestion-categorias__vacio" *ngIf="categorias.length === 0">
+      <p>No tienes categorías aún. ¡Agrega tu primera categoría!</p>
+    </div>
+  </div>
+</div>

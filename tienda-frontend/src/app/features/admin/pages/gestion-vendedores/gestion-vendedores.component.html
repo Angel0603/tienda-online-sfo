@@ -1,0 +1,276 @@
+<div class="gestion-vendedores">
+    <div class="gestion-vendedores__header">
+        <div>
+            <h1>Vendedores</h1>
+            <p class="subtitulo">Cada vendedor tiene su propio número de WhatsApp
+                y su propio bot.</p>
+        </div>
+        <div class="header-acciones">
+            <button class="btn-secundario" (click)="reregistrarWebhooks()"
+                title="Úsalo cuando cambie la URL de ngrok">
+                ↻ Webhooks
+            </button>
+            <button class="btn-agregar" (click)="abrirFormulario()">+ Agregar
+                vendedor</button>
+        </div>
+    </div>
+
+    <!-- Formulario -->
+    <div class="gestion-vendedores__form" *ngIf="mostrarFormulario">
+        <h2>{{ editando ? 'Editar vendedor' : 'Nuevo vendedor' }}</h2>
+
+        <div class="form-grid">
+            <!-- Nombre -->
+            <div class="form-group">
+                <label for="f-nombre">Nombre del negocio o vendedor</label>
+                <input id="f-nombre" type="text" [(ngModel)]="form.nombre"
+                    (ngModelChange)="alEscribirNombre()"
+                    (blur)="marcar('nombre')"
+                    [class.input--error]="errorVisible('nombre')"
+                    placeholder="Ej: Abarrotes Lupita" maxlength="100">
+                <small class="error" *ngIf="errorVisible('nombre')">{{
+                    errorVisible('nombre') }}</small>
+            </div>
+
+            <!-- WhatsApp del negocio -->
+            <div class="form-group">
+                <label for="f-whatsapp">WhatsApp del negocio</label>
+                <input id="f-whatsapp" type="tel" [(ngModel)]="form.whatsappNumero"
+                    (blur)="marcar('whatsappNumero')"
+                    [class.input--error]="errorVisible('whatsappNumero')"
+                    placeholder="771 341 1218" inputmode="tel">
+                <small class="error" *ngIf="errorVisible('whatsappNumero')">{{
+                    errorVisible('whatsappNumero') }}</small>
+                <small class="ok" *ngIf="!errorVisible('whatsappNumero') && vistaPrevia('whatsappNumero')">
+                    ✓ {{ vistaPrevia('whatsappNumero') }}
+                </small>
+                <small *ngIf="!errorVisible('whatsappNumero') && !vistaPrevia('whatsappNumero')">
+                    Es el número que verá el cliente y el que se vincula al bot.
+                    Puedes escribirlo con espacios, guiones o +52.
+                </small>
+            </div>
+
+            <!-- Número de avisos -->
+            <div class="form-group form-group--full">
+                <label for="f-aviso">Número para avisos <span
+                        class="opcional">(opcional)</span></label>
+                <input id="f-aviso" type="tel" [(ngModel)]="form.numeroAviso"
+                    (blur)="marcar('numeroAviso')"
+                    [class.input--error]="errorVisible('numeroAviso')"
+                    placeholder="Déjalo vacío si atenderá desde el mismo WhatsApp"
+                    inputmode="tel">
+                <small class="error" *ngIf="errorVisible('numeroAviso')">{{
+                    errorVisible('numeroAviso') }}</small>
+                <small class="aviso-igual"
+                    *ngIf="!errorVisible('numeroAviso') && avisoEsElMismo">
+                    Es el mismo número del negocio, así que no se mandará ningún
+                    aviso: el bot se lo estaría enviando a sí mismo. Puedes dejarlo
+                    vacío, es lo mismo.
+                </small>
+                <small class="ok"
+                    *ngIf="!errorVisible('numeroAviso') && !avisoEsElMismo && vistaPrevia('numeroAviso')">
+                    ✓ {{ vistaPrevia('numeroAviso') }}
+                </small>
+                <small *ngIf="!errorVisible('numeroAviso') && !avisoEsElMismo && !vistaPrevia('numeroAviso')">
+                    Si el vendedor tiene un segundo teléfono, ponlo aquí y ahí le
+                    llegará el resumen cuando un cliente necesite atención personal.
+                    Si solo tiene uno, déjalo vacío: la conversación ya le queda en
+                    el WhatsApp del negocio.
+                </small>
+            </div>
+
+            <ng-container *ngIf="!editando">
+                <!-- Correo -->
+                <div class="form-group">
+                    <label for="f-email">Correo</label>
+                    <input id="f-email" type="email" [(ngModel)]="form.email"
+                        (blur)="marcar('email')"
+                        [class.input--error]="errorVisible('email')"
+                        placeholder="vendedor@correo.com"
+                        autocomplete="off" maxlength="150">
+                    <small class="error" *ngIf="errorVisible('email')">{{
+                        errorVisible('email') }}</small>
+                    <small *ngIf="!errorVisible('email')">Con este correo entrará a
+                        su panel.</small>
+                </div>
+
+                <!-- Contraseña -->
+                <div class="form-group">
+                    <label for="f-password">Contraseña</label>
+                    <div class="input-con-boton">
+                        <input id="f-password"
+                            [type]="verPassword ? 'text' : 'password'"
+                            [(ngModel)]="form.password"
+                            (blur)="marcar('password')"
+                            [class.input--error]="errorVisible('password')"
+                            placeholder="Mínimo 8 caracteres, con letras y números"
+                            autocomplete="new-password" maxlength="100">
+                        <button type="button" class="btn-ojo"
+                            (click)="verPassword = !verPassword"
+                            [title]="verPassword ? 'Ocultar' : 'Mostrar'">
+                            {{ verPassword ? '🙈' : '👁️' }}
+                        </button>
+                    </div>
+
+                    <div class="fuerza" *ngIf="form.password">
+                        <div class="fuerza__barra">
+                            <span [class]="'fuerza__nivel fuerza__nivel--' + fuerza"></span>
+                        </div>
+                        <span class="fuerza__texto">{{ textoFuerza }}</span>
+                    </div>
+
+                    <small class="error" *ngIf="errorVisible('password')">{{
+                        errorVisible('password') }}</small>
+                    <small *ngIf="!errorVisible('password')">
+                        Pásasela al vendedor; él puede usarla tal cual.
+                        <a class="enlace-accion" (click)="sugerirPassword()">Generar
+                            una segura</a>
+                    </small>
+                </div>
+
+                <!-- Instancia -->
+                <div class="form-group">
+                    <label for="f-instancia">Instancia de WhatsApp <span
+                            class="opcional">(opcional)</span></label>
+                    <input id="f-instancia" type="text"
+                        [(ngModel)]="form.evolutionInstance"
+                        (ngModelChange)="alEscribirInstancia()"
+                        (blur)="limpiarInstancia()"
+                        [class.input--error]="errorVisible('evolutionInstance')"
+                        placeholder="coquito-shop" maxlength="60"
+                        spellcheck="false">
+                    <small class="error" *ngIf="errorVisible('evolutionInstance')">{{
+                        errorVisible('evolutionInstance') }}</small>
+                    <small *ngIf="!errorVisible('evolutionInstance')">
+                        Se genera del nombre. Solo minúsculas, números y guiones,
+                        como <code>coquito-shop</code>. No se podrá cambiar después.
+                    </small>
+                </div>
+
+                <div class="form-group form-group--check">
+                    <input type="checkbox" id="esAdmin"
+                        [(ngModel)]="form.esAdmin">
+                    <label for="esAdmin">También puede administrar vendedores</label>
+                </div>
+            </ng-container>
+        </div>
+
+        <div class="nota-alta" *ngIf="!editando">
+            Al guardar se crea su WhatsApp y aparecerá un código QR. El vendedor
+            tiene que escanearlo desde su teléfono para que su bot empiece a
+            responder.
+        </div>
+
+        <div class="form-acciones">
+            <button class="btn-guardar" (click)="guardar()"
+                [disabled]="guardando">
+                {{ guardando ? 'Guardando...' : (editando ? 'Guardar cambios' :
+                'Crear vendedor') }}
+            </button>
+            <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- Lista -->
+    <div class="gestion-vendedores__loading" *ngIf="cargando">
+        <p>Cargando vendedores...</p>
+    </div>
+
+    <div class="tabla-wrap" *ngIf="!cargando">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Vendedor</th>
+                    <th>WhatsApp</th>
+                    <th>Avisos</th>
+                    <th>Instancia</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let v of vendedores" [class.fila--inactiva]="!v.activo">
+                    <td>
+                        <div class="celda-nombre">
+                            <strong>{{ v.nombre }}</strong>
+                            <span class="etiqueta-rol" *ngIf="v.rol === 'Admin'">Admin</span>
+                            <span class="etiqueta-yo" *ngIf="esMiCuenta(v)">Tú</span>
+                        </div>
+                        <small>{{ v.email }}</small>
+                    </td>
+                    <td>{{ v.whatsappNumero || '—' }}</td>
+                    <td>
+                        <span [class.texto-suave]="!v.numeroAviso">{{ textoAvisos(v)
+                            }}</span>
+                    </td>
+                    <td><code>{{ v.evolutionInstance || '—' }}</code></td>
+                    <td>
+                        <span class="estado" [ngClass]="claseEstado(v.estadoWhatsapp)">
+                            {{ textoEstado(v.estadoWhatsapp) }}
+                        </span>
+                        <span class="estado estado--mal" *ngIf="!v.activo">Inactivo</span>
+                    </td>
+                    <td>
+                        <div class="acciones">
+                            <button class="btn-mini" (click)="verQr(v)"
+                                [disabled]="!v.evolutionInstance">QR</button>
+                            <button class="btn-mini" (click)="editar(v)">Editar</button>
+                            <button class="btn-mini"
+                                [class.btn-mini--peligro]="v.activo"
+                                (click)="cambiarActivo(v)"
+                                [disabled]="esMiCuenta(v) && v.activo"
+                                [title]="esMiCuenta(v) && v.activo ? 'No puedes desactivar tu propia cuenta' : ''">
+                                {{ v.activo ? 'Desactivar' : 'Activar' }}
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                <tr *ngIf="vendedores.length === 0">
+                    <td colspan="6" class="tabla__vacio">
+                        Todavía no hay vendedores registrados.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- QR -->
+<div class="modal" *ngIf="qrVisible" (click)="cerrarQr()">
+    <div class="modal__caja" (click)="$event.stopPropagation()">
+        <h2>Vincular WhatsApp</h2>
+        <p class="modal__vendedor" *ngIf="qrVendedor">{{ qrVendedor.nombre }}</p>
+
+        <div class="qr-area">
+            <p *ngIf="qrCargando">Pidiendo el código...</p>
+
+            <ng-container *ngIf="!qrCargando">
+                <img *ngIf="qrImagen" [src]="qrImagen" alt="Código QR"
+                    class="qr-imagen">
+
+                <div class="qr-ok" *ngIf="!qrImagen && qrEstado === 'open'">
+                    <span class="qr-ok__icono">✓</span>
+                    <p>WhatsApp conectado.</p>
+                </div>
+
+                <p class="qr-error" *ngIf="!qrImagen && qrEstado !== 'open'">
+                    No hay código disponible ahora mismo. Revisa que Evolution esté
+                    corriendo y vuelve a intentar.
+                </p>
+            </ng-container>
+        </div>
+
+        <ol class="qr-pasos" *ngIf="qrImagen">
+            <li>Abre WhatsApp en el teléfono del vendedor.</li>
+            <li>Entra a <strong>Dispositivos vinculados</strong>.</li>
+            <li>Toca <strong>Vincular un dispositivo</strong> y escanea el código.</li>
+        </ol>
+
+        <p class="qr-aviso" *ngIf="qrImagen">
+            El código caduca en menos de un minuto; se renueva solo. Esta ventana
+            se actualiza cuando termine de vincularse.
+        </p>
+
+        <button class="btn-cancelar" (click)="cerrarQr()">Cerrar</button>
+    </div>
+</div>

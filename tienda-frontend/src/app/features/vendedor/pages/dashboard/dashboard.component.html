@@ -1,0 +1,43 @@
+<div class="dashboard">
+  <div class="dashboard__header">
+    <h1>Panel de vendedor</h1>
+    <span class="dashboard__notif" *ngIf="nuevoPedido">
+      🔔 Nuevo pedido recibido
+    </span>
+  </div>
+
+  <div class="dashboard__stats">
+    <div class="stat-card">
+      <span class="stat-card__numero">{{ pedidos.length }}</span>
+      <span class="stat-card__label">Total pedidos</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__numero">{{ pedidosPendientes }}</span>
+      <span class="stat-card__label">Pendientes</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__numero">{{ pedidosEntregados }}</span>
+      <span class="stat-card__label">Entregados hoy</span>
+    </div>
+  </div>
+
+  <div class="dashboard__pedidos">
+    <h2>Pedidos recientes</h2>
+
+    <div class="dashboard__loading" *ngIf="cargando">
+      <p>Cargando pedidos...</p>
+    </div>
+
+    <div *ngIf="!cargando">
+      <app-pedido-card
+        *ngFor="let pedido of pedidos"
+        [pedido]="pedido"
+        (estadoCambiado)="onEstadoCambiado($event)">
+      </app-pedido-card>
+
+      <div class="dashboard__vacio" *ngIf="pedidos.length === 0">
+        <p>No hay pedidos aún.</p>
+      </div>
+    </div>
+  </div>
+</div>

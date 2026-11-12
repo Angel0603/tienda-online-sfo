@@ -1,0 +1,37 @@
+<div class="pedido-card" [ngClass]="'pedido-card--' + pedido.estado">
+  <div class="pedido-card__header">
+    <div>
+      <span class="pedido-card__id">#{{ pedido.id.slice(0, 8) }}</span>
+      <span class="pedido-card__estado" [ngClass]="'estado--' + pedido.estado">
+        {{ estadoLabel[pedido.estado] }}
+      </span>
+    </div>
+    <span class="pedido-card__fecha">{{ pedido.creadoEn | date:'dd/MM/yyyy HH:mm' }}</span>
+  </div>
+
+  <div class="pedido-card__cliente">
+    <p><strong>{{ pedido.clienteNombre }}</strong></p>
+    <p>📞 {{ pedido.clienteTelefono }}</p>
+    <p>📍 {{ pedido.direccionEntrega }}</p>
+  </div>
+
+  <div class="pedido-card__items">
+    <div *ngFor="let item of pedido.items" class="pedido-card__item">
+      <span>{{ item.cantidad }}x {{ item.nombreProducto }}</span>
+      <span>${{ item.precioUnitario * item.cantidad }}</span>
+    </div>
+  </div>
+
+  <div class="pedido-card__footer">
+    <strong class="pedido-card__total">Total: ${{ pedido.total }}</strong>
+    <div class="pedido-card__acciones">
+      <select (change)="cambiarEstado($event)">
+        <option *ngFor="let estado of estados" 
+                [value]="estado.value"
+                [selected]="estado.value === pedido.estado">
+          {{ estado.label }}
+        </option>
+      </select>
+    </div>
+  </div>
+</div>

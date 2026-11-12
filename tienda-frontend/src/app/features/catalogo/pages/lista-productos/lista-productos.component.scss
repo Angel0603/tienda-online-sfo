@@ -1,0 +1,78 @@
+.lista-productos {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+
+  &__header {
+    margin-bottom: 2rem;
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin: 0 0 6px;
+    }
+
+    p {
+      color: #666;
+      margin: 0;
+    }
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
+
+  &__loading, &__error, &__vacio {
+    text-align: center;
+    padding: 3rem;
+    color: #666;
+  }
+
+  &__error {
+    color: #e94560;
+  }
+}
+.lista-productos__categorias {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.btn-categoria {
+  background: white;
+  border: 1.5px solid #ddd;
+  border-radius: 20px;
+  padding: 6px 16px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #444;
+
+  &:hover { border-color: #1a1a2e; color: #1a1a2e; }
+  &.active { background: #1a1a2e; color: white; border-color: #1a1a2e; }
+}
+
+.paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
+
+  span { color: #666; font-size: 0.9rem; }
+}
+
+.btn-pag {
+  background: #1a1a2e;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  &:disabled { background: #ccc; cursor: not-allowed; }
+  &:hover:not(:disabled) { background: #e94560; }
+}

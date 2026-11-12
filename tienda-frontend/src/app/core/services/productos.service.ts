@@ -1,0 +1,58 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { Producto } from '../models/producto.model';
+import { environment } from '../../../environments/environment';
+
+export interface ProductosPaginados {
+  total: number;
+  pagina: number;
+  porPagina: number;
+  totalPaginas: number;
+  datos: Producto[];
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ProductosService {
+  private apiUrl = `${environment.apiUrl}/productos`;
+
+  constructor(private http: HttpClient) {}
+
+  getAll(pagina = 1, porPagina = 20, categoriaId?: string): Observable<ProductosPaginados> {
+    let params = new HttpParams()
+      .set('pagina', pagina)
+      .set('porPagina', porPagina);
+
+    if (categoriaId) params = params.set('categoriaId', categoriaId);
+
+    return this.http.get<ProductosPaginados>(this.apiUrl, { params });
+  }
+
+  getById(id: string): Observable<Producto> {
+    return this.http.get<Producto>(`${this.apiUrl}/${id}`);
+  }
+
+  getByVendedor(vendedorId: string, pagina = 1, porPagina = 20, categoriaId?: string): Observable<ProductosPaginados> {
+    let params = new HttpParams()
+      .set('pagina', pagina)
+      .set('porPagina', porPagina);
+
+    if (categoriaId) params = params.set('categoriaId', categoriaId);
+
+    return this.http.get<ProductosPaginados>(`${this.apiUrl}/vendedor/${vendedorId}`, { params });
+  }
+
+  create(producto: Partial<Producto> & { categoriaIds?: string[] }): Observable<Producto> {
+    return this.http.post<Producto>(this.apiUrl, producto);
+  }
+
+  update(id: string, producto: Partial<Producto> & { categoriaIds?: string[] }): Observable<Producto> {
+    return this.http.put<Producto>(`${this.apiUrl}/${id}`, producto);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
+}
