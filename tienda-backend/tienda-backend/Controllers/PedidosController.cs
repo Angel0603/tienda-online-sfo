@@ -1,0 +1,139 @@
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.SignalR;
+using tienda_backend.DTOs;
+using tienda_backend.Hubs;
+using tienda_backend.Infra;
+using tienda_backend.Services;
+
+namespace tienda_backend.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class PedidosController : ControllerBase
+    {
+        private readonly PedidoService _pedidoService;
+        private readonly IHubContext<PedidosHub> _hubContext;
+        private readonly IConfiguration _config;
+
+        public PedidosController(PedidoService pedidoService, IHubContext<PedidosHub> hubContext,
+            IConfiguration config)
+        {
+            _pedidoService = pedidoService;
+            _hubContext = hubContext;
+            _config = config;
+        }
+
+        [HttpGet("vendedor/{vendedorId}")]
+        [Authorize]
+        public async Task<IActionResult> GetByVendedor(Guid vendedorId)
+        {
+            // Cada vendedor solo puede ver su propia lista
+            if (VendedorActual() != vendedorId) return Forbid();
+
+            var pedidos = await _pedidoService.GetByVendedorAsync(vendedorId);
+            return Ok(pedidos);
+        }
+
+        [HttpGet("{id}")]
+        [Authorize]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var vendedorId = VendedorActual();
+            if (vendedorId == null) return Unauthorized();
+
+            var pedido = await _pedidoService.GetByIdDeVendedorAsync(id, vendedorId.Value);
+            if (pedido == null) return NotFound();
+            return Ok(pedido);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Crear([FromBody] CrearPedidoRequest request)
+        {
+            // Solo el bot puede crear pedidos (lleva la clave compartida en X-Bot-Key)
+            if (!BotAuth.EsBot(Request, _config)) return Unauthorized();
+
+            var error = ValidarPedido(request);
+            if (error != null) return BadRequest(new { message = error });
+
+            // El servicio comprueba además que los productos y la opción de entrega
+            // sean de ese vendedor: con varios vendedores eso ya no se da por hecho.
+            var (pedido, errorNegocio) = await _pedidoService.CrearAsync(request);
+            if (pedido == null) return BadRequest(new { message = errorNegocio });
+
+            // Notificar al vendedor en tiempo real via SignalR
+            await _hubContext.Clients
+                .Group(request.VendedorId.ToString())
+                .SendAsync("NuevoPedido", pedido);
+
+            return CreatedAtAction(nameof(GetById), new { id = pedido.Id }, pedido);
+        }
+
+        [HttpPatch("{id}/estado")]
+        [Authorize]
+        public async Task<IActionResult> ActualizarEstado(Guid id, [FromBody] ActualizarEstadoRequest request)
+        {
+            var vendedorId = VendedorActual();
+            if (vendedorId == null) return Unauthorized();
+
+            var pedido = await _pedidoService.ActualizarEstadoDeVendedorAsync(id, request.Estado, vendedorId.Value);
+            if (pedido == null) return NotFound();
+            return Ok(pedido);
+        }
+
+        // Público, pero exige los últimos 4 dígitos del WhatsApp del cliente y tiene límite de intentos
+        [HttpGet("consultar/{numeroPedido}")]
+        [EnableRateLimiting("consulta-pedido")]
+        public async Task<IActionResult> ConsultarPorNumero(int numeroPedido, [FromQuery] string? telefono)
+        {
+            var pedido = await _pedidoService.ConsultarPublicoAsync(numeroPedido, telefono);
+            if (pedido == null)
+                return NotFound(new { message = "No encontramos un pedido con esos datos" });
+            return Ok(pedido);
+        }
+
+        [HttpPost("{id}/avisos")]
+        [Authorize]
+        public async Task<IActionResult> CrearAviso(Guid id, [FromBody] CrearAvisoRequest request)
+        {
+            var mensaje = request.Mensaje?.Trim() ?? "";
+            if (mensaje.Length < 3 || mensaje.Length > 500)
+                return BadRequest(new { message = "El mensaje debe tener entre 3 y 500 caracteres." });
+
+            var vendedorId = VendedorActual();
+            if (vendedorId == null) return Unauthorized();
+
+            var (aviso, enviado) = await _pedidoService.CrearAvisoDeVendedorAsync(id, mensaje, vendedorId.Value);
+            if (aviso == null) return NotFound();
+
+            return Ok(new { aviso, enviado });
+        }
+
+        // ── Ayudas ────────────────────────────────────────────────────────────
+
+        /// <summary>Id del vendedor que inició sesión (claim del token), o null.</summary>
+        private Guid? VendedorActual() =>
+            Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : (Guid?)null;
+
+        /// <summary>Revisa que el pedido sea razonable (evita totales negativos, textos enormes, etc.).</summary>
+        private static string? ValidarPedido(CrearPedidoRequest r)
+        {
+            if (r.VendedorId == Guid.Empty)
+                return "Falta el vendedor del pedido.";
+            if (r.Items == null || r.Items.Count == 0 || r.Items.Count > 50)
+                return "El pedido debe tener entre 1 y 50 productos.";
+            if (r.Items.Any(i => i.Cantidad < 1 || i.Cantidad > 999))
+                return "La cantidad de cada producto debe estar entre 1 y 999.";
+            if ((r.ClienteNombre ?? "").Length > 100 || (r.DireccionEntrega ?? "").Length > 1000)
+                return "Hay datos demasiado largos.";
+
+            var digitos = (r.ClienteTelefono ?? "").Count(char.IsDigit);
+            if (digitos < 8 || digitos > 15)
+                return "El teléfono del cliente no es válido.";
+
+            return null;
+        }
+    }
+}

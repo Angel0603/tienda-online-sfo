@@ -1,0 +1,18 @@
+# ── Secretos ─────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Mensajes de clientes (datos personales) ──────────────────────────────────
+logs/
+*.jsonl
+
+# ── .NET ─────────────────────────────────────────────────────────────────────
+bin/
+obj/
+*.user
+*.suo
+.vs/
+appsettings.Development.json
+appsettings.Production.json
+

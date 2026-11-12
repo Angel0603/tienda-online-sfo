@@ -1,0 +1,133 @@
+# ─────────────────────────────────────────────
+#  TIENDA ONLINE — Ambiente de desarrollo local
+#  Servicios: PostgreSQL · Redis · Evolution API
+# ─────────────────────────────────────────────
+
+services:
+
+  # ── Base de datos principal ──────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: tienda_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB}"
+    ports:
+      # 5433 en el host para no chocar con un PostgreSQL nativo de Windows.
+      # Dentro de la red de Docker sigue siendo 5432 (Evolution no cambia).
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d   # scripts SQL opcionales al iniciar
+    networks:
+      - tienda-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tienda_user -d tienda_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis (sesiones del bot) ─────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: tienda_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass redis_pass
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - tienda-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "redis_pass", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Evolution API (WhatsApp gateway) ─────────
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: tienda_evolution
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    volumes:
+      - evolution_instances:/evolution/instances
+    environment:
+      # Servidor
+      SERVER_URL: http://localhost:8080
+      SERVER_PORT: 8080
+
+      # Seguridad — cambia este valor antes de producción
+      AUTHENTICATION_API_KEY: "${AUTHENTICATION_API_KEY}"
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: true
+
+      # Base de datos (Evolution usa su propia DB en el mismo Postgres)
+      DATABASE_ENABLED: true
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: "postgresql://tienda_user:tienda_pass@postgres:5432/evolution_db"
+      DATABASE_SAVE_DATA_INSTANCE: true
+      DATABASE_SAVE_DATA_NEW_MESSAGE: true
+      DATABASE_SAVE_MESSAGE_UPDATE: true
+      DATABASE_SAVE_DATA_CONTACTS: true
+      DATABASE_SAVE_DATA_CHATS: true
+
+      # Redis
+      CACHE_REDIS_ENABLED: true
+      CACHE_REDIS_URI: "redis://:redis_pass@redis:6379/1"
+      CACHE_REDIS_PREFIX_KEY: "evolution"
+      CACHE_LOCAL_ENABLED: false
+
+      # WhatsApp
+      WA_BUSINESS_TOKEN_WEBHOOK: false
+      QRCODE_LIMIT: 30
+      QRCODE_COLOR: "#198754"
+
+      # Webhook hacia tu bot de Python
+      # (Evolution llama a esta URL cuando llega un mensaje)
+      WEBHOOK_GLOBAL_ENABLED: false  # cada instancia configura su propio webhook
+      WEBHOOK_GLOBAL_WEBHOOK_BY_EVENTS: false
+
+      DEL_INSTANCE: false
+      LOG_LEVEL: ERROR
+      LOG_COLOR: true
+    networks:
+      - tienda-net
+
+  # ── Evolution Manager (panel visual opcional) ─
+  evolution-manager:
+    image: evoapicloud/evolution-manager:latest
+    container_name: tienda_evolution_manager
+    restart: unless-stopped
+    depends_on:
+      - evolution-api
+    ports:
+      - "3001:80"
+    environment:
+      VITE_EVOLUTION_API_URL: http://localhost:8080
+    networks:
+      - tienda-net
+
+# ─────────────────────────────────────────────
+#  NOTA: El backend .NET y el bot de Python
+#  se corren por separado durante desarrollo
+#  (dotnet run / uvicorn). Solo agrégalos aquí
+#  cuando vayas a producción.
+# ─────────────────────────────────────────────
+
+volumes:
+  postgres_data:
+  redis_data:
+  evolution_instances:
+
+networks:
+  tienda-net:
+    driver: bridge
