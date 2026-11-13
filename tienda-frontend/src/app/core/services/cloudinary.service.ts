@@ -14,7 +14,7 @@ export interface SubidaCloudinary {
 export class CloudinaryService {
   private base = `https://api.cloudinary.com/v1_1/${environment.cloudinary.cloudName}`;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   subirImagen(archivo: Blob, sinFondo = false): Observable<SubidaCloudinary> {
     const formData = new FormData();
@@ -26,7 +26,7 @@ export class CloudinaryService {
       map(response => {
         const cuadro = sinFondo
           ? 'c_pad,w_800,h_800,b_rgb:f5f5f5'
-          : 'c_pad,w_800,h_800,b_blurred:400:15';
+          : 'c_pad,w_800,h_800,b_auto';
 
         return {
           url: response.secure_url.replace('/upload/', `/upload/${cuadro}/f_auto,q_auto/`),
