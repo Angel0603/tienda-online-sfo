@@ -60,7 +60,7 @@ namespace tienda_backend.Controllers
                 Total = request.Total,
                 ItemsJson = JsonSerializer.Serialize(request.Items),
                 VendedoresUsadosJson = "[]",
-                ExpiraEn = DateTime.UtcNow.AddHours(2)
+                ExpiraEn = DateTime.UtcNow.AddHours(48)
             };
 
             _context.CarritosTemporales.Add(carrito);
