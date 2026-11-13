@@ -76,16 +76,35 @@ async def vendedor_id() -> str | None:
     return datos.get("id") if datos else None
 
 
+def con_lada(numero: str) -> str:
+    """
+    Formato que espera Evolution: lada de país más el número.
+
+    El backend guarda los teléfonos normalizados a 10 dígitos, pero Evolution
+    necesita el número completo. Sin esto el envío se va a un número que no
+    existe y el aviso nunca llega.
+    """
+    digitos = "".join(c for c in str(numero or "") if c.isdigit())
+    if len(digitos) == 10:
+        return "52" + digitos
+    return digitos
+
+
 async def numero_aviso() -> str:
     """
-    Número de WhatsApp al que se le manda el resumen cuando el chat pasa al vendedor.
-    Cadena vacía si no se pudo resolver: en ese caso no se manda aviso a nadie,
-    que es preferible a mandárselo al vendedor equivocado.
+    Número de WhatsApp, ya con lada, al que se le manda el resumen cuando el chat
+    pasa al vendedor.
+
+    Cadena vacía cuando no hay a quién avisar: o no se pudo resolver el vendedor,
+    o el backend decidió que no hace falta porque el vendedor atiende desde el
+    mismo WhatsApp del negocio.
     """
     datos = await vendedor_actual()
     if not datos:
         return ""
-    return "".join(c for c in str(datos.get("numeroAviso", "")) if c.isdigit())
+
+    numero = con_lada(datos.get("numeroAviso", ""))
+    return numero if len(numero) >= 12 else ""
 
 
 async def nombre_vendedor() -> str:
@@ -94,7 +113,13 @@ async def nombre_vendedor() -> str:
 
 
 def olvidar(nombre_instancia: str | None = None) -> None:
-    """Borra la caché de una instancia. Útil tras cambiar algo en el panel."""
+    """
+    Borra la caché de una instancia.
+
+    Hace falta tras cambiar algo del vendedor en el panel: mientras no caduque,
+    el bot seguiría usando los datos viejos, por ejemplo el número de avisos
+    anterior.
+    """
     try:
         r.delete(_PREFIJO + (nombre_instancia or instancia()))
     except Exception:

@@ -1,9 +1,14 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using tienda_backend.Data;
 using tienda_backend.Models;
 
 namespace tienda_backend.Services
 {
+    /// <summary>
+    /// Tareas que corren solas cada medianoche: cancelar los pedidos de recoger
+    /// en tienda que nadie pasó a recoger, y borrar los carritos temporales que
+    /// ya caducaron.
+    /// </summary>
     public class CancelacionPedidosService : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory;
@@ -11,6 +16,12 @@ namespace tienda_backend.Services
 
         // Zona horaria de Ciudad de México
         private static readonly TimeZoneInfo ZonaCDMX = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+
+        /// <summary>
+        /// Cuánto se conserva un carrito después de caducar. El margen es por si
+        /// hay que revisar un pedido reciente y ver qué traía el carrito original.
+        /// </summary>
+        private static readonly TimeSpan MargenCarritos = TimeSpan.FromDays(1);
 
         public CancelacionPedidosService(
             IServiceScopeFactory scopeFactory,
@@ -32,19 +43,51 @@ namespace tienda_backend.Services
                 var proximaMedianocheUtc = TimeZoneInfo.ConvertTimeToUtc(proximaMedianoche, ZonaCDMX);
                 var espera = proximaMedianocheUtc - ahoraUtc;
 
-                _logger.LogInformation("Próxima cancelación automática en: {espera}", espera);
+                _logger.LogInformation("Próximo mantenimiento automático en: {espera}", espera);
 
-                await Task.Delay(espera, stoppingToken);
+                try
+                {
+                    await Task.Delay(espera, stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;   // se está apagando la aplicación
+                }
 
-                await CancelarPedidosVencidos();
+                await EjecutarMantenimiento(stoppingToken);
             }
         }
 
-        private async Task CancelarPedidosVencidos()
+        /// <summary>
+        /// Las dos tareas comparten un mismo scope, para no abrir dos conexiones.
+        /// Si una falla, la otra se intenta igual: son independientes.
+        /// </summary>
+        private async Task EjecutarMantenimiento(CancellationToken ct)
         {
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+            try
+            {
+                await CancelarPedidosVencidos(context, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Falló la cancelación de pedidos vencidos.");
+            }
+
+            try
+            {
+                await LimpiarCarritosCaducados(context, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Falló la limpieza de carritos temporales.");
+            }
+        }
+
+        private async Task CancelarPedidosVencidos(AppDbContext context, CancellationToken ct)
+        {
             var ahoraCDMX = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ZonaCDMX);
             var hoy = ahoraCDMX.ToString("yyyy-MM-dd");
 
@@ -59,7 +102,7 @@ namespace tienda_backend.Services
                     string.Compare(p.FechaRecogida, hoy) < 0 &&
                     p.Estado != EstadoPedido.Entregado &&
                     p.Estado != EstadoPedido.Cancelado)
-                .ToListAsync();
+                .ToListAsync(ct);
 
             if (!pedidosVencidos.Any())
             {
@@ -77,8 +120,31 @@ namespace tienda_backend.Services
                 _logger.LogInformation("Pedido {id} cancelado por no recoger en fecha.", pedido.Id);
             }
 
-            await context.SaveChangesAsync();
+            await context.SaveChangesAsync(ct);
             _logger.LogInformation("{count} pedidos cancelados automáticamente.", pedidosVencidos.Count);
+        }
+
+        /// <summary>
+        /// Borra los carritos temporales caducados.
+        ///
+        /// Un carrito caducado ya no sirve para nada: todas las consultas filtran
+        /// por ExpiraEn, así que ni la tienda ni el bot lo pueden usar. Sin esta
+        /// limpieza, la tabla crece sin tope porque la mayoría de los carritos
+        /// nunca se convierten en pedido.
+        /// </summary>
+        private async Task LimpiarCarritosCaducados(AppDbContext context, CancellationToken ct)
+        {
+            var limite = DateTime.UtcNow - MargenCarritos;
+
+            // Se borra en una sola sentencia SQL, sin traer las filas a memoria
+            var borrados = await context.CarritosTemporales
+                .Where(c => c.ExpiraEn < limite)
+                .ExecuteDeleteAsync(ct);
+
+            if (borrados > 0)
+                _logger.LogInformation("{borrados} carritos temporales caducados borrados.", borrados);
+            else
+                _logger.LogInformation("No hay carritos temporales que borrar.");
         }
     }
 }

@@ -390,19 +390,31 @@ async def _manejar_confirmacion(telefono: str, mensaje: str, sesion: dict):
 
 
 def _recordatorio_otros(sesion: dict) -> str:
-    """Al cerrar, recuerda al cliente a qué otros vendedores les falta escribir."""
+    """
+    Al cerrar, recuerda al cliente a qué otros vendedores les falta escribir.
+
+    No se menciona el código del carrito: el enlace de WhatsApp ya lo lleva dentro
+    del mensaje que se abre escrito, así que el cliente no tiene que hacer nada con
+    él, y verlo como un dato suelto confunde más de lo que ayuda.
+    """
     otros = sesion.get("otros_vendedores") or []
     if not otros:
         return ""
 
-    lineas = ["", "", "⚠️ Recuerda que tu carrito también tenía productos de:"]
+    lineas = ["", "", "⚠️ Tu carrito también tenía productos de "
+              + ("otro vendedor" if len(otros) == 1 else "otros vendedores")
+              + ". Toca su enlace para cerrar esa parte:"]
+
     for o in otros:
         numero = "".join(c for c in str(o.get("whatsappNumero", "")) if c.isdigit())
-        enlace = f" → https://wa.me/52{numero}" if numero else ""
-        lineas.append(f"• *{o.get('nombre', 'Otro vendedor')}*{enlace}")
+        nombre = o.get("nombre", "Otro vendedor")
+        if numero:
+            lineas.append(f"• *{nombre}* → https://wa.me/52{numero}")
+        else:
+            lineas.append(f"• *{nombre}*")
+
     lineas.append("")
-    lineas.append(f"Escríbeles con el mismo código *{sesion.get('carrito_codigo', '')}* "
-                  "para cerrar esa parte.")
+    lineas.append(f"Si prefieres, vuelve a la tienda y pide desde ahí:\n🛒 {url_tienda()}")
     return "\n".join(lineas)
 
 

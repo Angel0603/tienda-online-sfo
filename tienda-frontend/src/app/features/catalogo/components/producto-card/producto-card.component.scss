@@ -53,6 +53,21 @@
     margin: 0 0 6px;
   }
 
+  // Quién vende el producto. Va discreto: informa sin competir con el nombre.
+  &__vendedor {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    color: #777;
+    margin: 0 0 8px;
+  }
+
+  &__vendedor-icono {
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
   &__descripcion {
     font-size: 0.85rem;
     color: #666;
@@ -69,12 +84,28 @@
       font-size: 1.1rem;
       font-weight: 700;
       color: #1a1a2e;
+
+      // Con la cantidad elegida ya aplica el mayoreo: este precio deja de ser
+      // el que se va a cobrar, así que se apaga.
+      &.precio--inactivo {
+        color: #aaa;
+        font-weight: 600;
+        text-decoration: line-through;
+        text-decoration-thickness: 1px;
+      }
     }
 
     .precio-mayoreo {
       font-size: 0.8rem;
       color: #2ecc71;
       font-weight: 500;
+
+      // Este es el precio que se va a cobrar
+      &.precio-mayoreo--activo {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #137a43;
+      }
     }
   }
 

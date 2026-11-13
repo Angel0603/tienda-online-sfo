@@ -1,17 +1,27 @@
 <div class="producto-card" *ngIf="producto">
   <div class="producto-card__imagen">
-    <img [src]="producto.imagenUrl || 'assets/images/placeholder.png'" 
+    <img [src]="producto.imagenUrl || 'assets/images/placeholder.png'"
          [alt]="producto.nombre">
     <span class="producto-card__badge" *ngIf="!producto.disponible">Agotado</span>
   </div>
 
   <div class="producto-card__info">
     <h3 class="producto-card__nombre">{{ producto.nombre }}</h3>
+
+    <!-- Quién lo vende: cada vendedor entrega por su cuenta, así que conviene
+         que el cliente lo sepa antes de llegar al carrito -->
+    <p class="producto-card__vendedor" *ngIf="nombreVendedor">
+      <span class="producto-card__vendedor-icono">🏪</span>{{ nombreVendedor }}
+    </p>
+
     <p class="producto-card__descripcion">{{ producto.descripcion }}</p>
 
     <div class="producto-card__precios">
-      <span class="precio-menudeo">${{ producto.precioMenudeo }}</span>
-      <span class="precio-mayoreo" *ngIf="producto.precioMayoreo">
+      <span class="precio-menudeo" [class.precio--inactivo]="esMayoreo">
+        ${{ producto.precioMenudeo }}
+      </span>
+      <span class="precio-mayoreo" *ngIf="producto.precioMayoreo"
+            [class.precio-mayoreo--activo]="esMayoreo">
         Mayoreo ({{ producto.cantidadMayoreo }}+): ${{ producto.precioMayoreo }}
       </span>
     </div>
@@ -19,11 +29,11 @@
 
   <div class="producto-card__acciones">
     <div class="cantidad-control">
-      <button (click)="decrementar()">−</button>
+      <button (click)="decrementar()" aria-label="Quitar uno">−</button>
       <span>{{ cantidad }}</span>
-      <button (click)="incrementar()">+</button>
+      <button (click)="incrementar()" aria-label="Agregar uno">+</button>
     </div>
-    <button class="btn-agregar" 
+    <button class="btn-agregar"
             [disabled]="!producto.disponible"
             (click)="agregarAlCarrito()">
       Agregar al carrito
