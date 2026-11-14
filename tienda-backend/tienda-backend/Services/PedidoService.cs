@@ -197,6 +197,30 @@ namespace tienda_backend.Services
             return await CrearAvisoAsync(pedidoId, mensaje);
         }
 
+        /// <summary>
+        /// Devuelve al bot la conversación con el cliente de un pedido.
+        ///
+        /// Cuando un chat pasa al vendedor, el bot se calla 12 horas con ese
+        /// cliente. Esto lo despierta antes, para cuando el vendedor ya terminó de
+        /// atenderlo: si no, el cliente que vuelve a escribir esa misma tarde no
+        /// recibe respuesta, y la única salida es que recuerde escribir "menú".
+        ///
+        /// Devuelve null si el pedido no existe o es de otro vendedor.
+        /// </summary>
+        public async Task<bool?> ReactivarBotDeVendedorAsync(Guid pedidoId, Guid vendedorId)
+        {
+            var pedido = await _context.Pedidos
+                .Include(p => p.Cliente)
+                .Include(p => p.Vendedor)
+                .FirstOrDefaultAsync(p => p.Id == pedidoId && p.VendedorId == vendedorId);
+
+            if (pedido == null) return null;
+
+            return await _bot.ReactivarChatAsync(
+                pedido.Cliente.WhatsappNumero,
+                pedido.Vendedor?.EvolutionInstance);
+        }
+
         private static PedidoResponse MapearPedido(Pedido pedido)
         {
             return new PedidoResponse

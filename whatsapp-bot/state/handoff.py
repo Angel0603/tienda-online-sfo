@@ -22,7 +22,22 @@ def pausar(telefono: str) -> None:
 
 
 def reactivar(telefono: str) -> None:
-    r.delete(_k("pausa", telefono), _k("fallos", telefono))
+    """
+    Devuelve el chat al bot.
+
+    Borra también el aviso, no solo la pausa. Antes no lo hacía, y el resultado
+    era un bucle: el cliente escribía "menú", el bot despertaba, y al mensaje
+    siguiente el aviso vigente (que dura 48 h) lo volvía a traspasar. Cada
+    "menú" duraba exactamente un mensaje.
+
+    Si alguien pide volver al bot, es que ya no está en la conversación con el
+    vendedor, así que el aviso dejó de aplicar.
+    """
+    r.delete(
+        _k("pausa", telefono),
+        _k("fallos", telefono),
+        _k("aviso", telefono),
+    )
 
 
 # ── Avisos enviados por el vendedor ──────────────────────

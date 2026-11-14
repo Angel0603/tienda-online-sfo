@@ -6,8 +6,8 @@ import config
 from handlers.mensaje_handler import manejar_mensaje
 from state.session_store import r
 from state.contexto import fijar_instancia
-from state.handoff import registrar_aviso
-from services.evolution_client import enviar_mensaje_estricto
+from state.handoff import registrar_aviso, reactivar, en_pausa
+from services.evolution_client import enviar_mensaje, enviar_mensaje_estricto
 
 config.verificar()
 
@@ -47,6 +47,12 @@ def telefono_desde_key(key: dict) -> str:
         if jid.endswith("@s.whatsapp.net"):
             return jid.split("@")[0]
     return ""
+
+
+def _clave_valida(recibida: str) -> bool:
+    """Compara la clave del backend en tiempo fijo."""
+    esperada = config.BOT_API_KEY
+    return bool(esperada) and hmac.compare_digest(recibida or "", esperada)
 
 
 @app.get("/")
@@ -141,8 +147,7 @@ async def webhook_mensaje(request: Request):
 
 @app.post("/avisos")
 async def enviar_aviso(request: Request):
-    clave = config.BOT_API_KEY
-    if not clave or not hmac.compare_digest(request.headers.get("x-bot-key", ""), clave):
+    if not _clave_valida(request.headers.get("x-bot-key", "")):
         raise HTTPException(status_code=401, detail="No autorizado")
 
     data = await request.json()
@@ -168,6 +173,49 @@ async def enviar_aviso(request: Request):
     # Si el cliente contesta en las próximas 48 h, el bot lo pasa directo al vendedor
     registrar_aviso(telefono, texto)
     return {"status": "enviado"}
+
+
+@app.post("/reactivar")
+async def reactivar_chat(request: Request):
+    """
+    Devuelve el chat al bot antes de que se cumplan las 12 horas de pausa.
+
+    Lo llama el vendedor desde su panel, cuando terminó de atender a alguien.
+    Sin esto, el bot queda callado con ese cliente aunque el vendedor ya haya
+    cerrado la conversación, y el cliente solo puede despertarlo escribiendo
+    "menú", palabra que el bot mencionó una sola vez y que casi nadie recuerda.
+    """
+    if not _clave_valida(request.headers.get("x-bot-key", "")):
+        raise HTTPException(status_code=401, detail="No autorizado")
+
+    data = await request.json()
+    telefono = "".join(c for c in str(data.get("telefono", "")) if c.isdigit())
+    instancia_nombre = data.get("instancia")
+
+    if not telefono:
+        raise HTTPException(status_code=400, detail="Falta el teléfono")
+    if not instancia_nombre:
+        raise HTTPException(status_code=400, detail="Falta la instancia del vendedor")
+
+    fijar_instancia(instancia_nombre)
+
+    estaba_pausado = en_pausa(telefono)
+    reactivar(telefono)
+
+    # Solo se avisa al cliente si el bot estaba callado de verdad. Si no lo
+    # estaba, un mensaje de "ya volví" aparecería de la nada en su chat.
+    if estaba_pausado:
+        try:
+            await enviar_mensaje(
+                telefono,
+                "Hola de nuevo 😊 \nYa puedo ayudarte otra vez por aquí.\n\n"
+                "Escríbeme si necesitas algo, o haz tu pedido desde la tienda:\n"
+                "https://tienda-sfo.com"
+            )
+        except Exception as e:
+            print(f"AVISO: no se pudo avisar a {telefono} de la reactivación: {e}")
+
+    return {"status": "reactivado", "estaba_pausado": estaba_pausado}
 
 
 if __name__ == "__main__":

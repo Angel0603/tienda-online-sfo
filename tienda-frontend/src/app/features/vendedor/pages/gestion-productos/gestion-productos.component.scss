@@ -77,6 +77,12 @@
     color: #1a1a2e;
   }
 
+  small {
+    font-size: 0.78rem;
+    color: #888;
+    line-height: 1.5;
+  }
+
   input[type="text"],
   input[type="number"],
   textarea {
@@ -89,6 +95,139 @@
     &:focus {
       outline: none;
       border-color: #1a1a2e;
+    }
+  }
+}
+
+// ── Buscador de categorías ──────────────────────────────────────────────────
+// El catálogo es del sistema y tiene cientos de categorías: el vendedor escribe
+// y elige, en vez de recorrer una lista de casillas.
+
+.buscador {
+  position: relative;
+
+  input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+.sugerencias {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: white;
+  border: 1.5px solid #ddd;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.sugerencia {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1.3;
+
+  &--activa {
+    background: #f0f0f5;
+  }
+
+  // La ruta en gris y el nombre en negro: se distingue de un vistazo la
+  // subcategoría elegida de la rama a la que pertenece.
+  &__padre {
+    color: #999;
+    font-size: 0.82rem;
+  }
+
+  &__nombre {
+    color: #1a1a2e;
+    font-weight: 500;
+  }
+
+  &__etiqueta {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #8a6d00;
+    background: #fff3cd;
+    padding: 2px 7px;
+    border-radius: 20px;
+  }
+}
+
+// ── Categorías elegidas ─────────────────────────────────────────────────────
+
+.elegidas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1.5px solid #eee;
+  border-radius: 10px;
+  background: #fafafa;
+}
+
+.grupo-elegido {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &__padre {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #999;
+  }
+
+  &__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #1a1a2e;
+  color: white;
+  border-radius: 20px;
+  padding: 5px 8px 5px 14px;
+  font-size: 0.85rem;
+
+  &__quitar {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: white;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 0.7rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+
+    &:hover {
+      background: #e94560;
     }
   }
 }
@@ -239,6 +378,7 @@
   font-size: 0.85rem;
   cursor: pointer;
 }
+
 .paginacion {
   display: flex;
   align-items: center;
@@ -332,44 +472,4 @@
   font-size: 0.85rem;
   color: #2ecc71;
   margin: 0;
-}
-
-.categorias-selector {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px;
-  border: 1.5px solid #ddd;
-  border-radius: 8px;
-  background: #fafafa;
-}
-
-.categoria-opcion {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-
-  label {
-    font-size: 0.9rem;
-    color: #444;
-    cursor: pointer;
-    font-weight: normal;
-  }
-
-  input[type="checkbox"] {
-    cursor: pointer;
-    width: 16px;
-    height: 16px;
-  }
-}
-
-.sin-categorias {
-  font-size: 0.85rem;
-  color: #999;
-  margin: 0;
-
-  a {
-    color: #1a1a2e;
-    text-decoration: underline;
-  }
 }

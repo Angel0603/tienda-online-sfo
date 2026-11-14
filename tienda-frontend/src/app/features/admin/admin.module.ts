@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Routes } from '@angular/router';
 import { GestionVendedoresComponent } from './pages/gestion-vendedores/gestion-vendedores.component';
-
+import { GestionCategoriasComponent } from './pages/gestion-categorias/gestion-categorias.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'vendedores', pathMatch: 'full' },
-  { path: 'vendedores', component: GestionVendedoresComponent }
+  { path: 'vendedores', component: GestionVendedoresComponent },
+  { path: 'categorias', component: GestionCategoriasComponent }
 ];
 
 /**
@@ -19,7 +20,8 @@ const routes: Routes = [
  */
 @NgModule({
   declarations: [
-    GestionVendedoresComponent
+    GestionVendedoresComponent,
+    GestionCategoriasComponent
   ],
   imports: [
     CommonModule,

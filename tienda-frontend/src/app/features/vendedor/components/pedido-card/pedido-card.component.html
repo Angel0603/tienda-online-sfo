@@ -25,8 +25,17 @@
   <div class="pedido-card__footer">
     <strong class="pedido-card__total">Total: ${{ pedido.total }}</strong>
     <div class="pedido-card__acciones">
+      <!-- Tras atender al cliente por WhatsApp, el bot sigue callado con él
+           hasta 12 horas. Esto lo despierta sin esperar. -->
+      <button type="button" class="btn-devolver-bot"
+              (click)="devolverAlBot()"
+              [disabled]="reactivando"
+              title="El bot volverá a responderle a este cliente">
+        {{ reactivando ? 'Devolviendo...' : '🤖 Devolver al bot' }}
+      </button>
+
       <select (change)="cambiarEstado($event)">
-        <option *ngFor="let estado of estados" 
+        <option *ngFor="let estado of estados"
                 [value]="estado.value"
                 [selected]="estado.value === pedido.estado">
           {{ estado.label }}

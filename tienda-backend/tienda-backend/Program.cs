@@ -20,6 +20,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Servicios
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<PedidoService>();
+builder.Services.AddScoped<CategoriaSeeder>();
 builder.Services.AddHostedService<CancelacionPedidosService>();
 builder.Services.AddHttpClient<BotService>(c =>
 {
@@ -110,6 +111,15 @@ builder.Services.AddHttpClient<BgClearService>(client =>
 });
 
 var app = builder.Build();
+
+// Catálogo de categorías: se siembra desde Data/categorias-seed.json.
+// Es idempotente (compara por slug), así que correrlo en cada arranque no
+// duplica nada y permite ampliar el archivo sin migraciones.
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<CategoriaSeeder>();
+    await seeder.SembrarAsync();
+}
 
 app.UseCors("Angular");
 app.UseRateLimiter();

@@ -31,9 +31,22 @@ export class PedidosService {
   }
 
   enviarAviso(id: string, mensaje: string): Observable<{ aviso: Aviso; enviado: boolean }> {
-  return this.http.post<{ aviso: Aviso; enviado: boolean }>(
-    `${this.apiUrl}/${id}/avisos`,
-    { mensaje }
-  );
-}
+    return this.http.post<{ aviso: Aviso; enviado: boolean }>(
+      `${this.apiUrl}/${id}/avisos`,
+      { mensaje }
+    );
+  }
+
+  /**
+   * Devuelve al bot la conversación con el cliente de este pedido.
+   *
+   * Cuando un chat pasa al vendedor, el bot se calla 12 horas con ese cliente.
+   * Esto lo despierta antes, para cuando el vendedor ya terminó de atenderlo.
+   */
+  reactivarBot(id: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(
+      `${this.apiUrl}/${id}/reactivar-bot`,
+      {}
+    );
+  }
 }

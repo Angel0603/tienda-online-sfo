@@ -5,7 +5,7 @@ import { ProductosService, ProductosPaginados } from '../../../../core/services/
 import { AuthService } from '../../../../core/services/auth.service';
 import { CloudinaryService } from '../../../../core/services/cloudinary.service';
 import { CategoriasService } from '../../../../core/services/categorias.service';
-import { Categoria } from '../../../../core/models/categoria.model';
+import { CategoriaConRuta } from '../../../../core/models/categoria.model';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
 import { ImagenesService } from '../../../../core/services/imagenes.service';
 
@@ -20,13 +20,21 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
   mostrarFormulario = false;
   editando = false;
   editandoId = '';
-  categorias: Categoria[] = [];
 
   // Paginación
   paginaActual = 1;
   porPagina = 20;
   totalPaginas = 1;
   total = 0;
+
+  /**
+   * Categorías elegidas para el producto. El selector las administra; aquí solo
+   * se guardan para armar la petición y para mostrarlas al editar.
+   */
+  categoriasElegidas: CategoriaConRuta[] = [];
+
+  /** El catálogo completo, para resolver las categorías de un producto al editarlo. */
+  private catalogo: CategoriaConRuta[] = [];
 
   // Manejo de imagen
   archivoOriginal: File | null = null;
@@ -43,6 +51,7 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
   private tokenSinFondo = '';
   private subOriginal?: Subscription;
   private subFondo?: Subscription;
+  private subCatalogo?: Subscription;
 
   get imagenOcupada(): boolean {
     return this.subiendoOriginal || this.procesandoFondo;
@@ -70,26 +79,21 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.cargar();
-    this.cargarCategorias();
-  }
 
-  cargarCategorias(): void {
-    const vendedorId = this.authService.getVendedorId() ?? '';
-    this.categoriasService.getByVendedor(vendedorId).subscribe({
-      next: (categorias) => this.categorias = categorias
+    // El catálogo va cacheado en el servicio, así que esta suscripción no
+    // dispara una segunda petición aunque el selector también lo pida.
+    this.subCatalogo = this.categoriasService.getPlanas().subscribe({
+      next: (planas) => this.catalogo = planas
     });
   }
 
-  toggleCategoria(categoriaId: string, event: Event): void {
-    const checkbox = event.target as HTMLInputElement;
-    if (!this.form.categoriaIds) this.form.categoriaIds = [];
-
-    if (checkbox.checked) {
-      this.form.categoriaIds.push(categoriaId);
-    } else {
-      this.form.categoriaIds = this.form.categoriaIds.filter(id => id !== categoriaId);
-    }
+  /** Lo emite el selector cada vez que se agrega o quita una categoría. */
+  alCambiarCategorias(categorias: CategoriaConRuta[]): void {
+    this.categoriasElegidas = categorias;
+    this.form.categoriaIds = categorias.map(c => c.id);
   }
+
+  // ── Productos ─────────────────────────────────
 
   cargar(): void {
     const vendedorId = this.authService.getVendedorId() ?? '';
@@ -234,6 +238,7 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
 
   abrirFormulario(): void {
     this.limpiarImagen();
+    this.categoriasElegidas = [];
     this.mostrarFormulario = true;
     this.editando = false;
     this.form = {
@@ -257,6 +262,11 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
       ...producto,
       categoriaIds: producto.categorias?.map(c => c.id) ?? []
     };
+
+    // Las categorías del producto vienen sin la ruta: se resuelve contra el
+    // catálogo para poder mostrarlas agrupadas bajo su categoría principal.
+    const ids = new Set(this.form.categoriaIds);
+    this.categoriasElegidas = this.catalogo.filter(c => ids.has(c.id));
   }
 
   guardar(): void {
@@ -307,6 +317,7 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
 
   cancelar(): void {
     this.limpiarImagen();
+    this.categoriasElegidas = [];
     this.mostrarFormulario = false;
     this.editando = false;
     this.editandoId = '';
@@ -314,5 +325,6 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.limpiarImagen();
+    this.subCatalogo?.unsubscribe();
   }
 }

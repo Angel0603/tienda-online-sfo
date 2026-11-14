@@ -20,9 +20,14 @@ namespace tienda_backend.Controllers
         }
 
         /// <summary>
-        /// Catálogo público. Con vendedorId devuelve solo los de ese vendedor: es lo
-        /// que pide el bot, porque en el chat de un vendedor no debe cotizar productos
-        /// de otro. Siempre se excluyen los vendedores inactivos.
+        /// Catálogo público. Con vendedorId devuelve solo los productos de ese
+        /// vendedor: es lo que pide el bot, porque en el chat de un vendedor no
+        /// debe cotizar productos de otro. Siempre se excluyen los vendedores
+        /// inactivos.
+        ///
+        /// categoriaId acepta una principal: en ese caso trae también los
+        /// productos de sus subcategorías, porque el cliente que entra a
+        /// "Herramientas" espera ver todo lo que hay dentro.
         /// </summary>
         [HttpGet]
         public async Task<IActionResult> GetAll(
@@ -44,8 +49,9 @@ namespace tienda_backend.Controllers
                 query = query.Where(p => p.VendedorId == vendedorId.Value);
 
             if (categoriaId.HasValue)
-                query = query.Where(p => p.ProductoCategorias
-                    .Any(pc => pc.CategoriaId == categoriaId.Value));
+                query = query.Where(p => p.ProductoCategorias.Any(pc =>
+                    pc.CategoriaId == categoriaId.Value ||
+                    pc.Categoria.CategoriaPadreId == categoriaId.Value));
 
             var total = await query.CountAsync();
             var productos = await query
@@ -97,8 +103,9 @@ namespace tienda_backend.Controllers
                 .AsQueryable();
 
             if (categoriaId.HasValue)
-                query = query.Where(p => p.ProductoCategorias
-                    .Any(pc => pc.CategoriaId == categoriaId.Value));
+                query = query.Where(p => p.ProductoCategorias.Any(pc =>
+                    pc.CategoriaId == categoriaId.Value ||
+                    pc.Categoria.CategoriaPadreId == categoriaId.Value));
 
             var total = await query.CountAsync();
             var productos = await query
@@ -139,24 +146,8 @@ namespace tienda_backend.Controllers
             _context.Productos.Add(producto);
             await _context.SaveChangesAsync();
 
-            // Asignar categorías (solo las propias: una categoría es de un vendedor)
-            if (request.CategoriaIds.Any())
-            {
-                var propias = await _context.Categorias
-                    .Where(c => request.CategoriaIds.Contains(c.Id) && c.VendedorId == vendedorId.Value)
-                    .Select(c => c.Id)
-                    .ToListAsync();
-
-                foreach (var categoriaId in propias)
-                {
-                    _context.ProductoCategorias.Add(new ProductoCategoria
-                    {
-                        ProductoId = producto.Id,
-                        CategoriaId = categoriaId
-                    });
-                }
-                await _context.SaveChangesAsync();
-            }
+            await AsignarCategoriasAsync(producto.Id, request.CategoriaIds);
+            await _context.SaveChangesAsync();
 
             return CreatedAtAction(nameof(GetById), new { id = producto.Id }, MapearProducto(producto));
         }
@@ -181,21 +172,8 @@ namespace tienda_backend.Controllers
             producto.CantidadMayoreo = request.CantidadMayoreo;
             producto.Disponible = request.Disponible;
 
-            // Actualizar categorías (solo las del propio vendedor)
-            var propias = await _context.Categorias
-                .Where(c => request.CategoriaIds.Contains(c.Id) && c.VendedorId == vendedorId.Value)
-                .Select(c => c.Id)
-                .ToListAsync();
-
             _context.ProductoCategorias.RemoveRange(producto.ProductoCategorias);
-            foreach (var categoriaId in propias)
-            {
-                _context.ProductoCategorias.Add(new ProductoCategoria
-                {
-                    ProductoId = producto.Id,
-                    CategoriaId = categoriaId
-                });
-            }
+            await AsignarCategoriasAsync(producto.Id, request.CategoriaIds);
 
             await _context.SaveChangesAsync();
             return Ok(MapearProducto(producto));
@@ -214,6 +192,35 @@ namespace tienda_backend.Controllers
             _context.Productos.Remove(producto);
             await _context.SaveChangesAsync();
             return NoContent();
+        }
+
+        // ── Ayudas ────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Asigna las categorías del catálogo global.
+        ///
+        /// Antes se filtraban por vendedor, porque cada uno tenía las suyas; con
+        /// el catálogo compartido ya no aplica. Lo que sí se comprueba es que
+        /// existan y estén activas: así un id inventado o una categoría apagada
+        /// no entran por la puerta de atrás.
+        /// </summary>
+        private async Task AsignarCategoriasAsync(Guid productoId, List<Guid>? categoriaIds)
+        {
+            if (categoriaIds == null || categoriaIds.Count == 0) return;
+
+            var validas = await _context.Categorias
+                .Where(c => categoriaIds.Contains(c.Id) && c.Activa)
+                .Select(c => c.Id)
+                .ToListAsync();
+
+            foreach (var categoriaId in validas)
+            {
+                _context.ProductoCategorias.Add(new ProductoCategoria
+                {
+                    ProductoId = productoId,
+                    CategoriaId = categoriaId
+                });
+            }
         }
 
         /// <summary>Id del vendedor que inició sesión (claim del token), o null.</summary>
@@ -238,7 +245,10 @@ namespace tienda_backend.Controllers
                     {
                         Id = pc.Categoria?.Id ?? Guid.Empty,
                         Nombre = pc.Categoria?.Nombre ?? string.Empty,
+                        Slug = pc.Categoria?.Slug ?? string.Empty,
                         Descripcion = pc.Categoria?.Descripcion ?? string.Empty,
+                        CategoriaPadreId = pc.Categoria?.CategoriaPadreId,
+                        Orden = pc.Categoria?.Orden ?? 0,
                         Activa = pc.Categoria?.Activa ?? false
                     }).ToList()
             };

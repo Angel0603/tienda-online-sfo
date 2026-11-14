@@ -1,0 +1,153 @@
+<!-- Lo elegido, siempre visible, para que no haya que abrir nada para saberlo -->
+<div class="elegidas" *ngIf="seleccionadas.length > 0">
+  <div class="grupo" *ngFor="let grupo of gruposElegidos">
+    <span class="grupo__padre">{{ grupo.padre }}</span>
+    <div class="grupo__items">
+      <span class="etiqueta" *ngFor="let cat of grupo.items">
+        {{ cat.nombre }}
+        <button type="button" class="etiqueta__quitar"
+          (click)="quitar(cat.id)"
+          [attr.aria-label]="'Quitar ' + cat.nombre">✕</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- Una sola acción clara, en vez de un campo vacío que hay que adivinar -->
+<button type="button" class="btn-elegir" (click)="abrir()">
+  <span class="btn-elegir__icono">🗂️</span>
+  <span class="btn-elegir__texto">
+    {{ seleccionadas.length === 0
+        ? 'Elige la categoría de tu producto'
+        : 'Agregar otra categoría' }}
+  </span>
+</button>
+
+<small class="ayuda" *ngIf="seleccionadas.length === 0">
+  Así los clientes lo encuentran cuando buscan en la tienda.
+</small>
+
+<!-- Panel -->
+<div class="panel" *ngIf="abierto" (click)="cerrar()">
+  <div class="panel__caja" (click)="$event.stopPropagation()">
+
+    <!-- Encabezado: cambia según dónde esté la persona -->
+    <div class="panel__header">
+      <button type="button" class="btn-volver"
+        *ngIf="vista === 'subcategorias'"
+        (click)="volver()">← Volver</button>
+
+      <h3 *ngIf="vista === 'principales'">¿Qué estás vendiendo?</h3>
+      <h3 *ngIf="vista === 'subcategorias'">{{ principalAbierta?.nombre }}</h3>
+
+      <button type="button" class="btn-cerrar" (click)="cerrar()"
+        aria-label="Cerrar">✕</button>
+    </div>
+
+    <!-- Buscador: atajo para quien ya sabe lo que busca -->
+    <div class="panel__buscador" *ngIf="vista === 'principales'">
+      <span class="panel__lupa">🔍</span>
+      <input type="text" [(ngModel)]="busqueda" (ngModelChange)="alBuscar()"
+        placeholder="O busca aquí: taladro, ropa, comida..."
+        autocomplete="off">
+      <button type="button" class="btn-limpiar-busqueda" *ngIf="busqueda"
+        (click)="limpiarBusqueda()" aria-label="Limpiar">✕</button>
+    </div>
+
+    <div class="panel__cuerpo">
+      <p class="cargando" *ngIf="cargando">Cargando categorías...</p>
+
+      <!-- Resultados de la búsqueda -->
+      <ng-container *ngIf="!cargando && busqueda.length >= 2">
+        <p class="panel__titulo-seccion" *ngIf="resultados.length > 0">
+          Resultados para «{{ busqueda }}»
+        </p>
+
+        <button type="button" class="fila" *ngFor="let r of resultados"
+          [class.fila--elegida]="estaElegida(r.id)"
+          (click)="elegirResultado(r)">
+          <span class="fila__texto">
+            <span class="fila__padre" *ngIf="!r.esPrincipal">{{ r.padre }}</span>
+            <span class="fila__nombre">{{ r.nombre }}</span>
+          </span>
+          <span class="fila__palomita">{{ estaElegida(r.id) ? '✓' : '' }}</span>
+        </button>
+
+        <p class="vacio" *ngIf="resultados.length === 0">
+          No encontramos nada con «{{ busqueda }}».<br>
+          Prueba con otra palabra, o busca en la lista de abajo.
+          <button type="button" class="btn-ver-todas" (click)="limpiarBusqueda()">
+            Ver todas las categorías
+          </button>
+        </p>
+      </ng-container>
+
+      <!-- Categorías principales -->
+      <ng-container *ngIf="!cargando && busqueda.length < 2 && vista === 'principales'">
+
+        <!-- Las que ya usó: lo más rápido para quien sube varios productos -->
+        <ng-container *ngIf="recientes.length > 0">
+          <p class="panel__titulo-seccion">Las que usas seguido</p>
+          <div class="recientes">
+            <button type="button" class="reciente" *ngFor="let r of recientes"
+              [class.reciente--elegida]="estaElegida(r.id)"
+              (click)="elegirResultado(r)">
+              {{ r.nombre }}
+              <span *ngIf="estaElegida(r.id)">✓</span>
+            </button>
+          </div>
+        </ng-container>
+
+        <p class="panel__titulo-seccion">Todas las categorías</p>
+        <button type="button" class="fila" *ngFor="let p of principales"
+          (click)="abrirPrincipal(p)">
+          <span class="fila__texto">
+            <span class="fila__nombre">{{ p.nombre }}</span>
+            <span class="fila__conteo" *ngIf="cuantasElegidas(p) > 0">
+              {{ cuantasElegidas(p) }} elegida(s)
+            </span>
+          </span>
+          <span class="fila__flecha">›</span>
+        </button>
+      </ng-container>
+
+      <!-- Subcategorías de la principal abierta -->
+      <ng-container *ngIf="!cargando && vista === 'subcategorias' && principalAbierta">
+        <p class="panel__ayuda">
+          Elige lo que más se parezca a tu producto. Puedes marcar más de uno.
+        </p>
+
+        <button type="button" class="fila"
+          *ngFor="let sub of subcategoriasVisibles"
+          [class.fila--elegida]="estaElegida(sub.id)"
+          (click)="elegirSubcategoria(sub)">
+          <span class="fila__texto">
+            <span class="fila__nombre">{{ sub.nombre }}</span>
+          </span>
+          <span class="fila__palomita">{{ estaElegida(sub.id) ? '✓' : '' }}</span>
+        </button>
+
+        <!-- Salida para el producto que no encaja en ninguna subcategoría -->
+        <button type="button" class="fila fila--general"
+          [class.fila--elegida]="estaElegida(principalAbierta.id)"
+          (click)="elegirPrincipalCompleta(principalAbierta)">
+          <span class="fila__texto">
+            <span class="fila__nombre">Ninguna de estas</span>
+            <span class="fila__conteo">Dejarlo en {{ principalAbierta.nombre }}, sin más detalle</span>
+          </span>
+          <span class="fila__palomita">{{ estaElegida(principalAbierta.id) ? '✓' : '' }}</span>
+        </button>
+      </ng-container>
+    </div>
+
+    <!-- Pie: siempre se ve cuántas lleva y cómo salir -->
+    <div class="panel__pie">
+      <span class="panel__conteo">
+        {{ seleccionadas.length === 0
+            ? 'No has elegido ninguna'
+            : seleccionadas.length + ' elegida(s)' }}
+      </span>
+      <button type="button" class="btn-listo" (click)="cerrar()">Listo</button>
+    </div>
+  </div>
+</div>
