@@ -82,24 +82,14 @@
                     placeholder="Describe el producto..." rows="3"></textarea>
             </div>
 
+            <!-- Categorías: el catálogo es del sistema. El selector muestra las
+                 opciones en vez de pedir que la persona adivine qué escribir. -->
             <div class="form-group form-group--full">
-                <label>Categorías</label>
-                <div class="categorias-selector">
-                    <div class="categoria-opcion"
-                        *ngFor="let categoria of categorias">
-                        <input type="checkbox"
-                            [id]="'cat-' + categoria.id"
-                            [value]="categoria.id"
-                            [checked]="form.categoriaIds?.includes(categoria.id)"
-                            (change)="toggleCategoria(categoria.id, $event)">
-                        <label [for]="'cat-' + categoria.id">{{ categoria.nombre
-                            }}</label>
-                    </div>
-                    <p class="sin-categorias" *ngIf="categorias.length === 0">
-                        No tienes categorías creadas. <a
-                            routerLink="/vendedor/categorias">Crea una aquí</a>
-                    </p>
-                </div>
+                <label>¿Dónde va tu producto?</label>
+                <app-selector-categorias
+                    [seleccionadas]="categoriasElegidas"
+                    (seleccionadasChange)="alCambiarCategorias($event)">
+                </app-selector-categorias>
             </div>
 
         </div>

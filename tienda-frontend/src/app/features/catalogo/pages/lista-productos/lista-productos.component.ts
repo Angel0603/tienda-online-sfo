@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { Producto } from '../../../../core/models/producto.model';
 import { ProductosService, ProductosPaginados } from '../../../../core/services/productos.service';
 import { Categoria } from '../../../../core/models/categoria.model';
@@ -11,8 +11,23 @@ import { CategoriasService } from '../../../../core/services/categorias.service'
 })
 export class ListaProductosComponent implements OnInit {
   productos: Producto[] = [];
-  categorias: Categoria[] = [];
+
+  /** Las 31 categorías principales, con sus subcategorías dentro. */
+  principales: Categoria[] = [];
+
+  // ── Menú de categorías ────────────────────────
+  // Dos paneles: la lista de principales a la izquierda y, al pasar por una,
+  // sus subcategorías a la derecha. En móvil el mismo estado sirve para
+  // navegar por pasos, porque dos paneles lado a lado no caben.
+
+  menuAbierto = false;
+
+  /** La principal cuyas subcategorías se están mostrando. */
+  principalEnFoco: Categoria | null = null;
+
+  /** Lo que de verdad está filtrando el catálogo. */
   categoriaSeleccionada: string | undefined;
+
   cargando = true;
   error = '';
 
@@ -22,7 +37,7 @@ export class ListaProductosComponent implements OnInit {
   total = 0;
   totalPaginas = 1;
 
-  // Caché: clave = "categoriaId_pagina"
+  // Caché: la clave lleva el filtro y la página
   private cache = new Map<string, ProductosPaginados>();
 
   constructor(
@@ -32,25 +47,103 @@ export class ListaProductosComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarCategorias();
+    // El catálogo arranca sin filtros: antes se elegía la primera categoría
+    // automáticamente y los productos sin categoría no se veían nunca.
+    this.cargar();
   }
 
   cargarCategorias(): void {
-    this.categoriasService.getAll().subscribe({
-      next: (categorias) => {
-        this.categorias = categorias;
-        // Seleccionar la primera categoría automáticamente
-        if (categorias.length > 0) {
-          this.categoriaSeleccionada = categorias[0].id;
-          this.cargar();
-        }
-      }
+    this.categoriasService.getArbol().subscribe({
+      next: (arbol) => this.principales = arbol,
+      error: () => this.principales = []
     });
   }
 
-  cargar(): void {
-    if (!this.categoriaSeleccionada) return;
+  // ── Menú ──────────────────────────────────────
 
-    const clave = `${this.categoriaSeleccionada}_${this.paginaActual}`;
+  alternarMenu(): void {
+    this.menuAbierto = !this.menuAbierto;
+    // Se abre mostrando la primera categoría, para que el panel derecho no
+    // aparezca vacío en pantallas grandes.
+    if (this.menuAbierto && !this.principalEnFoco) {
+      this.principalEnFoco = this.principales[0] ?? null;
+    }
+  }
+
+  cerrarMenu(): void {
+    this.menuAbierto = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  alPresionarEscape(): void {
+    this.cerrarMenu();
+  }
+
+  /** En escritorio basta pasar el cursor; en móvil hace falta tocar. */
+  enfocar(principal: Categoria): void {
+    this.principalEnFoco = principal;
+  }
+
+  /** Vuelve a la lista de principales. Solo se ve en móvil. */
+  volverAPrincipales(): void {
+    this.principalEnFoco = null;
+  }
+
+  get subcategoriasEnFoco(): Categoria[] {
+    return this.principalEnFoco?.subcategorias ?? [];
+  }
+
+  // ── Filtros ───────────────────────────────────
+
+  elegirPrincipal(principal: Categoria): void {
+    this.aplicarFiltro(principal.id);
+  }
+
+  elegirSubcategoria(sub: Categoria): void {
+    this.aplicarFiltro(sub.id);
+  }
+
+  private aplicarFiltro(categoriaId: string | undefined): void {
+    this.categoriaSeleccionada = categoriaId;
+    this.paginaActual = 1;
+    this.cerrarMenu();
+    this.cargar();
+  }
+
+  limpiarFiltros(): void {
+    if (!this.hayFiltros) return;
+    this.principalEnFoco = null;
+    this.aplicarFiltro(undefined);
+  }
+
+  get hayFiltros(): boolean {
+    return !!this.categoriaSeleccionada;
+  }
+
+  estaFiltrada(id: string): boolean {
+    return this.categoriaSeleccionada === id;
+  }
+
+  /** "Herramientas › Herramientas Eléctricas", para el encabezado. */
+  get nombreFiltro(): string {
+    const id = this.categoriaSeleccionada;
+    if (!id) return '';
+
+    const principal = this.principales.find(p => p.id === id);
+    if (principal) return principal.nombre;
+
+    for (const p of this.principales) {
+      const sub = p.subcategorias?.find(s => s.id === id);
+      if (sub) return `${p.nombre} › ${sub.nombre}`;
+    }
+
+    return '';
+  }
+
+  // ── Datos ─────────────────────────────────────
+
+  cargar(): void {
+    const clave = `${this.categoriaSeleccionada ?? 'all'}_${this.paginaActual}`;
 
     // Si ya está en caché usar directamente sin petición
     if (this.cache.has(clave)) {
@@ -64,6 +157,7 @@ export class ListaProductosComponent implements OnInit {
 
     // Si no está en caché hacer petición al servidor
     this.cargando = true;
+    this.error = '';
     this.productosService.getAll(
       this.paginaActual,
       this.porPagina,
@@ -81,13 +175,6 @@ export class ListaProductosComponent implements OnInit {
         this.cargando = false;
       }
     });
-  }
-
-  filtrarPorCategoria(categoriaId: string): void {
-    if (categoriaId === this.categoriaSeleccionada) return; // Ya estás en esa categoría
-    this.categoriaSeleccionada = categoriaId;
-    this.paginaActual = 1;
-    this.cargar();
   }
 
   cambiarPagina(pagina: number): void {

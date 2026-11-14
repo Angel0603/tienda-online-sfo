@@ -4,14 +4,83 @@
     <p>Selecciona los productos que deseas pedir</p>
   </div>
 
-  <!-- Filtro categorías -->
-  <div class="lista-productos__categorias" *ngIf="categorias.length > 0">
-    <button class="btn-categoria"
-            *ngFor="let categoria of categorias"
-            [class.active]="categoriaSeleccionada === categoria.id"
-            (click)="filtrarPorCategoria(categoria.id)">
-      {{ categoria.nombre }}
+  <!-- Barra de categorías -->
+  <div class="barra" *ngIf="principales.length > 0">
+    <button class="btn-categorias"
+            [class.btn-categorias--abierto]="menuAbierto"
+            (click)="alternarMenu()">
+      <span class="btn-categorias__lineas">
+        <span></span><span></span><span></span>
+      </span>
+      Categorías
+      <span class="btn-categorias__flecha">{{ menuAbierto ? '▲' : '▼' }}</span>
     </button>
+
+    <!-- Rastro de lo filtrado, siempre a la vista -->
+    <div class="rastro" *ngIf="hayFiltros">
+      <span class="rastro__texto">{{ nombreFiltro }}</span>
+      <button class="rastro__quitar" (click)="limpiarFiltros()"
+              aria-label="Quitar filtro">✕</button>
+    </div>
+
+    <span class="barra__conteo" *ngIf="!cargando">{{ total }} producto(s)</span>
+  </div>
+
+  <!-- Menú: principales a la izquierda, subcategorías a la derecha.
+       En móvil se convierte en navegación por pasos. -->
+  <div class="menu" *ngIf="menuAbierto" (click)="cerrarMenu()">
+    <div class="menu__caja" (click)="$event.stopPropagation()"
+         [class.menu__caja--en-sub]="principalEnFoco">
+
+      <!-- Columna izquierda -->
+      <div class="menu__principales">
+        <div class="menu__titulo-movil">
+          <span>Elige una categoría</span>
+          <button class="menu__cerrar" (click)="cerrarMenu()"
+                  aria-label="Cerrar">✕</button>
+        </div>
+
+        <button class="principal"
+                *ngFor="let p of principales"
+                [class.principal--activa]="principalEnFoco?.id === p.id"
+                [class.principal--filtrada]="estaFiltrada(p.id)"
+                (mouseenter)="enfocar(p)"
+                (click)="enfocar(p)">
+          <span class="principal__nombre">{{ p.nombre }}</span>
+          <span class="principal__flecha">›</span>
+        </button>
+      </div>
+
+      <!-- Columna derecha -->
+      <div class="menu__sub" *ngIf="principalEnFoco">
+        <div class="menu__sub-header">
+          <button class="btn-volver" (click)="volverAPrincipales()">←</button>
+          <h3>{{ principalEnFoco.nombre }}</h3>
+          <button class="menu__cerrar menu__cerrar--escritorio"
+                  (click)="cerrarMenu()" aria-label="Cerrar">✕</button>
+        </div>
+
+        <!-- Para quien quiere la categoría entera, sin afinar -->
+        <button class="ver-todo"
+                [class.ver-todo--filtrada]="estaFiltrada(principalEnFoco.id)"
+                (click)="elegirPrincipal(principalEnFoco)">
+          Ver todo en {{ principalEnFoco.nombre }}
+        </button>
+
+        <div class="columnas" *ngIf="subcategoriasEnFoco.length > 0">
+          <button class="sub"
+                  *ngFor="let sub of subcategoriasEnFoco"
+                  [class.sub--filtrada]="estaFiltrada(sub.id)"
+                  (click)="elegirSubcategoria(sub)">
+            {{ sub.nombre }}
+          </button>
+        </div>
+
+        <p class="sin-sub" *ngIf="subcategoriasEnFoco.length === 0">
+          Esta categoría no tiene subcategorías.
+        </p>
+      </div>
+    </div>
   </div>
 
   <div class="lista-productos__loading" *ngIf="cargando">
@@ -23,15 +92,19 @@
   </div>
 
   <div *ngIf="!cargando && !error">
-    <div class="lista-productos__grid">
+    <div class="lista-productos__grid" *ngIf="productos.length > 0">
       <app-producto-card
         *ngFor="let producto of productos"
         [producto]="producto">
       </app-producto-card>
+    </div>
 
-      <div class="lista-productos__vacio" *ngIf="productos.length === 0">
-        <p>No hay productos disponibles en esta categoría.</p>
-      </div>
+    <div class="lista-productos__vacio" *ngIf="productos.length === 0">
+      <p *ngIf="hayFiltros">No hay productos en esta categoría.</p>
+      <p *ngIf="!hayFiltros">Todavía no hay productos disponibles.</p>
+      <button class="btn-limpiar" *ngIf="hayFiltros" (click)="limpiarFiltros()">
+        Ver todo el catálogo
+      </button>
     </div>
 
     <!-- Paginación -->

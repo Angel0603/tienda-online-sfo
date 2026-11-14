@@ -1,0 +1,161 @@
+<div class="gestion-categorias">
+    <div class="gestion-categorias__header">
+        <div>
+            <h1>Catálogo de categorías</h1>
+            <p class="subtitulo">
+                Lo que apagues aquí deja de verse en la tienda y los vendedores no
+                podrán elegirlo.
+            </p>
+        </div>
+        <button class="btn-agregar" (click)="nuevaPrincipal()">
+            + Nueva categoría
+        </button>
+    </div>
+
+    <!-- Resumen -->
+    <div class="resumen" *ngIf="!cargando">
+        <div class="resumen__dato">
+            <strong>{{ principalesActivas }}</strong>
+            <span>de {{ totalPrincipales }} categorías activas</span>
+        </div>
+        <div class="resumen__dato">
+            <strong>{{ totalSubcategorias }}</strong>
+            <span>subcategorías en total</span>
+        </div>
+    </div>
+
+    <!-- Buscador y filtro -->
+    <div class="controles" *ngIf="!cargando">
+        <div class="buscador">
+            <span class="buscador__lupa">🔍</span>
+            <input type="text" [(ngModel)]="busqueda"
+                placeholder="Buscar una categoría o subcategoría..."
+                autocomplete="off">
+            <button class="buscador__limpiar" *ngIf="busqueda"
+                (click)="limpiarBusqueda()" aria-label="Limpiar">✕</button>
+        </div>
+
+        <div class="filtros">
+            <button class="btn-filtro" [class.active]="filtro === 'todas'"
+                (click)="filtro = 'todas'">Todas</button>
+            <button class="btn-filtro" [class.active]="filtro === 'activas'"
+                (click)="filtro = 'activas'">Activas</button>
+            <button class="btn-filtro" [class.active]="filtro === 'inactivas'"
+                (click)="filtro = 'inactivas'">Apagadas</button>
+        </div>
+    </div>
+
+    <!-- Formulario -->
+    <div class="formulario" *ngIf="mostrarFormulario">
+        <h2>{{ tituloFormulario }}</h2>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="cat-nombre">Nombre</label>
+                <input id="cat-nombre" type="text" [(ngModel)]="form.nombre"
+                    placeholder="Ej: Herramientas Eléctricas" maxlength="100">
+            </div>
+
+            <div class="form-group form-group--corto">
+                <label for="cat-orden">Orden</label>
+                <input id="cat-orden" type="number" [(ngModel)]="form.orden">
+                <small>Posición en la lista. Menor número, más arriba.</small>
+            </div>
+
+            <div class="form-group form-group--full">
+                <label for="cat-desc">Descripción <span class="opcional">(opcional)</span></label>
+                <input id="cat-desc" type="text" [(ngModel)]="form.descripcion"
+                    placeholder="Para qué sirve esta categoría" maxlength="300">
+            </div>
+
+            <div class="form-group form-group--check">
+                <input type="checkbox" id="cat-activa" [(ngModel)]="form.activa">
+                <label for="cat-activa">Activa (se ve en la tienda)</label>
+            </div>
+        </div>
+
+        <div class="form-acciones">
+            <button class="btn-guardar" (click)="guardar()" [disabled]="guardando">
+                {{ guardando ? 'Guardando...' : 'Guardar' }}
+            </button>
+            <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- Árbol -->
+    <p class="cargando" *ngIf="cargando">Cargando catálogo...</p>
+
+    <div class="arbol" *ngIf="!cargando">
+        <div class="rama" *ngFor="let principal of principalesVisibles"
+            [class.rama--apagada]="!principal.activa">
+
+            <!-- Categoría principal -->
+            <div class="rama__cabeza">
+                <button class="rama__abrir" (click)="alternar(principal)"
+                    [attr.aria-label]="estaAbierta(principal) ? 'Cerrar' : 'Abrir'">
+                    {{ estaAbierta(principal) ? '▾' : '▸' }}
+                </button>
+
+                <div class="rama__info" (click)="alternar(principal)">
+                    <span class="rama__nombre">{{ principal.nombre }}</span>
+                    <span class="rama__conteo">
+                        {{ subcategoriasActivas(principal) }} de
+                        {{ principal.subcategorias?.length || 0 }} subcategorías activas
+                    </span>
+                </div>
+
+                <div class="rama__acciones">
+                    <button class="btn-mini" (click)="nuevaSubcategoria(principal)">
+                        + Subcategoría
+                    </button>
+                    <button class="btn-mini" (click)="editar(principal, null)">
+                        Editar
+                    </button>
+
+                    <!-- Interruptor: apagar es reversible, borrar no -->
+                    <button class="interruptor"
+                        [class.interruptor--on]="principal.activa"
+                        (click)="cambiarActiva(principal, true)"
+                        [attr.aria-label]="principal.activa ? 'Apagar' : 'Encender'"
+                        [title]="principal.activa ? 'Apagar' : 'Encender'">
+                        <span class="interruptor__bolita"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Subcategorías -->
+            <div class="rama__hijas" *ngIf="estaAbierta(principal)">
+                <div class="hija" *ngFor="let sub of subcategoriasVisibles(principal)"
+                    [class.hija--apagada]="!sub.activa">
+                    <span class="hija__nombre">{{ sub.nombre }}</span>
+
+                    <div class="hija__acciones">
+                        <button class="btn-mini" (click)="editar(sub, principal)">
+                            Editar
+                        </button>
+                        <button class="btn-mini btn-mini--peligro"
+                            (click)="eliminar(sub)">
+                            Borrar
+                        </button>
+                        <button class="interruptor interruptor--chico"
+                            [class.interruptor--on]="sub.activa"
+                            (click)="cambiarActiva(sub, false)"
+                            [attr.aria-label]="sub.activa ? 'Apagar' : 'Encender'"
+                            [title]="sub.activa ? 'Apagar' : 'Encender'">
+                            <span class="interruptor__bolita"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <p class="hija-vacio"
+                    *ngIf="subcategoriasVisibles(principal).length === 0">
+                    No hay subcategorías que mostrar aquí.
+                </p>
+            </div>
+        </div>
+
+        <p class="vacio" *ngIf="principalesVisibles.length === 0">
+            No encontramos categorías con esos filtros.
+        </p>
+    </div>
+</div>
