@@ -66,16 +66,28 @@ namespace tienda_backend.Data
                  .OnDelete(DeleteBehavior.Cascade);
             });
 
-            // Categoria
+            // Categoria: global a toda la tienda, con dos niveles
             modelBuilder.Entity<Categoria>(e =>
             {
                 e.HasKey(c => c.Id);
                 e.Property(c => c.Id).HasDefaultValueSql("gen_random_uuid()");
                 e.Property(c => c.Nombre).IsRequired().HasMaxLength(100);
-                e.HasOne(c => c.Vendedor)
-                 .WithMany()
-                 .HasForeignKey(c => c.VendedorId)
-                 .OnDelete(DeleteBehavior.Cascade);
+                e.Property(c => c.Descripcion).HasMaxLength(300);
+
+                // El slug identifica la categoría de forma estable: es lo que
+                // permite volver a sembrar el catálogo sin duplicar filas.
+                e.Property(c => c.Slug).IsRequired().HasMaxLength(180);
+                e.HasIndex(c => c.Slug).IsUnique();
+
+                // Para listar las hijas de una principal sin recorrer la tabla
+                e.HasIndex(c => c.CategoriaPadreId);
+
+                // Restrict y no Cascade: borrar una principal con subcategorías
+                // vivas se niega en el controlador, no se silencia aquí.
+                e.HasOne(c => c.CategoriaPadre)
+                 .WithMany(c => c.Subcategorias)
+                 .HasForeignKey(c => c.CategoriaPadreId)
+                 .OnDelete(DeleteBehavior.Restrict);
             });
 
             // ProductoCategoria (tabla intermedia)
