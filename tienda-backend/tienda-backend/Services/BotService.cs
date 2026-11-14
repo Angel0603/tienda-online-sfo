@@ -53,5 +53,45 @@ namespace tienda_backend.Services
                 return false;
             }
         }
+
+        /// <summary>
+        /// Le pide al bot que vuelva a atender a un cliente antes de que se cumplan
+        /// las 12 horas de pausa.
+        ///
+        /// Cuando un chat pasa al vendedor, el bot se calla con ese cliente. Si el
+        /// vendedor ya terminó de atenderlo, esto devuelve la conversación al bot
+        /// sin esperar, en vez de depender de que el cliente escriba "menú".
+        /// </summary>
+        public async Task<bool> ReactivarChatAsync(string telefono, string? instancia)
+        {
+            if (string.IsNullOrWhiteSpace(instancia))
+            {
+                _log.LogWarning(
+                    "No se reactivó el chat de {Telefono}: el vendedor no tiene instancia de WhatsApp.",
+                    telefono);
+                return false;
+            }
+
+            try
+            {
+                var req = new HttpRequestMessage(HttpMethod.Post, "reactivar")
+                {
+                    Content = JsonContent.Create(new { telefono, instancia })
+                };
+                req.Headers.Add("X-Bot-Key", _apiKey);
+
+                var resp = await _http.SendAsync(req);
+                if (!resp.IsSuccessStatusCode)
+                    _log.LogWarning("El bot rechazó la reactivación de {Telefono} ({Instancia}): {Codigo}",
+                        telefono, instancia, (int)resp.StatusCode);
+
+                return resp.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _log.LogError(ex, "Error reactivando el chat de {Telefono}", telefono);
+                return false;
+            }
+        }
     }
 }

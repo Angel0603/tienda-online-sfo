@@ -111,6 +111,32 @@ namespace tienda_backend.Controllers
             return Ok(new { aviso, enviado });
         }
 
+        /// <summary>
+        /// Devuelve al bot la conversación con el cliente de este pedido, sin
+        /// esperar las 12 horas de pausa.
+        ///
+        /// Lo usa el vendedor cuando termina de atender a alguien por WhatsApp.
+        /// </summary>
+        [HttpPost("{id}/reactivar-bot")]
+        [Authorize]
+        public async Task<IActionResult> ReactivarBot(Guid id)
+        {
+            var vendedorId = VendedorActual();
+            if (vendedorId == null) return Unauthorized();
+
+            var resultado = await _pedidoService.ReactivarBotDeVendedorAsync(id, vendedorId.Value);
+
+            if (resultado == null) return NotFound();
+
+            if (resultado == false)
+                return StatusCode(StatusCodes.Status502BadGateway, new
+                {
+                    message = "No se pudo avisar al bot. Revisa que esté corriendo."
+                });
+
+            return Ok(new { message = "El bot volvió a atender a este cliente." });
+        }
+
         // ── Ayudas ────────────────────────────────────────────────────────────
 
         /// <summary>Id del vendedor que inició sesión (claim del token), o null.</summary>
