@@ -43,6 +43,11 @@ const routes: Routes = [
       import('./features/mi-pedido/mi-pedido.module').then(m => m.MiPedidoModule)
   },
   {
+    path: 'tienda',
+    loadChildren: () => import('./features/vendedor-publico/vendedor-publico.module')
+      .then(m => m.VendedorPublicoModule)
+  },
+  {
     path: '**',
     redirectTo: 'catalogo'
   },

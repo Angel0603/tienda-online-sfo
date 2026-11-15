@@ -1,0 +1,373 @@
+<div class="perfil">
+
+  <header class="perfil__encabezado">
+    <div>
+      <h1 class="perfil__titulo">Mi perfil</h1>
+      <p class="perfil__intro">
+        Esto es lo que el chatbot le responde a tus clientes cuando preguntan
+        horarios, entregas o dónde estás.
+      </p>
+    </div>
+
+    <a class="perfil__enlace"
+       *ngIf="urlPublica"
+       (click)="copiarUrl()"
+       title="Copiar el enlace de tu página">
+      🔗 Tu página: /tienda/{{ perfil?.slug }}
+    </a>
+  </header>
+
+  <p class="perfil__cargando" *ngIf="cargando">Cargando tu perfil…</p>
+
+  <ng-container *ngIf="!cargando && perfil">
+
+    <!-- Pendientes: qué le falta, en palabras -->
+    <div class="pendientes" *ngIf="perfil.pendientes?.length">
+      <h2 class="pendientes__titulo">Para que tu perfil quede completo</h2>
+      <ul class="pendientes__lista">
+        <li *ngFor="let p of perfil.pendientes">{{ p }}</li>
+      </ul>
+    </div>
+
+    <div class="listo" *ngIf="!perfil.pendientes?.length">
+      ✅ Tu perfil está completo. El chatbot ya puede responder por ti.
+    </div>
+
+    <!-- Secciones -->
+    <nav class="pestanas">
+      <button type="button" [class.pestanas__activa]="seccion === 'negocio'"
+              (click)="seccion = 'negocio'">Mi negocio</button>
+      <button type="button" [class.pestanas__activa]="seccion === 'locales'"
+              (click)="seccion = 'locales'">
+        Locales y horarios
+        <span class="pestanas__cuenta" *ngIf="perfil.locales?.length">{{ perfil.locales.length }}</span>
+      </button>
+      <button type="button" [class.pestanas__activa]="seccion === 'entregas'"
+              (click)="seccion = 'entregas'">Entregas</button>
+      <button type="button" [class.pestanas__activa]="seccion === 'pagos'"
+              (click)="seccion = 'pagos'">Pagos</button>
+    </nav>
+
+    <!-- ── Mi negocio ────────────────────────────────────────── -->
+    <section class="tarjeta" *ngIf="seccion === 'negocio'">
+
+      <label class="campo">
+        <span class="campo__etiqueta">Sobre tu negocio</span>
+        <span class="campo__ayuda">
+          Unas líneas sobre lo que vendes y desde cuándo. Es lo que le da
+          confianza a quien no te conoce.
+        </span>
+        <textarea rows="4" maxlength="1000"
+                  [(ngModel)]="form.descripcion"
+                  name="descripcion"
+                  placeholder="Somos una tienda de abarrotes del centro. Atendemos a la gente del pueblo desde hace años y entregamos a domicilio."></textarea>
+        <span class="campo__contador">{{ form.descripcion.length }}/1000</span>
+      </label>
+
+      <label class="campo campo--corto">
+        <span class="campo__etiqueta">¿Desde qué año trabajas?</span>
+        <span class="campo__ayuda">Opcional. Tu página mostrará la antigüedad.</span>
+        <input type="number"
+               [min]="1900" [max]="anioActual"
+               [(ngModel)]="form.anioInicio"
+               name="anioInicio"
+               placeholder="2015">
+      </label>
+
+      <div class="campo">
+        <span class="campo__etiqueta">Foto o logo</span>
+        <span class="campo__ayuda">
+          Tu logo, o una foto de tu local o de ti atendiendo.
+        </span>
+
+        <div class="logo">
+          <img class="logo__vista" *ngIf="form.logoUrl" [src]="form.logoUrl | imagen:'logo'" alt="Tu logo">
+
+          <div class="logo__acciones">
+            <label class="btn btn--suave">
+              {{ subiendoLogo ? 'Subiendo…' : (form.logoUrl ? 'Cambiar imagen' : 'Subir imagen') }}
+              <input type="file" accept="image/*" hidden
+                     [disabled]="subiendoLogo"
+                     (change)="subirLogo($event)">
+            </label>
+
+            <button type="button" class="btn btn--texto"
+                    *ngIf="form.logoUrl" (click)="quitarLogo()">Quitar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="acciones">
+        <button type="button" class="btn btn--principal"
+                [disabled]="guardando" (click)="guardar()">
+          {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Locales ───────────────────────────────────────────── -->
+    <section class="tarjeta" *ngIf="seccion === 'locales'">
+
+      <p class="tarjeta__nota">
+        Cada local tiene su propio horario. Si solo entregas a domicilio y no
+        tienes local, puedes dejar esto vacío y configurar tus días en Entregas.
+      </p>
+
+      <div class="locales" *ngIf="perfil.locales?.length">
+        <article class="local" *ngFor="let l of perfil.locales"
+                 [class.local--apagado]="!l.activo">
+
+          <img class="local__foto" *ngIf="l.fotoUrl" [src]="l.fotoUrl | imagen:'miniatura'" [alt]="l.nombre">
+
+          <div class="local__datos">
+            <h3 class="local__nombre">
+              {{ l.nombre }}
+              <span class="local__apagado" *ngIf="!l.activo">oculto</span>
+            </h3>
+            <p class="local__linea" *ngIf="l.direccion">📍 {{ l.direccion }}</p>
+            <p class="local__linea" *ngIf="l.encargado">Atiende {{ l.encargado }}</p>
+            <p class="local__linea">🕐 {{ resumenHorario(l.horarios) }}</p>
+            <p class="local__linea local__linea--falta"
+               *ngIf="l.latitud == null || l.longitud == null">
+              Sin punto en el mapa
+            </p>
+          </div>
+
+          <div class="local__acciones">
+            <button type="button" class="btn btn--suave" (click)="editarLocal(l)">Editar</button>
+            <button type="button" class="btn btn--texto btn--peligro"
+                    (click)="eliminarLocal(l)">Eliminar</button>
+          </div>
+        </article>
+      </div>
+
+      <p class="vacio" *ngIf="!perfil.locales?.length">
+        Todavía no agregas ningún local.
+      </p>
+
+      <div class="acciones">
+        <button type="button" class="btn btn--principal" (click)="nuevoLocal()">
+          + Agregar local
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Entregas ──────────────────────────────────────────── -->
+    <section class="tarjeta" *ngIf="seccion === 'entregas'">
+
+      <div class="interruptor-fila">
+        <button type="button" class="switch"
+                [class.switch--on]="form.haceEntregas"
+                (click)="alternarEntregas()"
+                [attr.aria-pressed]="form.haceEntregas"
+                aria-label="Hago entregas a domicilio">
+          <span class="switch__bolita"></span>
+        </button>
+        <div>
+          <strong>Llevo pedidos a domicilio</strong>
+          <p class="interruptor-fila__ayuda">
+            Si lo apagas, el chatbot dirá que solo se puede pasar por el pedido.
+          </p>
+        </div>
+      </div>
+
+      <ng-container *ngIf="form.haceEntregas">
+        <label class="campo">
+          <span class="campo__etiqueta">¿Hasta dónde llegas?</span>
+          <input type="text" maxlength="300"
+                 [(ngModel)]="form.zonaEntrega" name="zonaEntrega"
+                 placeholder="Todo el municipio, o: centro y colonias cercanas">
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">¿Cuánto cobras por llevarlo?</span>
+          <span class="campo__ayuda">
+            Escríbelo como se lo dirías al cliente. Si depende de la zona, dilo así.
+          </span>
+          <input type="text" maxlength="200"
+                 [(ngModel)]="form.costoEntrega" name="costoEntrega"
+                 placeholder="Gratis arriba de $300, o: depende de la zona, de $20 a $50">
+        </label>
+
+        <label class="campo campo--corto">
+          <span class="campo__etiqueta">Pedido mínimo para llevar a domicilio</span>
+          <span class="campo__ayuda">Déjalo vacío si no tienes mínimo.</span>
+          <input type="number" min="0" step="10"
+                 [(ngModel)]="form.pedidoMinimo" name="pedidoMinimo"
+                 placeholder="150">
+        </label>
+
+        <div class="campo">
+          <span class="campo__etiqueta">Días y horas en que reparto</span>
+          <span class="campo__ayuda">
+            Puede ser distinto del horario de tu local. Si un día no repartes,
+            apágalo y escribe qué quieres que le diga el chatbot al cliente.
+          </span>
+
+          <app-horario-semana
+            modo="entrega"
+            [horarios]="form.horariosEntrega"
+            (cambio)="horariosEntregaCambiaron($event)">
+          </app-horario-semana>
+        </div>
+      </ng-container>
+
+      <div class="acciones">
+        <button type="button" class="btn btn--principal"
+                [disabled]="guardando" (click)="guardar()">
+          {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Pagos ─────────────────────────────────────────────── -->
+    <section class="tarjeta" *ngIf="seccion === 'pagos'">
+
+      <p class="tarjeta__nota">
+        El chatbot le dice al cliente cómo puede pagarte.
+      </p>
+
+      <label class="casilla">
+        <input type="checkbox" [(ngModel)]="form.aceptaEfectivo" name="efectivo">
+        <span>Efectivo</span>
+      </label>
+
+      <label class="casilla">
+        <input type="checkbox" [(ngModel)]="form.aceptaTransferencia" name="transferencia">
+        <span>Transferencia o depósito</span>
+      </label>
+
+      <label class="casilla">
+        <input type="checkbox" [(ngModel)]="form.aceptaTarjeta" name="tarjeta">
+        <span>Tarjeta</span>
+      </label>
+
+      <div class="acciones">
+        <button type="button" class="btn btn--principal"
+                [disabled]="guardando" (click)="guardar()">
+          {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </section>
+
+  </ng-container>
+
+  <!-- ── Formulario de local ─────────────────────────────────── -->
+  <div class="modal" *ngIf="local" (click)="cerrarLocal()">
+    <div class="modal__caja" (click)="$event.stopPropagation()">
+
+      <header class="modal__cabecera">
+        <h2>{{ localEditandoId ? 'Editar local' : 'Nuevo local' }}</h2>
+        <button type="button" class="modal__cerrar" (click)="cerrarLocal()"
+                aria-label="Cerrar">×</button>
+      </header>
+
+      <div class="modal__cuerpo">
+
+        <label class="campo">
+          <span class="campo__etiqueta">Nombre del local</span>
+          <input type="text" maxlength="120"
+                 [(ngModel)]="local.nombre" name="localNombre"
+                 placeholder="Sucursal Centro, La tienda de la plaza">
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">Dirección</span>
+          <input type="text" maxlength="300"
+                 [(ngModel)]="local.direccion" name="localDireccion"
+                 placeholder="Av. Juárez 12, Col. Centro">
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">Cómo llegar</span>
+          <span class="campo__ayuda">
+            En palabras, como le dirías a alguien del pueblo.
+          </span>
+          <input type="text" maxlength="300"
+                 [(ngModel)]="local.referencia" name="localReferencia"
+                 placeholder="Frente a la iglesia, portón azul">
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">¿Quién atiende aquí?</span>
+          <input type="text" maxlength="100"
+                 [(ngModel)]="local.encargado" name="localEncargado"
+                 placeholder="Doña Lupita">
+        </label>
+
+        <!-- Ubicación -->
+        <div class="campo">
+          <span class="campo__etiqueta">Punto en el mapa</span>
+
+          <div class="mapa-ok" *ngIf="ubicacionDelLocal && !local.mapaUrl">
+            ✅ Ubicación guardada ({{ ubicacionDelLocal }})
+            <button type="button" class="btn btn--texto" (click)="quitarUbicacion()">
+              Cambiar
+            </button>
+          </div>
+
+          <ng-container *ngIf="!ubicacionDelLocal || local.mapaUrl">
+            <ol class="pasos">
+              <li>Abre Google Maps o Mapas en tu teléfono.</li>
+              <li>Mantén presionado el punto donde está tu local.</li>
+              <li>Toca <strong>Compartir</strong> y copia el enlace.</li>
+              <li>Pégalo aquí abajo.</li>
+            </ol>
+
+            <input type="text" maxlength="1000"
+                   [(ngModel)]="local.mapaUrl" name="localMapa"
+                   placeholder="https://www.google.com/maps/place/...">
+
+            <span class="campo__ayuda">
+              Si el enlace es corto (maps.app.goo.gl), ábrelo primero en el
+              navegador y copia el enlace largo. También puedes escribir las
+              coordenadas separadas por coma.
+            </span>
+          </ng-container>
+        </div>
+
+        <!-- Foto -->
+        <div class="campo">
+          <span class="campo__etiqueta">Foto del local</span>
+          <div class="logo">
+            <img class="logo__vista" *ngIf="local.fotoUrl" [src]="local.fotoUrl | imagen:'ancho'" alt="Foto del local">
+            <label class="btn btn--suave">
+              {{ subiendoFoto ? 'Subiendo…' : (local.fotoUrl ? 'Cambiar foto' : 'Subir foto') }}
+              <input type="file" accept="image/*" hidden
+                     [disabled]="subiendoFoto"
+                     (change)="subirFotoLocal($event)">
+            </label>
+          </div>
+        </div>
+
+        <!-- Horario -->
+        <div class="campo">
+          <span class="campo__etiqueta">Horario de este local</span>
+          <span class="campo__ayuda">
+            Activa los días que abres. Si un día cierras, escribe qué quieres
+            que le diga el chatbot al cliente.
+          </span>
+
+          <app-horario-semana
+            modo="local"
+            [horarios]="local.horarios"
+            (cambio)="horariosLocalCambiaron($event)">
+          </app-horario-semana>
+        </div>
+
+        <label class="casilla">
+          <input type="checkbox" [(ngModel)]="local.activo" name="localActivo">
+          <span>Mostrar este local a los clientes</span>
+        </label>
+      </div>
+
+      <footer class="modal__pie">
+        <button type="button" class="btn btn--texto" (click)="cerrarLocal()">Cancelar</button>
+        <button type="button" class="btn btn--principal"
+                [disabled]="guardandoLocal" (click)="guardarLocal()">
+          {{ guardandoLocal ? 'Guardando…' : 'Guardar local' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+</div>
