@@ -93,5 +93,38 @@ namespace tienda_backend.Services
                 return false;
             }
         }
+
+        /// <summary>
+        /// Le dice al bot que tire su copia del perfil de este vendedor.
+        ///
+        /// El bot guarda el perfil unos minutos para no pedirlo en cada pregunta
+        /// del cliente. Sin este avisito, un horario recién cambiado tardaría en
+        /// notarse, y el vendedor pensaría que no se guardó.
+        ///
+        /// Si falla no pasa nada grave: la copia caduca sola. Por eso no
+        /// propaga la excepción ni hace fallar el guardado del perfil.
+        /// </summary>
+        public async Task OlvidarPerfilAsync(Guid vendedorId)
+        {
+            try
+            {
+                var req = new HttpRequestMessage(HttpMethod.Post, "perfil-cambio")
+                {
+                    Content = JsonContent.Create(new { vendedorId })
+                };
+                req.Headers.Add("X-Bot-Key", _apiKey);
+
+                var resp = await _http.SendAsync(req);
+                if (!resp.IsSuccessStatusCode)
+                    _log.LogWarning("El bot no pudo olvidar el perfil de {Vendedor}: {Codigo}",
+                        vendedorId, (int)resp.StatusCode);
+            }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex,
+                    "No se avisó al bot del cambio de perfil de {Vendedor}; su copia caducará sola.",
+                    vendedorId);
+            }
+        }
     }
 }

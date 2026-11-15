@@ -15,6 +15,7 @@ namespace tienda_backend.Data
         public DbSet<ItemPedido> ItemsPedido { get; set; }
         public DbSet<Categoria> Categorias { get; set; }
         public DbSet<ProductoCategoria> ProductoCategorias { get; set; }
+        public DbSet<LocalVendedor> LocalesVendedor { get; set; }
         public DbSet<CarritoTemporal> CarritosTemporales { get; set; }
         public DbSet<AvisoPedido> Avisos => Set<AvisoPedido>();
 
@@ -36,8 +37,28 @@ namespace tienda_backend.Data
                 // Opcional: null = el vendedor atiende desde el WhatsApp del negocio
                 e.Property(v => v.NumeroAviso).HasMaxLength(20);
 
-                // Regla derivada de los dos campos anteriores, no es una columna
+                // Reglas derivadas de otros campos, no son columnas
                 e.Ignore(v => v.NumeroAvisoEfectivo);
+                e.Ignore(v => v.PerfilCompleto);
+
+                // ── Perfil público ────────────────────────────────────────
+                // El slug va en la URL de su página, así que es único entre los
+                // vendedores que lo tienen. El índice filtrado deja que varios
+                // estén en null mientras no se les genere.
+                e.Property(v => v.Slug).HasMaxLength(80);
+                e.HasIndex(v => v.Slug)
+                 .IsUnique()
+                 .HasFilter("\"Slug\" IS NOT NULL");
+
+                e.Property(v => v.Descripcion).HasMaxLength(1000);
+                e.Property(v => v.LogoUrl).HasMaxLength(500);
+
+                // El horario de atención ya no está aquí: vive en cada local.
+                // Aquí queda solo el de reparto, que es del vendedor.
+                e.Property(v => v.ZonaEntrega).HasMaxLength(300);
+                e.Property(v => v.CostoEntrega).HasMaxLength(200);
+                e.Property(v => v.HorariosEntregaJson).HasColumnType("text");
+                e.Property(v => v.PedidoMinimo).HasColumnType("decimal(10,2)");
 
                 // Instancia de Evolution: única entre los vendedores que la tienen.
                 // El índice filtrado deja que varios vendedores la tengan en null.
@@ -50,6 +71,28 @@ namespace tienda_backend.Data
                  .HasConversion<string>()
                  .HasMaxLength(20)
                  .HasDefaultValue(RolUsuario.Vendedor);
+            });
+
+            // LocalVendedor: las sucursales del vendedor
+            modelBuilder.Entity<LocalVendedor>(e =>
+            {
+                e.HasKey(l => l.Id);
+                e.Property(l => l.Id).HasDefaultValueSql("gen_random_uuid()");
+                e.Property(l => l.Nombre).IsRequired().HasMaxLength(120);
+                e.Property(l => l.Direccion).HasMaxLength(300);
+                e.Property(l => l.Referencia).HasMaxLength(300);
+                e.Property(l => l.Encargado).HasMaxLength(100);
+                e.Property(l => l.FotoUrl).HasMaxLength(500);
+                e.Property(l => l.HorariosJson).HasColumnType("text");
+
+                // Calculadas a partir de otros campos, no son columnas
+                e.Ignore(l => l.TieneUbicacion);
+                e.Ignore(l => l.TieneHorario);
+
+                e.HasOne(l => l.Vendedor)
+                 .WithMany(v => v.Locales)
+                 .HasForeignKey(l => l.VendedorId)
+                 .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Producto

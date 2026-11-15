@@ -31,6 +31,59 @@ namespace tienda_backend.Models
 
         public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
 
+        // ── Perfil público ────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Identificador legible para la URL de su página: "abarrotes-lupita".
+        /// Único. Se genera del nombre y el vendedor no lo cambia, para no romper
+        /// enlaces que ya se hayan compartido.
+        /// </summary>
+        public string? Slug { get; set; }
+
+        /// <summary>El negocio en palabras del vendedor. Es lo que da confianza.</summary>
+        public string Descripcion { get; set; } = string.Empty;
+
+        /// <summary>Año en que abrió. Null si no lo quiso poner.</summary>
+        public int? AnioInicio { get; set; }
+
+        /// <summary>Logo o foto del negocio, en Cloudinary.</summary>
+        public string LogoUrl { get; set; } = string.Empty;
+
+        // ── Entregas a domicilio ──────────────────────────────────────────────
+
+        public bool HaceEntregas { get; set; } = false;
+
+        /// <summary>Hasta dónde llega: "todo el municipio", "centro y colonias cercanas".</summary>
+        public string ZonaEntrega { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Texto y no un número: lo más común es "depende de la zona" o "gratis
+        /// arriba de $300", y un decimal obligaría a mentir.
+        /// </summary>
+        public string CostoEntrega { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Los siete días de reparto como JSON, en el mismo formato que el horario
+        /// de un local. Se lee con Horarios.Leer().
+        ///
+        /// Es aparte del horario del local porque son dos cosas distintas: hay
+        /// quien abre a las 8 pero solo reparte por la tarde, y quien reparte
+        /// todo el día sin tener local. El aviso de cada día sirve para lo de
+        /// siempre: "hoy no hay reparto", "solo entregas en el centro".
+        /// </summary>
+        public string HorariosEntregaJson { get; set; } = string.Empty;
+
+        /// <summary>Monto mínimo para entregar a domicilio. Null = no hay mínimo.</summary>
+        public decimal? PedidoMinimo { get; set; }
+
+        // ── Formas de pago ────────────────────────────────────────────────────
+
+        public bool AceptaEfectivo { get; set; } = true;
+        public bool AceptaTransferencia { get; set; } = false;
+        public bool AceptaTarjeta { get; set; } = false;
+
+        // ── Calculadas ────────────────────────────────────────────────────────
+
         /// <summary>
         /// A dónde mandar el aviso de traspaso, o null si no hay que mandarlo.
         ///
@@ -43,8 +96,21 @@ namespace tienda_backend.Models
                 ? NumeroAviso
                 : null;
 
+        /// <summary>
+        /// True cuando el perfil tiene lo mínimo para que el bot conteste bien:
+        /// algún local con horario, o reparto con horario. Sin una de las dos, el
+        /// bot no sabría qué responder a "¿a qué hora abren?".
+        ///
+        /// Necesita que Locales venga cargado (Include). Si no, los locales se
+        /// ven vacíos y solo cuenta el reparto.
+        /// </summary>
+        public bool PerfilCompleto =>
+            Locales.Any(l => l.Activo && Horarios.Leer(l.HorariosJson).Any(h => h.Abierto))
+            || (HaceEntregas && Horarios.Leer(HorariosEntregaJson).Any(h => h.Abierto));
+
         // Navegación
         public ICollection<Producto> Productos { get; set; } = new List<Producto>();
         public ICollection<Pedido> Pedidos { get; set; } = new List<Pedido>();
+        public ICollection<LocalVendedor> Locales { get; set; } = new List<LocalVendedor>();
     }
 }
