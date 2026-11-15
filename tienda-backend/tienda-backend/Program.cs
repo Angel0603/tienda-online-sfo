@@ -39,6 +39,15 @@ builder.Services.AddHttpClient<EvolutionService>(c =>
     c.Timeout = TimeSpan.FromSeconds(30);
 });
 
+// Borrado de imágenes en Cloudinary.
+// Firmar el borrado exige el API Secret (Cloudinary:ApiSecret en user secrets),
+// y por eso esto vive aquí y no en el navegador: quien tenga ese secreto puede
+// borrar cualquier imagen de la cuenta.
+builder.Services.AddHttpClient<ImagenesCloudinaryService>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(15);
+});
+
 // SignalR
 builder.Services.AddSignalR();
 
@@ -115,10 +124,27 @@ var app = builder.Build();
 // Catálogo de categorías: se siembra desde Data/categorias-seed.json.
 // Es idempotente (compara por slug), así que correrlo en cada arranque no
 // duplica nada y permite ampliar el archivo sin migraciones.
+//
+// Si falla, la aplicación arranca igual: un problema al sembrar el catálogo no
+// debe dejar sin servicio a los pedidos que ya existen. El caso típico es una
+// migración pendiente, y así queda escrito en el log en vez de tumbar el arranque.
 using (var scope = app.Services.CreateScope())
 {
-    var seeder = scope.ServiceProvider.GetRequiredService<CategoriaSeeder>();
-    await seeder.SembrarAsync();
+    var registro = scope.ServiceProvider
+        .GetRequiredService<ILoggerFactory>()
+        .CreateLogger("Inicio");
+
+    try
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<CategoriaSeeder>();
+        await seeder.SembrarAsync();
+    }
+    catch (Exception ex)
+    {
+        registro.LogError(ex,
+            "No se pudieron sembrar las categorías. Si la base no tiene las columnas " +
+            "nuevas, falta aplicar la migración (Update-Database).");
+    }
 }
 
 app.UseCors("Angular");

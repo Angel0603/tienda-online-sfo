@@ -124,7 +124,7 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
 
     // Sube el original en segundo plano, sin bloquear el formulario
     this.subiendoOriginal = true;
-    this.subOriginal = this.cloudinaryService.subirImagen(archivo, false).subscribe({
+    this.subOriginal = this.cloudinaryService.subirImagen(archivo).subscribe({
       next: (res) => {
         this.urlOriginalCloud = res.url;
         this.tokenOriginal = res.deleteToken;
@@ -151,7 +151,7 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
     this.subFondo = this.imagenesService.quitarFondo(this.archivoOriginal).pipe(
       switchMap(png => {
         this.blobSinFondo = png;
-        return this.cloudinaryService.subirImagen(png, true);
+        return this.cloudinaryService.subirImagen(png);
       })
     ).subscribe({
       next: (res) => {
