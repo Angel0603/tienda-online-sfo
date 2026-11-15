@@ -8,6 +8,7 @@ from state.session_store import r
 from state.contexto import fijar_instancia
 from state.handoff import registrar_aviso, reactivar, en_pausa
 from services.evolution_client import enviar_mensaje, enviar_mensaje_estricto
+from services.perfil import olvidar as olvidar_perfil
 
 config.verificar()
 
@@ -208,14 +209,33 @@ async def reactivar_chat(request: Request):
         try:
             await enviar_mensaje(
                 telefono,
-                "Hola de nuevo 😊 \nYa puedo ayudarte otra vez por aquí.\n\n"
-                "Escríbeme si necesitas algo, o haz tu pedido desde la tienda:\n"
-                "https://tienda-sfo.com"
+                "Hola de nuevo 😊 Ya puedo ayudarte otra vez por aquí.\n\n"
+                "Escríbeme si necesitas algo, o haz tu pedido desde la tienda."
             )
         except Exception as e:
             print(f"AVISO: no se pudo avisar a {telefono} de la reactivación: {e}")
 
     return {"status": "reactivado", "estaba_pausado": estaba_pausado}
+
+
+@app.post("/perfil-cambio")
+async def perfil_cambio(request: Request):
+    """
+    Tira la copia en memoria del perfil de un vendedor.
+
+    El bot guarda el perfil unos minutos para no pedirlo en cada pregunta. Lo
+    llama el backend cuando el vendedor guarda su perfil, para que el horario
+    nuevo valga desde el siguiente mensaje y no dentro de cinco minutos.
+    """
+    if not _clave_valida(request.headers.get("x-bot-key", "")):
+        raise HTTPException(status_code=401, detail="No autorizado")
+
+    data = await request.json()
+    vendedor_id = str(data.get("vendedorId") or "").strip()
+
+    olvidar_perfil(vendedor_id or None)
+
+    return {"status": "ok"}
 
 
 if __name__ == "__main__":
