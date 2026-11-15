@@ -13,12 +13,19 @@
       <a routerLink="/vendedor" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Panel</a>
       <a routerLink="/vendedor/pedidos" routerLinkActive="active">Pedidos</a>
       <a routerLink="/vendedor/productos" routerLinkActive="active">Productos</a>
-      <a routerLink="/vendedor/categorias" routerLinkActive="active">Categorías</a>
       <a routerLink="/vendedor/entregas" routerLinkActive="active">Entregas</a>
+      <a routerLink="/vendedor/perfil" routerLinkActive="active">Mi perfil</a>
       <a routerLink="/mi-pedido" routerLinkActive="active">Mi pedido</a>
-      <!-- Solo para administradores: alta de vendedores y su WhatsApp -->
-      <a *ngIf="esAdmin" routerLink="/admin/vendedores" routerLinkActive="active"
-        class="navbar__admin">Vendedores</a>
+
+      <!-- Solo para administradores. El guard oculta las rutas y el backend
+           exige además el rol Admin en cada endpoint. -->
+      <ng-container *ngIf="esAdmin">
+        <a routerLink="/admin/vendedores" routerLinkActive="active"
+          class="navbar__admin">Vendedores</a>
+        <a routerLink="/admin/categorias" routerLinkActive="active"
+          class="navbar__admin">Categorías</a>
+      </ng-container>
+
       <button class="btn-logout" (click)="logout()">Salir</button>
     </ng-container>
   </div>

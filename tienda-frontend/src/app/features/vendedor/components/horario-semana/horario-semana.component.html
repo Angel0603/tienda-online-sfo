@@ -1,0 +1,69 @@
+<div class="horario">
+  <div class="horario__dia"
+       *ngFor="let n of orden"
+       [class.horario__dia--cerrado]="!dias[n].abierto">
+
+    <!-- Interruptor del día -->
+    <div class="horario__cabecera">
+      <button type="button"
+              class="switch"
+              [class.switch--on]="dias[n].abierto"
+              (click)="alternar(dias[n])"
+              [attr.aria-pressed]="dias[n].abierto"
+              [attr.aria-label]="etiquetaAbierto + ' ' + nombres[n]">
+        <span class="switch__bolita"></span>
+      </button>
+
+      <span class="horario__nombre">{{ nombres[n] }}</span>
+
+      <span class="horario__estado">
+        {{ dias[n].abierto ? etiquetaAbierto : 'Cerrado' }}
+      </span>
+    </div>
+
+    <!-- Horas, solo si el día está activo -->
+    <div class="horario__horas" *ngIf="dias[n].abierto">
+      <label class="horario__campo">
+        <span>De</span>
+        <input type="time"
+               [(ngModel)]="dias[n].abre"
+               (ngModelChange)="avisar()"
+               [name]="'abre-' + n">
+      </label>
+
+      <label class="horario__campo">
+        <span>a</span>
+        <input type="time"
+               [(ngModel)]="dias[n].cierra"
+               (ngModelChange)="avisar()"
+               [name]="'cierra-' + n">
+      </label>
+
+      <button type="button"
+              class="horario__copiar"
+              *ngIf="dias[n].abre && dias[n].cierra"
+              (click)="copiarATodos(dias[n])"
+              title="Poner este mismo horario en los demás días activos">
+        Copiar a los demás
+      </button>
+    </div>
+
+    <!-- El aviso vale abierto o cerrado: el bot lo repite tal cual -->
+    <label class="horario__aviso">
+      <span class="horario__aviso-etiqueta">
+        {{ dias[n].abierto ? 'Nota para el cliente (opcional)' : 'Qué decirle al cliente (opcional)' }}
+      </span>
+      <input type="text"
+             maxlength="200"
+             [(ngModel)]="dias[n].aviso"
+             (ngModelChange)="avisar()"
+             [name]="'aviso-' + n"
+             [placeholder]="ayudaAviso">
+    </label>
+  </div>
+
+  <p class="horario__nada" *ngIf="!algunoAbierto">
+    Todos los días están en cerrado. Activa al menos uno para que el bot pueda
+    responder a qué hora atiendes.
+  </p>
+</div>

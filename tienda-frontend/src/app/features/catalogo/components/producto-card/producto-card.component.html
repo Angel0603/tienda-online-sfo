@@ -1,6 +1,6 @@
 <div class="producto-card" *ngIf="producto">
   <div class="producto-card__imagen">
-    <img [src]="producto.imagenUrl || 'assets/images/placeholder.png'"
+    <img [src]="(producto.imagenUrl | imagen) || 'assets/images/placeholder.png'"
          [alt]="producto.nombre">
     <span class="producto-card__badge" *ngIf="!producto.disponible">Agotado</span>
   </div>

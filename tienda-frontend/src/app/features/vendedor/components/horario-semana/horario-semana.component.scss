@@ -1,0 +1,161 @@
+.horario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &__dia {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.75rem 0.9rem;
+    background: #fff;
+    transition: background 0.15s, border-color 0.15s;
+
+    &--cerrado {
+      background: #fafafa;
+      border-color: #eceef1;
+    }
+  }
+
+  &__cabecera {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__nombre {
+    font-weight: 600;
+    color: #1f2937;
+    min-width: 5.5rem;
+  }
+
+  &__estado {
+    font-size: 0.8rem;
+    color: #6b7280;
+    margin-left: auto;
+  }
+
+  &__horas {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.7rem;
+  }
+
+  &__campo {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: #4b5563;
+
+    input {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 0.4rem 0.5rem;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: #111827;
+
+      &:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      }
+    }
+  }
+
+  &__copiar {
+    background: none;
+    border: none;
+    color: #2563eb;
+    font-size: 0.8rem;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 0.4rem 0;
+    text-decoration: underline;
+
+    &:hover { color: #1d4ed8; }
+  }
+
+  &__aviso {
+    display: block;
+    margin-top: 0.7rem;
+
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.9rem;
+      font-family: inherit;
+
+      &::placeholder { color: #9ca3af; }
+
+      &:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      }
+    }
+  }
+
+  &__aviso-etiqueta {
+    display: block;
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin-bottom: 0.3rem;
+  }
+
+  &__nada {
+    margin: 0.3rem 0 0;
+    font-size: 0.85rem;
+    color: #b45309;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+  }
+}
+
+// Interruptor
+.switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  background: #d1d5db;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.18s;
+
+  &--on { background: #16a34a; }
+
+  &__bolita {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s;
+  }
+
+  &--on &__bolita { transform: translateX(20px); }
+
+  &:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .horario__nombre { min-width: 4.5rem; font-size: 0.95rem; }
+  .horario__horas { gap: 0.5rem; }
+  .horario__copiar { flex-basis: 100%; text-align: left; }
+}

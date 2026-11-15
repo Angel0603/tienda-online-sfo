@@ -36,7 +36,7 @@
         </header>
 
         <div class="carrito__item" *ngFor="let item of grupo.items">
-          <img [src]="item.imagenUrl || 'assets/images/placeholder.png'"
+          <img [src]="(item.imagenUrl | imagen:'miniatura') || 'assets/images/placeholder.png'"
             [alt]="item.nombre">
           <div class="carrito__item-info">
             <h3>{{ item.nombre }}</h3>

@@ -20,7 +20,7 @@
                     imagen</label>
 
                 <img *ngIf="vistaPreviaUrl || form.imagenUrl"
-                    [src]="vistaPreviaUrl || form.imagenUrl"
+                    [src]="vistaPreviaUrl || (form.imagenUrl | imagen)"
                     class="imagen-preview"
                     alt="Vista previa">
 
@@ -113,7 +113,7 @@
         <div class="producto-item" *ngFor="let producto of productos">
             <div class="producto-item__imagen">
                 <img
-                    [src]="producto.imagenUrl || 'assets/images/placeholder.png'"
+                    [src]="(producto.imagenUrl | imagen:'miniatura') || 'assets/images/placeholder.png'"
                     [alt]="producto.nombre">
                 <span class="producto-item__badge"
                     *ngIf="!producto.disponible">Agotado</span>

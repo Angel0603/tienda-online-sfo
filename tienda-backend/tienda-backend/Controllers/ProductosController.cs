@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using tienda_backend.Data;
 using tienda_backend.DTOs;
 using tienda_backend.Models;
+using tienda_backend.Services;
 using System.Security.Claims;
 
 namespace tienda_backend.Controllers
@@ -13,10 +14,12 @@ namespace tienda_backend.Controllers
     public class ProductosController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly ImagenesCloudinaryService _imagenes;
 
-        public ProductosController(AppDbContext context)
+        public ProductosController(AppDbContext context, ImagenesCloudinaryService imagenes)
         {
             _context = context;
+            _imagenes = imagenes;
         }
 
         /// <summary>
@@ -164,6 +167,11 @@ namespace tienda_backend.Controllers
             if (producto == null) return NotFound();
             if (vendedorId == null || producto.VendedorId != vendedorId.Value) return Forbid();
 
+            // La imagen anterior se borra después de guardar: si el guardado
+            // falla, la que sigue en la base de datos es la vieja y no hay que
+            // haberla destruido.
+            var imagenAnterior = producto.ImagenUrl;
+
             producto.Nombre = request.Nombre;
             producto.Descripcion = request.Descripcion;
             producto.ImagenUrl = request.ImagenUrl;
@@ -176,6 +184,8 @@ namespace tienda_backend.Controllers
             await AsignarCategoriasAsync(producto.Id, request.CategoriaIds);
 
             await _context.SaveChangesAsync();
+            await _imagenes.BorrarSiCambioAsync(imagenAnterior, producto.ImagenUrl);
+
             return Ok(MapearProducto(producto));
         }
 
@@ -189,8 +199,14 @@ namespace tienda_backend.Controllers
             if (producto == null) return NotFound();
             if (vendedorId == null || producto.VendedorId != vendedorId.Value) return Forbid();
 
+            var imagen = producto.ImagenUrl;
+
             _context.Productos.Remove(producto);
             await _context.SaveChangesAsync();
+
+            // El producto ya no existe, así que su imagen no la usa nadie
+            await _imagenes.BorrarPorUrlAsync(imagen);
+
             return NoContent();
         }
 

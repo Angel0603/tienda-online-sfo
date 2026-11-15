@@ -1,0 +1,165 @@
+<div class="pagina">
+
+  <p class="pagina__cargando" *ngIf="cargando">Cargando…</p>
+
+  <!-- No existe, o el vendedor todavía no guardó su perfil -->
+  <div class="vacia" *ngIf="!cargando && noExiste">
+    <h1>No encontramos esta tienda</h1>
+    <p>
+      Puede que el enlace esté mal escrito, o que el vendedor haya dejado de
+      publicar.
+    </p>
+    <a class="btn btn--principal" routerLink="/catalogo">Ver el catálogo</a>
+  </div>
+
+  <ng-container *ngIf="!cargando && vendedor">
+
+    <!-- ── Encabezado ─────────────────────────────────────── -->
+    <header class="cabecera">
+      <img class="cabecera__logo"
+           *ngIf="vendedor.logoUrl"
+           [src]="vendedor.logoUrl | imagen:'logo'"
+           [alt]="vendedor.nombre">
+
+      <div class="cabecera__texto">
+        <h1 class="cabecera__nombre">{{ vendedor.nombre }}</h1>
+
+        <p class="cabecera__datos">
+          <span *ngIf="vendedor.antiguedad" class="pastilla">
+            🏪 {{ vendedor.antiguedad }} atendiendo
+          </span>
+          <span *ngIf="vendedor.totalProductos" class="pastilla">
+            📦 {{ vendedor.totalProductos }} productos
+          </span>
+          <span *ngIf="vendedor.haceEntregas" class="pastilla pastilla--verde">
+            🚚 Entregas a domicilio
+          </span>
+        </p>
+
+        <p class="cabecera__descripcion" *ngIf="vendedor.descripcion">
+          {{ vendedor.descripcion }}
+        </p>
+      </div>
+    </header>
+
+    <!-- ── Acciones ───────────────────────────────────────── -->
+    <div class="acciones">
+      <a class="btn btn--whatsapp"
+         [href]="enlaceWhatsapp"
+         target="_blank" rel="noopener">
+        Escribir por WhatsApp
+      </a>
+      <button type="button" class="btn btn--suave" (click)="verProductos()">
+        Ver el catálogo
+      </button>
+    </div>
+
+    <!-- ── Locales y horarios ─────────────────────────────── -->
+    <section class="bloque" *ngIf="vendedor.locales?.length">
+      <h2 class="bloque__titulo">
+        {{ vendedor.locales.length > 1 ? 'Dónde encontrarnos' : 'Dónde estamos' }}
+      </h2>
+
+      <article class="local" *ngFor="let l of vendedor.locales">
+
+        <img class="local__foto" *ngIf="l.fotoUrl" [src]="l.fotoUrl | imagen:'ancho'" [alt]="l.nombre">
+
+        <div class="local__cuerpo">
+          <h3 class="local__nombre" *ngIf="vendedor.locales.length > 1">{{ l.nombre }}</h3>
+
+          <p class="local__linea" *ngIf="l.direccion">📍 {{ l.direccion }}</p>
+          <p class="local__linea local__linea--suave" *ngIf="l.referencia">{{ l.referencia }}</p>
+          <p class="local__linea" *ngIf="l.encargado">Te atiende <strong>{{ l.encargado }}</strong></p>
+
+          <!-- Horario de este local -->
+          <table class="horario" *ngIf="lineas(l.horarios).length">
+            <tr *ngFor="let f of lineas(l.horarios)" [class.horario--cerrado]="f.cerrado">
+              <th>{{ f.etiqueta }}</th>
+              <td>
+                {{ f.texto }}
+                <span class="horario__aviso" *ngIf="f.aviso">— {{ f.aviso }}</span>
+              </td>
+            </tr>
+          </table>
+
+          <div class="local__enlaces" *ngIf="tieneMapa(l)">
+            <button type="button" class="btn btn--texto"
+                    *ngIf="vendedor.locales.length > 1"
+                    (click)="verEnMapa(l)">
+              Ver en el mapa
+            </button>
+            <a class="btn btn--texto" [href]="enlaceMapa(l)" target="_blank" rel="noopener">
+              Abrir en Google Maps
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Mapa del local seleccionado -->
+      <div class="mapa" *ngIf="urlMapa">
+        <iframe [src]="urlMapa"
+                title="Ubicación del local"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <p class="mapa__pie" *ngIf="localEnMapa && vendedor.locales.length > 1">
+          {{ localEnMapa.nombre }}
+        </p>
+      </div>
+    </section>
+
+    <!-- ── Entregas ───────────────────────────────────────── -->
+    <section class="bloque" *ngIf="vendedor.haceEntregas">
+      <h2 class="bloque__titulo">Entregas a domicilio</h2>
+
+      <ul class="datos">
+        <li *ngIf="vendedor.zonaEntrega">
+          <span class="datos__clave">Zona</span>
+          <span>{{ vendedor.zonaEntrega }}</span>
+        </li>
+        <li *ngIf="vendedor.costoEntrega">
+          <span class="datos__clave">Costo</span>
+          <span>{{ vendedor.costoEntrega }}</span>
+        </li>
+        <li *ngIf="vendedor.pedidoMinimo">
+          <span class="datos__clave">Pedido mínimo</span>
+          <span>{{ vendedor.pedidoMinimo | currency:'MXN':'symbol-narrow':'1.0-2' }}</span>
+        </li>
+      </ul>
+
+      <table class="horario" *ngIf="hayHorarioDeEntrega">
+        <caption>Días de reparto</caption>
+        <tr *ngFor="let f of lineas(vendedor.horariosEntrega)" [class.horario--cerrado]="f.cerrado">
+          <th>{{ f.etiqueta }}</th>
+          <td>
+            {{ f.texto }}
+            <span class="horario__aviso" *ngIf="f.aviso">— {{ f.aviso }}</span>
+          </td>
+        </tr>
+      </table>
+    </section>
+
+    <!-- Solo para quien no reparte: queda claro sin tener que preguntar -->
+    <section class="bloque bloque--nota" *ngIf="!vendedor.haceEntregas && vendedor.locales?.length">
+      Por ahora no hacemos entregas a domicilio. Puedes pasar por tu pedido al local.
+    </section>
+
+    <!-- ── Pagos ──────────────────────────────────────────── -->
+    <section class="bloque" *ngIf="vendedor.formasPago?.length">
+      <h2 class="bloque__titulo">Cómo puedes pagar</h2>
+      <p class="pagos">
+        <span class="pastilla" *ngFor="let f of vendedor.formasPago">{{ f }}</span>
+      </p>
+    </section>
+
+    <!-- ── Cierre ─────────────────────────────────────────── -->
+    <footer class="cierre">
+      <p>¿Listo para pedir?</p>
+      <a class="btn btn--whatsapp"
+         [href]="enlaceWhatsapp"
+         target="_blank" rel="noopener">
+        Escribir por WhatsApp
+      </a>
+    </footer>
+
+  </ng-container>
+</div>
