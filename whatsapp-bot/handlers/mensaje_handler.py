@@ -34,7 +34,7 @@ ARCHIVOS = {"audio": "un audio", "foto": "una foto", "video": "un video", "docum
 MENSAJE_NO_ENTENDI = (
     "Hola, no entendí tu mensaje. 😊\n\n"
     "Puedes:\n"
-    f"• Ver nuestro catálogo en la tienda: {url_tienda()}\n"
+    f"• Ver nuestro catálogo en la tienda: \n{url_tienda()}\n"
     "• Preguntar por precios de algún producto\n"
     "• Preguntar por horarios o entregas\n\n"
     "Si prefieres, escríbelo con otras palabras. Si no logro ayudarte, "
@@ -174,7 +174,7 @@ async def _iniciar_pedido(telefono: str, mensaje: str, push_name: str, sesion: d
         await enviar_mensaje(
             telefono,
             "Ese pedido ya lo habíamos registrado. ✅\n\n"
-            f"Si quieres pedir algo más, arma otro carrito en la tienda:\n🛒 {url_tienda()}"
+            f"Si quieres pedir algo más, arma otro carrito en la tienda:\n {url_tienda()}"
         )
         return
 
@@ -185,7 +185,7 @@ async def _iniciar_pedido(telefono: str, mensaje: str, push_name: str, sesion: d
         if otros:
             texto += "\n\n" + _texto_otros_vendedores(otros)
         else:
-            texto += f"\n\nPuedes armar uno en la tienda:\n🛒 {url_tienda()}"
+            texto += f"\n\nPuedes armar uno en la tienda:\n {url_tienda()}"
         await enviar_mensaje(telefono, texto)
         return
 
@@ -257,7 +257,7 @@ async def manejar_mensaje(telefono: str, mensaje: str, push_name: str,
     if es_cancelar(texto) and not aviso:
         await enviar_mensaje(
             telefono,
-            f"No tienes ningún pedido en curso. 😊 Si quieres hacer uno, entra a la tienda:\n🛒 {url_tienda()}"
+            f"No tienes ningún pedido en curso. 😊 Si quieres hacer uno, entra a la tienda:\n {url_tienda()}"
         )
         reiniciar_fallos(telefono)
         return

@@ -56,8 +56,8 @@ async def _cancelar_pedido(telefono: str):
     eliminar_sesion(telefono)
     await enviar_mensaje(
         telefono,
-        "Entendido, cancelamos el pedido. 👍 Si quieres hacer otro, entra a nuestra tienda:\n"
-        f"🛒 {url_tienda()}"
+        "Entendido, cancelamos el pedido. 👍 \nSi quieres hacer otro, entra a nuestra tienda:\n"
+        f"{url_tienda()}"
     )
 
 
@@ -414,7 +414,7 @@ def _recordatorio_otros(sesion: dict) -> str:
             lineas.append(f"• *{nombre}*")
 
     lineas.append("")
-    lineas.append(f"Si prefieres, vuelve a la tienda y pide desde ahí:\n🛒 {url_tienda()}")
+    lineas.append(f"Si prefieres, vuelve a la tienda y pide desde ahí:\n{url_tienda()}")
     return "\n".join(lineas)
 
 
@@ -458,7 +458,7 @@ async def _confirmar_pedido(telefono: str, sesion: dict):
             telefono,
             f"✅ ¡Pedido confirmado! Tu número de pedido es *#{pedido.get('numeroPedido', '')}*\n\n"
             f"Puedes consultar el estado de tu pedido en:\n"
-            f"🛒 {url_tienda()}/mi-pedido\n\n"
+            f" {url_tienda()}/mi-pedido\n\n"
             f"Necesitarás tu número de pedido y los *últimos 4 dígitos de tu número de WhatsApp*.\n\n"
             f"Te avisamos cuando esté listo. ¡Gracias! 🙌"
             f"{recordatorio}"
