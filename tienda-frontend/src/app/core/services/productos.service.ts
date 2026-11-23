@@ -20,12 +20,24 @@ export class ProductosService {
 
   constructor(private http: HttpClient) {}
 
-  getAll(pagina = 1, porPagina = 20, categoriaId?: string): Observable<ProductosPaginados> {
+  /**
+   * Catálogo público. Los dos filtros son opcionales y se combinan.
+   *
+   * Con vendedorId el backend devuelve solo los productos de ese vendedor; es lo
+   * mismo que usa el bot para no cotizar catálogos ajenos.
+   */
+  getAll(
+    pagina = 1,
+    porPagina = 20,
+    categoriaId?: string,
+    vendedorId?: string
+  ): Observable<ProductosPaginados> {
     let params = new HttpParams()
       .set('pagina', pagina)
       .set('porPagina', porPagina);
 
     if (categoriaId) params = params.set('categoriaId', categoriaId);
+    if (vendedorId) params = params.set('vendedorId', vendedorId);
 
     return this.http.get<ProductosPaginados>(this.apiUrl, { params });
   }
