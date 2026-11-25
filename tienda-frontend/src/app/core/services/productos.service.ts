@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Producto } from '../models/producto.model';
+import { DetalleProducto } from '../models/detalle-producto.model';
 import { environment } from '../../../environments/environment';
 
 export interface ProductosPaginados {
@@ -20,18 +21,41 @@ export class ProductosService {
 
   constructor(private http: HttpClient) {}
 
-  getAll(pagina = 1, porPagina = 20, categoriaId?: string): Observable<ProductosPaginados> {
+  /**
+   * Catálogo público. Los dos filtros son opcionales y se combinan.
+   *
+   * Con vendedorId el backend devuelve solo los productos de ese vendedor; es lo
+   * mismo que usa el bot para no cotizar catálogos ajenos.
+   */
+  getAll(
+    pagina = 1,
+    porPagina = 20,
+    categoriaId?: string,
+    vendedorId?: string
+  ): Observable<ProductosPaginados> {
     let params = new HttpParams()
       .set('pagina', pagina)
       .set('porPagina', porPagina);
 
     if (categoriaId) params = params.set('categoriaId', categoriaId);
+    if (vendedorId) params = params.set('vendedorId', vendedorId);
 
     return this.http.get<ProductosPaginados>(this.apiUrl, { params });
   }
 
   getById(id: string): Observable<Producto> {
     return this.http.get<Producto>(`${this.apiUrl}/${id}`);
+  }
+
+  /**
+   * El producto con sus hermanos de grupo y las opciones para cambiar entre
+   * ellos: es lo que necesita la página de detalle.
+   *
+   * Va en una sola petición en lugar de pedir el producto y luego sus
+   * presentaciones: así la pantalla no se dibuja dos veces.
+   */
+  getDetalle(id: string): Observable<DetalleProducto> {
+    return this.http.get<DetalleProducto>(`${this.apiUrl}/${id}/detalle`);
   }
 
   getByVendedor(vendedorId: string, pagina = 1, porPagina = 20, categoriaId?: string): Observable<ProductosPaginados> {

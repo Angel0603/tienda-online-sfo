@@ -24,17 +24,23 @@ namespace tienda_backend.Controllers
         private readonly AppDbContext _db;
         private readonly BotService _bot;
         private readonly ImagenesCloudinaryService _imagenes;
+        private readonly EnlacesMapaService _mapas;
+        private readonly OpcionesEntregaSync _entregas;
         private readonly ILogger<PerfilController> _log;
 
         public PerfilController(
             AppDbContext db,
             BotService bot,
             ImagenesCloudinaryService imagenes,
+            EnlacesMapaService mapas,
+            OpcionesEntregaSync entregas,
             ILogger<PerfilController> log)
         {
             _db = db;
             _bot = bot;
             _imagenes = imagenes;
+            _mapas = mapas;
+            _entregas = entregas;
             _log = log;
         }
 
@@ -92,6 +98,11 @@ namespace tienda_backend.Controllers
                 vendedor.Slug = await GenerarSlugAsync(vendedor.Nombre);
 
             await _db.SaveChangesAsync();
+
+            // Activar o apagar el reparto cambia lo que el bot le ofrece al
+            // cliente al cerrar el pedido
+            await _entregas.SincronizarAsync(vendedor.Id);
+
             await _bot.OlvidarPerfilAsync(vendedor.Id);
             await _imagenes.BorrarSiCambioAsync(logoAnterior, vendedor.LogoUrl);
 
@@ -111,8 +122,8 @@ namespace tienda_backend.Controllers
 
             var local = new LocalVendedor { VendedorId = id.Value };
 
-            if (!Aplicar(req, local, out var error))
-                return BadRequest(new { error });
+            var (ok, error) = await AplicarAsync(req, local);
+            if (!ok) return BadRequest(new { error });
 
             // Si no mandaron orden, va al final
             if (req.Orden == 0)
@@ -122,6 +133,8 @@ namespace tienda_backend.Controllers
 
             _db.LocalesVendedor.Add(local);
             await _db.SaveChangesAsync();
+
+            await _entregas.SincronizarAsync(local.VendedorId);
             await _bot.OlvidarPerfilAsync(local.VendedorId);
 
             return CreatedAtAction(nameof(ObtenerLocal), new { localId = local.Id },
@@ -145,10 +158,12 @@ namespace tienda_backend.Controllers
 
             var fotoAnterior = local.FotoUrl;
 
-            if (!Aplicar(req, local, out var error))
-                return BadRequest(new { error });
+            var (ok, error) = await AplicarAsync(req, local);
+            if (!ok) return BadRequest(new { error });
 
             await _db.SaveChangesAsync();
+
+            await _entregas.SincronizarAsync(local.VendedorId);
             await _bot.OlvidarPerfilAsync(local.VendedorId);
             await _imagenes.BorrarSiCambioAsync(fotoAnterior, local.FotoUrl);
 
@@ -165,6 +180,10 @@ namespace tienda_backend.Controllers
 
             _db.LocalesVendedor.Remove(local);
             await _db.SaveChangesAsync();
+
+            // La opción de ese local se desactiva, no se borra: los pedidos que
+            // la usaron conservan su dato
+            await _entregas.SincronizarAsync(local.VendedorId);
             await _bot.OlvidarPerfilAsync(local.VendedorId);
 
             // El local ya no existe, así que su foto no la usa nadie
@@ -188,11 +207,14 @@ namespace tienda_backend.Controllers
                 .FirstOrDefaultAsync(l => l.Id == localId && l.VendedorId == id.Value);
         }
 
-        /// <summary>Pasa el request al local, resolviendo el enlace del mapa.</summary>
-        private bool Aplicar(LocalRequest req, LocalVendedor local, out string error)
+        /// <summary>
+        /// Pasa el request al local, resolviendo el enlace del mapa.
+        ///
+        /// Es asíncrono porque un enlace corto de Google obliga a salir a la red
+        /// para seguir su redirección.
+        /// </summary>
+        private async Task<(bool Ok, string Error)> AplicarAsync(LocalRequest req, LocalVendedor local)
         {
-            error = string.Empty;
-
             local.Nombre = (req.Nombre ?? string.Empty).Trim();
             local.Direccion = (req.Direccion ?? string.Empty).Trim();
             local.Referencia = (req.Referencia ?? string.Empty).Trim();
@@ -204,49 +226,45 @@ namespace tienda_backend.Controllers
             if (req.Orden > 0) local.Orden = req.Orden;
 
             if (string.IsNullOrWhiteSpace(local.Nombre))
-            {
-                error = "Ponle un nombre al local.";
-                return false;
-            }
+                return (false, "Ponle un nombre al local.");
 
             // Coordenadas explícitas ganan sobre el enlace: la pantalla puede
             // dejar que el vendedor arrastre el punto en el mapa.
             if (req.Latitud.HasValue && req.Longitud.HasValue)
             {
                 if (req.Latitud is < -90 or > 90 || req.Longitud is < -180 or > 180)
-                {
-                    error = "Las coordenadas están fuera de rango.";
-                    return false;
-                }
+                    return (false, "Las coordenadas están fuera de rango.");
 
                 local.Latitud = req.Latitud;
                 local.Longitud = req.Longitud;
-                return true;
+                return (true, string.Empty);
             }
 
             if (!string.IsNullOrWhiteSpace(req.MapaUrl))
             {
-                var punto = Mapas.Leer(req.MapaUrl, out var motivo);
+                // Resuelve también los enlaces cortos de "Compartir", que son los
+                // que manda cualquiera desde el teléfono
+                var punto = await _mapas.ResolverAsync(req.MapaUrl);
+
                 if (punto is null)
                 {
-                    error = motivo;
-                    return false;
+                    Mapas.Leer(req.MapaUrl, out var motivo);
+                    return (false, string.IsNullOrWhiteSpace(motivo)
+                        ? "No pude sacar la ubicación de ese enlace."
+                        : motivo);
                 }
 
                 local.Latitud = punto.Value.Lat;
                 local.Longitud = punto.Value.Lng;
-                return true;
+                return (true, string.Empty);
             }
 
             // Sin enlace ni coordenadas se guarda sin punto en el mapa: un local
             // sin ubicación exacta sigue sirviendo, y Pendientes lo señala.
-            if (req.Latitud is null && req.Longitud is null && string.IsNullOrWhiteSpace(req.MapaUrl))
-            {
-                local.Latitud = null;
-                local.Longitud = null;
-            }
+            local.Latitud = null;
+            local.Longitud = null;
 
-            return true;
+            return (true, string.Empty);
         }
 
         private static string SerializarHorarios(List<HorarioDiaDto>? dtos)

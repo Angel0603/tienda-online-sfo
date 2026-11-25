@@ -106,21 +106,33 @@ namespace tienda_backend.Migrations
                     b.Property<bool>("Activa")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("CategoriaPadreId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Descripcion")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<Guid>("VendedorId")
-                        .HasColumnType("uuid");
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("VendedorId");
+                    b.HasIndex("CategoriaPadreId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
 
                     b.ToTable("Categorias");
                 });
@@ -157,6 +169,36 @@ namespace tienda_backend.Migrations
                     b.ToTable("Clientes");
                 });
 
+            modelBuilder.Entity("tienda_backend.Models.GrupoProducto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<Guid>("VendedorId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VendedorId");
+
+                    b.ToTable("GruposProducto");
+                });
+
             modelBuilder.Entity("tienda_backend.Models.ItemPedido", b =>
                 {
                     b.Property<Guid>("Id")
@@ -189,6 +231,64 @@ namespace tienda_backend.Migrations
                     b.ToTable("ItemsPedido");
                 });
 
+            modelBuilder.Entity("tienda_backend.Models.LocalVendedor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Direccion")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Encargado")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("FotoUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("HorariosJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double?>("Latitud")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitud")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("VendedorId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VendedorId");
+
+                    b.ToTable("LocalesVendedor");
+                });
+
             modelBuilder.Entity("tienda_backend.Models.OpcionEntrega", b =>
                 {
                     b.Property<Guid>("Id")
@@ -203,10 +303,16 @@ namespace tienda_backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("LocalId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
@@ -216,6 +322,8 @@ namespace tienda_backend.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LocalId");
 
                     b.HasIndex("VendedorId");
 
@@ -284,6 +392,10 @@ namespace tienda_backend.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<string>("AtributosJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<int>("CantidadMayoreo")
                         .HasColumnType("integer");
 
@@ -294,7 +406,17 @@ namespace tienda_backend.Migrations
                     b.Property<bool>("Disponible")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("Existencias")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("GrupoId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ImagenUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImagenesJson")
                         .IsRequired()
                         .HasColumnType("text");
 
@@ -302,6 +424,9 @@ namespace tienda_backend.Migrations
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
+
+                    b.Property<int>("OrdenEnGrupo")
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("PrecioMayoreo")
                         .HasColumnType("decimal(10,2)");
@@ -313,6 +438,8 @@ namespace tienda_backend.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GrupoId");
 
                     b.HasIndex("VendedorId");
 
@@ -341,11 +468,33 @@ namespace tienda_backend.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<bool>("AceptaEfectivo")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AceptaTarjeta")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AceptaTransferencia")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("Activo")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("AnioInicio")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CostoEntrega")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -355,6 +504,18 @@ namespace tienda_backend.Migrations
                     b.Property<string>("EvolutionInstance")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
+
+                    b.Property<bool>("HaceEntregas")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("HorariosEntregaJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("LogoUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -369,6 +530,9 @@ namespace tienda_backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<decimal?>("PedidoMinimo")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<string>("Rol")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -376,10 +540,19 @@ namespace tienda_backend.Migrations
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("Vendedor");
 
+                    b.Property<string>("Slug")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("WhatsappNumero")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ZonaEntrega")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.HasKey("Id");
 
@@ -389,6 +562,10 @@ namespace tienda_backend.Migrations
                     b.HasIndex("EvolutionInstance")
                         .IsUnique()
                         .HasFilter("\"EvolutionInstance\" IS NOT NULL");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasFilter("\"Slug\" IS NOT NULL");
 
                     b.ToTable("Vendedores");
                 });
@@ -405,6 +582,16 @@ namespace tienda_backend.Migrations
                 });
 
             modelBuilder.Entity("tienda_backend.Models.Categoria", b =>
+                {
+                    b.HasOne("tienda_backend.Models.Categoria", "CategoriaPadre")
+                        .WithMany("Subcategorias")
+                        .HasForeignKey("CategoriaPadreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CategoriaPadre");
+                });
+
+            modelBuilder.Entity("tienda_backend.Models.GrupoProducto", b =>
                 {
                     b.HasOne("tienda_backend.Models.Vendedor", "Vendedor")
                         .WithMany()
@@ -432,6 +619,17 @@ namespace tienda_backend.Migrations
                     b.Navigation("Pedido");
 
                     b.Navigation("Producto");
+                });
+
+            modelBuilder.Entity("tienda_backend.Models.LocalVendedor", b =>
+                {
+                    b.HasOne("tienda_backend.Models.Vendedor", "Vendedor")
+                        .WithMany("Locales")
+                        .HasForeignKey("VendedorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Vendedor");
                 });
 
             modelBuilder.Entity("tienda_backend.Models.OpcionEntrega", b =>
@@ -473,11 +671,18 @@ namespace tienda_backend.Migrations
 
             modelBuilder.Entity("tienda_backend.Models.Producto", b =>
                 {
+                    b.HasOne("tienda_backend.Models.GrupoProducto", "Grupo")
+                        .WithMany("Productos")
+                        .HasForeignKey("GrupoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("tienda_backend.Models.Vendedor", "Vendedor")
                         .WithMany("Productos")
                         .HasForeignKey("VendedorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Grupo");
 
                     b.Navigation("Vendedor");
                 });
@@ -504,11 +709,18 @@ namespace tienda_backend.Migrations
             modelBuilder.Entity("tienda_backend.Models.Categoria", b =>
                 {
                     b.Navigation("ProductoCategorias");
+
+                    b.Navigation("Subcategorias");
                 });
 
             modelBuilder.Entity("tienda_backend.Models.Cliente", b =>
                 {
                     b.Navigation("Pedidos");
+                });
+
+            modelBuilder.Entity("tienda_backend.Models.GrupoProducto", b =>
+                {
+                    b.Navigation("Productos");
                 });
 
             modelBuilder.Entity("tienda_backend.Models.Pedido", b =>
@@ -527,6 +739,8 @@ namespace tienda_backend.Migrations
 
             modelBuilder.Entity("tienda_backend.Models.Vendedor", b =>
                 {
+                    b.Navigation("Locales");
+
                     b.Navigation("Pedidos");
 
                     b.Navigation("Productos");

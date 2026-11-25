@@ -1,1 +1,112 @@
-/* You can add global styles to this file, and also import other style files */
+/* ───────────────────────────────────────────────────────────────────────────
+   Estilos globales de Tienda SFO
+
+   Aquí viven las medidas que comparten todos los módulos. Están como variables
+   CSS y no como variables de Sass a propósito: las variables CSS atraviesan los
+   límites de los componentes de Angular, así que cualquier SCSS las usa sin
+   tener que importar nada.
+
+   El día que haya que cambiar el ancho de la página, se cambia aquí y aplica a
+   todo: catálogo, panel, perfil, carrito y la página pública.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Anchos ──────────────────────────────────────────────────────────────
+     El ancho de página de todos los módulos. 1480 px deja seis tarjetas de
+     catálogo cómodas y sigue cabiendo en una laptop de 1512 px.             */
+  --ancho-contenido: 1480px;
+
+  /* Para formularios y texto seguido. Un formulario a 1480 px obliga a mover
+     la cabeza de un lado a otro de la pantalla para leer una etiqueta y
+     escribir en su campo, y un renglón cómodo de leer anda entre 60 y 80
+     caracteres. Perfil, alta de productos y la página pública usan este.     */
+  --ancho-lectura: 880px;
+
+  /* El margen a los costados crece con la pantalla: pegado al borde en
+     celular, con aire en monitor, sin saltos de un tamaño a otro.            */
+  --margen-lateral: clamp(0.85rem, 3vw, 2rem);
+
+  /* ── Cortes ──────────────────────────────────────────────────────────────
+     Los mismos para todos los módulos. No se pueden usar dentro de @media
+     (CSS no lo permite), así que están aquí como referencia y se escriben a
+     mano en cada archivo con estos valores:
+
+       640 px   celular
+       860 px   tablet vertical
+      1080 px   tablet horizontal y laptops chicas
+      1280 px   laptop                                                        */
+
+  /* ── Color y tipografía ───────────────────────────────────────────────── */
+  --texto: #1a1a2e;
+  --texto-suave: #6b7280;
+  --borde: #e5e7eb;
+  --fondo: #f7f7f9;
+}
+
+/* El modelo de caja con bordes incluidos evita que un padding desborde la
+   pantalla en celular, que es la causa más común del desplazamiento
+   horizontal indeseado. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Una imagen ancha dentro de una tarjeta angosta desborda en celular si no se
+   le pone tope. Pasa siempre, y aquí se resuelve de una vez para toda la app. */
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Los controles no heredan la tipografía por omisión en ningún navegador */
+input,
+button,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* ── Contenedores ───────────────────────────────────────────────────────────
+   Las dos clases que usan todos los módulos. Un componente puede aplicarlas en
+   su plantilla o, si ya trae su propio contenedor, copiar estas tres líneas
+   con las variables. */
+
+.contenido,
+.contenido-lectura {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--margen-lateral);
+}
+
+.contenido {
+  max-width: var(--ancho-contenido);
+}
+
+.contenido-lectura {
+  max-width: var(--ancho-lectura);
+}
+
+/* En pantallas chicas nada debe obligar a desplazarse de lado */
+@media (max-width: 640px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+}

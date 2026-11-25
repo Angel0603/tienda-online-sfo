@@ -15,6 +15,7 @@
   }
 
   &__imagen {
+    display: block;
     position: relative;
     width: 100%;
     aspect-ratio: 1 / 1;
@@ -49,8 +50,14 @@
   &__nombre {
     font-size: 1rem;
     font-weight: 600;
-    color: #1a1a2e;
     margin: 0 0 6px;
+
+    a {
+      color: #1a1a2e;
+      text-decoration: none;
+
+      &:hover { color: #e94560; }
+    }
   }
 
   // Quién vende el producto. Va discreto: informa sin competir con el nombre.
@@ -66,13 +73,6 @@
   &__vendedor-icono {
     font-size: 0.85rem;
     line-height: 1;
-  }
-
-  &__descripcion {
-    font-size: 0.85rem;
-    color: #666;
-    margin: 0 0 12px;
-    line-height: 1.5;
   }
 
   &__precios {
@@ -138,8 +138,14 @@
     align-items: center;
     justify-content: center;
 
-    &:hover {
+    &:hover:not(:disabled) {
       color: #e94560;
+    }
+
+    // En el tope de existencias: se ve que no da más, sin tener que probarlo
+    &:disabled {
+      color: #ccc;
+      cursor: not-allowed;
     }
   }
 

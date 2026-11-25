@@ -7,6 +7,14 @@ using tienda_backend.Models;
 
 namespace tienda_backend.Controllers
 {
+    /// <summary>
+    /// Opciones de entrega. SOLO LECTURA.
+    ///
+    /// Ya no se capturan a mano: las genera OpcionesEntregaSync a partir del
+    /// perfil del vendedor, con una opción de domicilio si tiene el reparto
+    /// activado y una por cada local activo. Antes había una pantalla para
+    /// escribirlas, y eran los mismos datos que los locales, escritos dos veces.
+    /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     public class OpcionesEntregaController : ControllerBase
@@ -31,8 +39,11 @@ namespace tienda_backend.Controllers
             if (vendedorId.HasValue)
                 query = query.Where(o => o.VendedorId == vendedorId.Value);
 
+            // Por Orden y no por nombre: el domicilio va primero y los locales
+            // en el orden en que el vendedor los acomodó en su perfil
             var opciones = await query
-                .OrderBy(o => o.Nombre)
+                .OrderBy(o => o.Orden)
+                .ThenBy(o => o.Nombre)
                 .Select(o => new OpcionEntregaResponse
                 {
                     Id = o.Id,
@@ -55,6 +66,7 @@ namespace tienda_backend.Controllers
 
             var opciones = await _context.OpcionesEntrega
                 .Where(o => o.VendedorId == vendedorId)
+                .OrderBy(o => o.Orden)
                 .Select(o => new OpcionEntregaResponse
                 {
                     Id = o.Id,
@@ -68,100 +80,11 @@ namespace tienda_backend.Controllers
             return Ok(opciones);
         }
 
-        [HttpPost]
-        [Authorize]
-        public async Task<IActionResult> Crear([FromBody] OpcionEntregaRequest request)
-        {
-            var vendedorId = VendedorActual();
-            if (vendedorId == null) return Unauthorized();
-
-            if (!Enum.TryParse<TipoEntrega>(request.Tipo, out var tipo))
-                return BadRequest(new { message = "Tipo de entrega inválido. Use 'Domicilio' o 'RecogerEnTienda'" });
-
-            var opcion = new OpcionEntrega
-            {
-                VendedorId = vendedorId.Value,
-                Nombre = request.Nombre,
-                Descripcion = request.Descripcion,
-                Tipo = tipo,
-                Activa = request.Activa
-            };
-
-            _context.OpcionesEntrega.Add(opcion);
-            await _context.SaveChangesAsync();
-
-            return Ok(Mapear(opcion));
-        }
-
-        [HttpPut("{id}")]
-        [Authorize]
-        public async Task<IActionResult> Actualizar(Guid id, [FromBody] OpcionEntregaRequest request)
-        {
-            var vendedorId = VendedorActual();
-            var opcion = await _context.OpcionesEntrega.FindAsync(id);
-
-            if (opcion == null) return NotFound();
-            if (vendedorId == null || opcion.VendedorId != vendedorId.Value) return Forbid();
-
-            if (!Enum.TryParse<TipoEntrega>(request.Tipo, out var tipo))
-                return BadRequest(new { message = "Tipo de entrega inválido" });
-
-            opcion.Nombre = request.Nombre;
-            opcion.Descripcion = request.Descripcion;
-            opcion.Tipo = tipo;
-            opcion.Activa = request.Activa;
-
-            await _context.SaveChangesAsync();
-
-            return Ok(Mapear(opcion));
-        }
-
-        [HttpDelete("{id}")]
-        [Authorize]
-        public async Task<IActionResult> Eliminar(Guid id)
-        {
-            var vendedorId = VendedorActual();
-            var opcion = await _context.OpcionesEntrega.FindAsync(id);
-
-            if (opcion == null) return NotFound();
-            if (vendedorId == null || opcion.VendedorId != vendedorId.Value) return Forbid();
-
-            _context.OpcionesEntrega.Remove(opcion);
-            await _context.SaveChangesAsync();
-
-            return NoContent();
-        }
-
-        [HttpPatch("{id}/toggle")]
-        [Authorize]
-        public async Task<IActionResult> Toggle(Guid id)
-        {
-            var vendedorId = VendedorActual();
-            var opcion = await _context.OpcionesEntrega.FindAsync(id);
-
-            if (opcion == null) return NotFound();
-            if (vendedorId == null || opcion.VendedorId != vendedorId.Value) return Forbid();
-
-            opcion.Activa = !opcion.Activa;
-            await _context.SaveChangesAsync();
-
-            return Ok(new { activa = opcion.Activa });
-        }
-
         // ── Ayudas ────────────────────────────────────────────────────────────
 
         /// <summary>Id del vendedor que inició sesión (claim del token), o null.</summary>
         private Guid? VendedorActual() =>
             Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
                 out var id) ? id : (Guid?)null;
-
-        private static OpcionEntregaResponse Mapear(OpcionEntrega o) => new()
-        {
-            Id = o.Id,
-            Nombre = o.Nombre,
-            Descripcion = o.Descripcion,
-            Tipo = o.Tipo.ToString(),
-            Activa = o.Activa
-        };
     }
 }

@@ -1,15 +1,18 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { Producto } from '../../../../core/models/producto.model';
 import { ProductosService, ProductosPaginados } from '../../../../core/services/productos.service';
 import { Categoria } from '../../../../core/models/categoria.model';
 import { CategoriasService } from '../../../../core/services/categorias.service';
+import { VendedoresService } from '../../../../core/services/vendedores.service';
 
 @Component({
   selector: 'app-lista-productos',
   templateUrl: './lista-productos.component.html',
   styleUrls: ['./lista-productos.component.scss']
 })
-export class ListaProductosComponent implements OnInit {
+export class ListaProductosComponent implements OnInit, OnDestroy {
   productos: Producto[] = [];
 
   /** Las 31 categorías principales, con sus subcategorías dentro. */
@@ -28,6 +31,18 @@ export class ListaProductosComponent implements OnInit {
   /** Lo que de verdad está filtrando el catálogo. */
   categoriaSeleccionada: string | undefined;
 
+  /**
+   * Vendedor por el que se está filtrando, tomado de ?vendedorId= en la URL.
+   *
+   * Viene de la página pública de un vendedor, para que su botón "Ver el
+   * catálogo" lleve a SUS productos y no a los de todos. Va en la URL y no en
+   * una variable para que el enlace se pueda compartir tal cual.
+   */
+  vendedorId: string | undefined;
+
+  /** Su nombre, para poder decir de quién son los productos que se ven. */
+  nombreVendedor = '';
+
   cargando = true;
   error = '';
 
@@ -40,16 +55,71 @@ export class ListaProductosComponent implements OnInit {
   // Caché: la clave lleva el filtro y la página
   private cache = new Map<string, ProductosPaginados>();
 
+  private subs: Subscription[] = [];
+
+  /** La primera emisión de queryParamMap siempre tiene que cargar, aunque no traiga filtro. */
+  private cargadoAlgunaVez = false;
+
   constructor(
     private productosService: ProductosService,
-    private categoriasService: CategoriasService
+    private categoriasService: CategoriasService,
+    private vendedoresService: VendedoresService,
+    private ruta: ActivatedRoute,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
     this.cargarCategorias();
-    // El catálogo arranca sin filtros: antes se elegía la primera categoría
-    // automáticamente y los productos sin categoría no se veían nunca.
-    this.cargar();
+
+    // Por suscripción y no por snapshot: si el cliente quita el filtro, la URL
+    // cambia sin recrear el componente y hay que volver a cargar.
+    this.subs.push(
+      this.ruta.queryParamMap.subscribe(params => {
+        const id = params.get('vendedorId') || undefined;
+
+        // Sin lo de cargadoAlgunaVez, entrar al catálogo sin filtro se saldría
+        // aquí (undefined === undefined) y no cargaría ningún producto
+        if (this.cargadoAlgunaVez && id === this.vendedorId) return;
+        this.cargadoAlgunaVez = true;
+
+        this.vendedorId = id;
+        this.paginaActual = 1;
+        this.resolverNombreVendedor();
+
+        // El catálogo arranca sin filtro de categoría: antes se elegía la
+        // primera automáticamente y los productos sin categoría no se veían.
+        this.cargar();
+      })
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.subs.forEach(s => s.unsubscribe());
+  }
+
+  private resolverNombreVendedor(): void {
+    this.nombreVendedor = '';
+    if (!this.vendedorId) return;
+
+    this.subs.push(
+      this.vendedoresService.getActivos().subscribe({
+        next: (vendedores) => {
+          const v = vendedores.find(x => x.id === this.vendedorId);
+          // Sin nombre el aviso igual sirve: dice que hay un filtro puesto
+          this.nombreVendedor = v?.nombre || '';
+        },
+        error: () => this.nombreVendedor = ''
+      })
+    );
+  }
+
+  /** Quita el filtro de vendedor cambiando la URL, no el estado. */
+  verTodosLosVendedores(): void {
+    this.router.navigate([], {
+      relativeTo: this.ruta,
+      queryParams: { vendedorId: null },
+      queryParamsHandling: 'merge'
+    });
   }
 
   cargarCategorias(): void {
@@ -143,7 +213,9 @@ export class ListaProductosComponent implements OnInit {
   // ── Datos ─────────────────────────────────────
 
   cargar(): void {
-    const clave = `${this.categoriaSeleccionada ?? 'all'}_${this.paginaActual}`;
+    // El vendedor va en la clave: sin él, cambiar de filtro mostraría los
+    // productos cacheados del anterior
+    const clave = `${this.vendedorId ?? 'todos'}_${this.categoriaSeleccionada ?? 'all'}_${this.paginaActual}`;
 
     // Si ya está en caché usar directamente sin petición
     if (this.cache.has(clave)) {
@@ -161,7 +233,8 @@ export class ListaProductosComponent implements OnInit {
     this.productosService.getAll(
       this.paginaActual,
       this.porPagina,
-      this.categoriaSeleccionada
+      this.categoriaSeleccionada,
+      this.vendedorId
     ).subscribe({
       next: (res: ProductosPaginados) => {
         this.cache.set(clave, res);

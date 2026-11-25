@@ -1,8 +1,14 @@
 <div class="carrito">
   <div class="carrito__header">
     <h1>Tu carrito</h1>
-    <a routerLink="/catalogo" class="btn-seguir">← Seguir comprando</a>
+    <button type="button" class="btn-seguir" (click)="seguirComprando()">
+      ← Seguir comprando
+    </button>
   </div>
+
+  <p class="carrito__revisando" *ngIf="revisando && !vacio">
+    Revisando precios y existencias…
+  </p>
 
   <div class="carrito__vacio" *ngIf="vacio">
     <p>Tu carrito está vacío.</p>
@@ -41,11 +47,17 @@
           <div class="carrito__item-info">
             <h3>{{ item.nombre }}</h3>
             <p>${{ item.precio }} c/u</p>
+            <!-- Explica por qué el + dejó de funcionar -->
+            <p class="carrito__tope" *ngIf="enElTope(item)">
+              Es todo lo que queda
+            </p>
           </div>
           <div class="cantidad-control">
             <button (click)="decrementar(item)" aria-label="Quitar uno">−</button>
             <span>{{ item.cantidad }}</span>
-            <button (click)="incrementar(item)" aria-label="Agregar uno">+</button>
+            <button (click)="incrementar(item)"
+              [disabled]="enElTope(item)"
+              aria-label="Agregar uno">+</button>
           </div>
           <span class="carrito__item-subtotal">${{ item.precio * item.cantidad }}</span>
           <button class="btn-eliminar" (click)="eliminar(item.id)"

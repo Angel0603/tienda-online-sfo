@@ -112,16 +112,41 @@ namespace tienda_backend.Services
 
             foreach (var pedido in pedidosVencidos)
             {
-                // Cancelar pedido
                 pedido.Estado = EstadoPedido.Cancelado;
                 pedido.ActualizadoEn = DateTime.UtcNow;
 
-                // Regresar productos al stock (en el futuro cuando agreguemos stock)
+                DevolverExistencias(pedido);
+
                 _logger.LogInformation("Pedido {id} cancelado por no recoger en fecha.", pedido.Id);
             }
 
             await context.SaveChangesAsync(ct);
             _logger.LogInformation("{count} pedidos cancelados automáticamente.", pedidosVencidos.Count);
+        }
+
+        /// <summary>
+        /// Regresa al inventario lo que llevaba un pedido que se cancela solo.
+        ///
+        /// Los productos sin inventario (Existencias en null) se saltan. Se
+        /// agrupa por producto porque el mismo puede venir en varios renglones.
+        ///
+        /// No guarda: lo hace quien llama, junto con el cambio de estado, para
+        /// que o queden las dos cosas o no quede ninguna.
+        /// </summary>
+        private static void DevolverExistencias(Pedido pedido)
+        {
+            foreach (var grupo in pedido.Items.GroupBy(i => i.ProductoId))
+            {
+                // El producto pudo borrarse desde que se hizo el pedido
+                var producto = grupo.First().Producto;
+                if (producto?.Existencias is null) continue;
+
+                var antes = producto.Existencias.Value;
+                producto.Existencias = antes + grupo.Sum(i => i.Cantidad);
+
+                // Si se había agotado y vuelve a haber, se ofrece de nuevo
+                if (antes == 0 && producto.Existencias > 0) producto.Disponible = true;
+            }
         }
 
         /// <summary>

@@ -1,9 +1,22 @@
 <div class="dashboard">
   <div class="dashboard__header">
     <h1>Panel de vendedor</h1>
-    <span class="dashboard__notif" *ngIf="nuevoPedido">
-      🔔 Nuevo pedido recibido
-    </span>
+
+    <div class="dashboard__estado">
+      <span class="dashboard__notif" *ngIf="nuevoPedido">
+        🔔 Nuevo pedido recibido
+      </span>
+
+      <!-- Para que el vendedor sepa cuándo puede confiar en que los pedidos
+           entran solos, y cuándo le conviene recargar -->
+      <span class="en-vivo" [class.en-vivo--off]="!enVivo"
+            [title]="enVivo
+              ? 'Los pedidos nuevos aparecen solos'
+              : 'Sin conexión en vivo: recarga para ver pedidos nuevos'">
+        <span class="en-vivo__punto"></span>
+        {{ enVivo ? 'En vivo' : 'Sin conexión' }}
+      </span>
+    </div>
   </div>
 
   <div class="dashboard__stats">
@@ -17,7 +30,7 @@
     </div>
     <div class="stat-card">
       <span class="stat-card__numero">{{ pedidosEntregados }}</span>
-      <span class="stat-card__label">Entregados hoy</span>
+      <span class="stat-card__label">Entregados</span>
     </div>
   </div>
 

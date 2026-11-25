@@ -7,7 +7,9 @@ import { NotificacionesService } from '../../../../core/services/notificaciones.
 import { AuthService } from '../../../../core/services/auth.service';
 import {
   normalizarTelefonoMx, formatoTelefono, esCorreo, normalizarInstancia,
-  instanciaValida, problemaPassword, fuerzaPassword, generarPassword
+  instanciaValida, problemaPassword, fuerzaPassword, generarPassword,
+  requisitosPassword, sugerirCorreo, RequisitoPassword,
+  filtrarTelefono, filtrarCorreo, filtrarInstancia
 } from '../../../../core/utils/validaciones';
 
 /** Campos que se validan. Sirve para marcar cuáles ya tocó el usuario. */
@@ -104,6 +106,12 @@ export class GestionVendedoresComponent implements OnInit, OnDestroy {
     this.tocado[campo] = true;
   }
 
+  /** Los correos se guardan en minúsculas y sin espacios: se deja así a la vista. */
+  limpiarCorreo(): void {
+    this.marcar('email');
+    this.form.email = this.form.email.trim().toLowerCase();
+  }
+
   /** Mensaje de error del campo, o cadena vacía si está bien. */
   error(campo: Campo): string {
     switch (campo) {
@@ -147,7 +155,7 @@ export class GestionVendedoresComponent implements OnInit, OnDestroy {
         const i = this.form.evolutionInstance.trim();
         if (!i) return '';              // vacío: la genera el backend
         if (!instanciaValida(i))
-          return 'Solo minúsculas, números y guiones (ej: coquito-shop).';
+          return 'Solo minúsculas, números y guiones (ej: abarrotes-lupita).';
         return '';
       }
     }
@@ -175,6 +183,54 @@ export class GestionVendedoresComponent implements OnInit, OnDestroy {
     // Si ya lo escribió igual que como se guarda, no hace falta decir nada
     if (limpio === this.form[campo].trim()) return '';
     return `Se guardará como ${formatoTelefono(limpio)}`;
+  }
+
+  /**
+   * El correo con el dominio corregido, si parece un dedazo.
+   *
+   * No bloquea el guardado: puede existir un dominio raro que de verdad sea el
+   * bueno. Solo se ofrece, y con un toque se acepta.
+   */
+  get correoSugerido(): string | null {
+    return sugerirCorreo(this.form.email);
+  }
+
+  usarCorreoSugerido(): void {
+    const sugerido = this.correoSugerido;
+    if (sugerido) this.form.email = sugerido;
+  }
+
+  /**
+   * Filtra el teléfono mientras se escribe: solo dígitos y separadores.
+   *
+   * Avisar al final no basta si el campo deja teclear un nombre completo: para
+   * cuando aparece el error, ya se perdió el tiempo de escribirlo.
+   */
+  alEscribirTelefono(campo: 'whatsappNumero' | 'numeroAviso'): void {
+    this.form[campo] = filtrarTelefono(this.form[campo]);
+  }
+
+  alEscribirCorreo(): void {
+    this.form.email = filtrarCorreo(this.form.email);
+  }
+
+  /**
+   * Deja el teléfono como se guarda en cuanto se sale del campo.
+   *
+   * Corregir en vez de solo señalar: quien escribió "+52 771-341-1218" ve que
+   * quedó "771 341 1218" y entiende el formato sin que nadie se lo explique.
+   */
+  limpiarTelefono(campo: 'whatsappNumero' | 'numeroAviso'): void {
+    this.marcar(campo);
+
+    const limpio = normalizarTelefonoMx(this.form[campo]);
+    if (limpio) this.form[campo] = formatoTelefono(limpio);
+  }
+
+  // ── Requisitos de la contraseña ───────────────
+
+  get requisitos(): RequisitoPassword[] {
+    return requisitosPassword(this.form.password, this.form.email);
   }
 
   get avisoEsElMismo(): boolean {
@@ -213,7 +269,10 @@ export class GestionVendedoresComponent implements OnInit, OnDestroy {
   }
 
   alEscribirInstancia(): void {
-    this.instanciaManual = this.form.evolutionInstance.trim().length > 0;
+    // Mayúsculas, acentos y signos se corrigen en el momento: el campo nunca
+    // llega a mostrar algo que el backend no aceptaría
+    this.form.evolutionInstance = filtrarInstancia(this.form.evolutionInstance);
+    this.instanciaManual = this.form.evolutionInstance.length > 0;
   }
 
   /** Corrige el formato al salir del campo, en vez de solo regañar. */

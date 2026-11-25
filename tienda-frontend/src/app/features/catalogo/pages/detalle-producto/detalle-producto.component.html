@@ -1,1 +1,105 @@
-<p>detalle-producto works!</p>
+<div class="detalle">
+
+  <p class="detalle__cargando" *ngIf="cargando">Cargando…</p>
+
+  <div class="detalle__vacio" *ngIf="!cargando && noExiste">
+    <h1>No encontramos este producto</h1>
+    <p>Puede que ya no esté a la venta.</p>
+    <a class="btn btn--principal" routerLink="/catalogo">Ver el catálogo</a>
+  </div>
+
+  <ng-container *ngIf="!cargando && producto">
+
+    <a class="detalle__volver" routerLink="/catalogo">← Seguir viendo</a>
+
+    <div class="detalle__cuerpo">
+
+      <!-- ── Fotos ──────────────────────────────────────── -->
+      <div class="fotos">
+        <div class="fotos__principal">
+          <img [src]="(foto | imagen) || 'assets/images/placeholder.png'"
+               [alt]="producto.nombre">
+
+          <span class="fotos__badge" *ngIf="!producto.disponible">Agotado</span>
+          <span class="fotos__badge"
+                *ngIf="producto.disponible && producto.existencias != null && producto.existencias <= 5">
+            Últimas {{ producto.existencias }}
+          </span>
+        </div>
+
+        <!-- Solo las fotos de esta presentación. Para ver otro color está el
+             selector de abajo. -->
+        <div class="fotos__tiras" *ngIf="fotos.length > 1">
+          <button type="button" class="fotos__tira"
+                  *ngFor="let u of fotos; let i = index"
+                  [class.fotos__tira--activa]="i === fotoActual"
+                  (click)="verFoto(i)">
+            <img [src]="u | imagen:'miniatura'" [alt]="producto.nombre">
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Datos ──────────────────────────────────────── -->
+      <div class="datos">
+        <h1 class="datos__nombre">{{ producto.nombre }}</h1>
+
+        <p class="datos__vendedor" *ngIf="nombreVendedor">
+          🏪 {{ nombreVendedor }}
+        </p>
+
+        <div class="datos__precios">
+          <span class="precio" [class.precio--inactivo]="esMayoreo">
+            ${{ producto.precioMenudeo }}
+          </span>
+          <span class="precio-mayoreo" *ngIf="producto.precioMayoreo"
+                [class.precio-mayoreo--activo]="esMayoreo">
+            Mayoreo ({{ producto.cantidadMayoreo }}+): ${{ producto.precioMayoreo }}
+          </span>
+        </div>
+
+        <!-- ── Selector de presentaciones ───────────────── -->
+        <div class="opcion" *ngFor="let o of opciones">
+          <span class="opcion__nombre">
+            {{ o.nombre }}:
+            <strong>{{ valorActual(o.nombre) }}</strong>
+          </span>
+
+          <div class="opcion__valores">
+            <button type="button" class="valor"
+                    *ngFor="let v of o.valores"
+                    [class.valor--elegido]="estaElegido(o.nombre, v)"
+                    [class.valor--agotado]="agotado(o.nombre, v)"
+                    (click)="elegir(o.nombre, v)"
+                    [title]="agotado(o.nombre, v) ? 'Agotado' : v">
+              {{ v }}
+            </button>
+          </div>
+        </div>
+
+        <p class="datos__descripcion" *ngIf="producto.descripcion">
+          {{ producto.descripcion }}
+        </p>
+
+        <!-- ── Comprar ──────────────────────────────────── -->
+        <div class="comprar">
+          <div class="cantidad">
+            <button type="button" (click)="decrementar()" aria-label="Quitar uno">−</button>
+            <span>{{ cantidad }}</span>
+            <button type="button" (click)="incrementar()"
+                    [disabled]="enElTope" aria-label="Agregar uno">+</button>
+          </div>
+
+          <button type="button" class="btn btn--principal btn--ancho"
+                  [disabled]="!producto.disponible || todoEnCarrito"
+                  (click)="agregarAlCarrito()">
+            {{ todoEnCarrito ? 'Ya está todo en tu carrito' : 'Agregar al carrito' }}
+          </button>
+        </div>
+
+        <p class="comprar__nota">
+          Tu pedido se cierra por WhatsApp con el vendedor.
+        </p>
+      </div>
+    </div>
+  </ng-container>
+</div>

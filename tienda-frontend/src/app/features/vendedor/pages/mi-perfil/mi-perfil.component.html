@@ -36,7 +36,10 @@
     <!-- Secciones -->
     <nav class="pestanas">
       <button type="button" [class.pestanas__activa]="seccion === 'negocio'"
-              (click)="seccion = 'negocio'">Mi negocio</button>
+              (click)="seccion = 'negocio'">
+        Mi negocio
+        <span class="pestanas__punto" *ngIf="hayCambiosSinGuardar" title="Sin guardar"></span>
+      </button>
       <button type="button" [class.pestanas__activa]="seccion === 'locales'"
               (click)="seccion = 'locales'">
         Locales y horarios
@@ -112,6 +115,17 @@
         Cada local tiene su propio horario. Si solo entregas a domicilio y no
         tienes local, puedes dejar esto vacío y configurar tus días en Entregas.
       </p>
+
+      <!-- Los locales se guardan uno por uno, pero las otras pestañas esperan
+           el botón Guardar: conviene decirlo antes de que recargue la página -->
+      <div class="sin-guardar" *ngIf="hayCambiosSinGuardar">
+        Tienes cambios sin guardar en las otras pestañas. No se pierden al
+        moverte entre ellas, pero sí si recargas la página.
+        <button type="button" class="btn btn--principal btn--chico"
+                [disabled]="guardando" (click)="guardar()">
+          {{ guardando ? 'Guardando…' : 'Guardar ahora' }}
+        </button>
+      </div>
 
       <div class="locales" *ngIf="perfil.locales?.length">
         <article class="local" *ngFor="let l of perfil.locales"
@@ -211,6 +225,26 @@
           </app-horario-semana>
         </div>
       </ng-container>
+
+      <!-- Lo que el cliente verá al cerrar su pedido. Sale de esta misma
+           pantalla: antes había que capturarlo aparte. -->
+      <div class="vista-previa">
+        <h3 class="vista-previa__titulo">Al cerrar su pedido, el cliente podrá elegir:</h3>
+
+        <ol class="vista-previa__lista" *ngIf="opcionesDeEntrega.length">
+          <li *ngFor="let o of opcionesDeEntrega">{{ o }}</li>
+        </ol>
+
+        <p class="vista-previa__nada" *ngIf="!opcionesDeEntrega.length">
+          Nada todavía. Activa el reparto a domicilio, o agrega un local en
+          "Locales y horarios", o el cliente no tendrá cómo recibir su pedido.
+        </p>
+
+        <p class="vista-previa__pie" *ngIf="opcionesDeEntrega.length">
+          Esta lista se arma sola con tus locales y tu reparto. Ya no hay que
+          capturarla aparte.
+        </p>
+      </div>
 
       <div class="acciones">
         <button type="button" class="btn btn--principal"
@@ -319,9 +353,9 @@
                    placeholder="https://www.google.com/maps/place/...">
 
             <span class="campo__ayuda">
-              Si el enlace es corto (maps.app.goo.gl), ábrelo primero en el
-              navegador y copia el enlace largo. También puedes escribir las
-              coordenadas separadas por coma.
+              Funciona el enlace corto que comparte el teléfono
+              (maps.app.goo.gl) y también el largo del navegador. Si prefieres,
+              escribe las coordenadas separadas por coma.
             </span>
           </ng-container>
         </div>
