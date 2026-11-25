@@ -1,7 +1,7 @@
 .lista-productos {
-  max-width: 1200px;
+  max-width: var(--ancho-contenido);
   margin: 0 auto;
-  padding: 2rem 1.5rem;
+  padding: 2rem var(--margen-lateral) 2rem;
 
   &__header {
     margin-bottom: 1.5rem;
@@ -21,8 +21,15 @@
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 1.5rem;
+    // Seis por renglón en pantalla ancha. Con tarjetas más grandes la foto se
+    // ve estirada: la fuente mide 800 px y al mostrarla a 400 se ve nítida.
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1.25rem;
+
+    @media (max-width: 1280px) { grid-template-columns: repeat(5, 1fr); }
+    @media (max-width: 1080px) { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 860px)  { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 640px)  { grid-template-columns: repeat(2, 1fr); gap: 0.9rem; }
   }
 
   &__loading, &__error, &__vacio {
@@ -181,9 +188,9 @@
   &__caja::after {
     content: '';
     position: absolute;
-    left: 0;
+    left: 10px;
     bottom: 0;
-    width: 260px;
+    width: 250px;
     height: 38px;
     background: linear-gradient(to top, #fafafa, rgba(250, 250, 250, 0));
     pointer-events: none;
@@ -228,12 +235,22 @@
   }
 }
 
+// La barra de la lista de categorías va al borde izquierdo de la tarjeta, no
+// pegada a la división entre las dos columnas, donde competía visualmente con
+// ella. Se consigue invirtiendo la dirección del contenedor; los hijos vuelven
+// a la normal para que el texto siga alineado a la izquierda.
+.menu__principales {
+  direction: rtl;
+
+  > * { direction: ltr; }
+}
+
 // Barra de desplazamiento propia: la del sistema es casi invisible en Windows
 // y aquí hace falta que se note, porque las categorías no caben en pantalla.
 .menu__principales,
 .menu__sub {
   scrollbar-width: thin;
-  scrollbar-color: #c3c3d000 transparent;
+  scrollbar-color: #c3c3d0 transparent;
 
   &::-webkit-scrollbar {
     width: 10px;
@@ -494,4 +511,45 @@
   cursor: pointer;
   &:disabled { background: #ccc; cursor: not-allowed; }
   &:hover:not(:disabled) { background: #e94560; }
+}
+
+// Aviso de que el catálogo está filtrado por un vendedor. Va arriba de todo y
+// con su salida a la vista: quien llega desde la página de un vendedor debe
+// poder ver el resto de la tienda sin borrar la URL a mano.
+.filtro-vendedor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 0.7rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  color: #1e3a8a;
+
+  strong { font-weight: 600; }
+
+  button {
+    background: none;
+    border: none;
+    color: #1d4ed8;
+    font-family: inherit;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+
+    &:hover { color: #1e40af; }
+  }
+}
+
+@media (max-width: 480px) {
+  .filtro-vendedor {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
 }

@@ -65,6 +65,7 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
     precioMayoreo: 0,
     cantidadMayoreo: 0,
     disponible: true,
+    existencias: null,
     categoriaIds: []
   };
 
@@ -249,6 +250,8 @@ export class GestionProductosComponent implements OnInit, OnDestroy {
       precioMayoreo: 0,
       cantidadMayoreo: 0,
       disponible: true,
+      // Null y no 0: null significa "sin inventario", 0 significa "agotado"
+      existencias: null,
       categoriaIds: []
     };
   }

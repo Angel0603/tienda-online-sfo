@@ -3,6 +3,7 @@ import { Subscription } from 'rxjs';
 import { Producto } from '../../../../core/models/producto.model';
 import { CarritoService } from '../../../../core/services/carrito.service';
 import { VendedoresService } from '../../../../core/services/vendedores.service';
+import { NotificacionesService } from '../../../../core/services/notificaciones.service';
 
 @Component({
   selector: 'app-producto-card',
@@ -26,7 +27,8 @@ export class ProductoCardComponent implements OnInit, OnDestroy {
 
   constructor(
     private carritoService: CarritoService,
-    private vendedoresService: VendedoresService
+    private vendedoresService: VendedoresService,
+    private notificaciones: NotificacionesService
   ) { }
 
   ngOnInit(): void {
@@ -40,7 +42,30 @@ export class ProductoCardComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Cuántas piezas más se pueden pedir, contando las que ya están en el
+   * carrito. Null si el producto no lleva inventario.
+   */
+  get restante(): number | null {
+    const existencias = this.producto?.existencias;
+    if (existencias == null) return null;
+
+    return Math.max(0, existencias - this.carritoService.cantidadDe(this.producto.id));
+  }
+
+  /** True cuando ya no se puede subir más: no tiene caso dejar tocar el +. */
+  get enElTope(): boolean {
+    const r = this.restante;
+    return r != null && this.cantidad >= r;
+  }
+
+  /** True cuando lo que hay ya está todo en el carrito. */
+  get todoEnCarrito(): boolean {
+    return this.restante === 0;
+  }
+
   incrementar(): void {
+    if (this.enElTope) return;
     this.cantidad++;
   }
 
@@ -48,10 +73,19 @@ export class ProductoCardComponent implements OnInit, OnDestroy {
     if (this.cantidad > 1) this.cantidad--;
   }
 
-  /** True cuando la cantidad elegida ya alcanza el precio de mayoreo. */
+  /**
+   * True cuando ya alcanza el precio de mayoreo.
+   *
+   * Cuentan las piezas del mismo producto que ya van en el carrito, de
+   * cualquier color, más las que se están por agregar: tres audífonos del
+   * mismo modelo son tres piezas aunque sean de colores distintos.
+   */
   get esMayoreo(): boolean {
-    return this.producto.cantidadMayoreo > 0
-      && this.cantidad >= this.producto.cantidadMayoreo;
+    if (this.producto.cantidadMayoreo <= 0) return false;
+
+    const enCarrito = this.carritoService.piezasDeGrupo(this.producto.grupoId);
+
+    return this.cantidad + enCarrito >= this.producto.cantidadMayoreo;
   }
 
   agregarAlCarrito(): void {
@@ -62,7 +96,7 @@ export class ProductoCardComponent implements OnInit, OnDestroy {
       ? this.producto.precioMayoreo
       : this.producto.precioMenudeo;
 
-    this.carritoService.agregar({
+    const resultado = this.carritoService.agregar({
       id: this.producto.id,
       nombre: this.producto.nombre,
       precio,
@@ -72,8 +106,21 @@ export class ProductoCardComponent implements OnInit, OnDestroy {
       cantidad: this.cantidad,
       imagenUrl: this.producto.imagenUrl,
       // Con varios vendedores, el carrito se agrupa por este campo
-      vendedorId: this.producto.vendedorId
+      vendedorId: this.producto.vendedorId,
+      // Para que el carrito sume las piezas de todos los colores al hacer precio
+      grupoId: this.producto.grupoId,
+      // Para que el carrito tampoco deje subir de aquí
+      existencias: this.producto.existencias
     });
+
+    // Si hubo que recortar se dice: cambiar el número en silencio es peor que
+    // no dejar agregar
+    if (resultado.topado) {
+      this.notificaciones.advertencia(
+        `Solo quedan ${this.producto.existencias} de «${this.producto.nombre}». ` +
+        'Eso es lo que quedó en tu carrito.'
+      );
+    }
 
     this.cantidad = 1;
   }

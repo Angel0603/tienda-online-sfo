@@ -4,6 +4,17 @@
     <p>Selecciona los productos que deseas pedir</p>
   </div>
 
+  <!-- Filtro por vendedor: se llega aquí desde su página pública -->
+  <div class="filtro-vendedor" *ngIf="vendedorId">
+    <span>
+      Viendo solo los productos de
+      <strong>{{ nombreVendedor || 'este vendedor' }}</strong>
+    </span>
+    <button type="button" (click)="verTodosLosVendedores()">
+      Ver todo el catálogo
+    </button>
+  </div>
+
   <!-- Barra de categorías -->
   <div class="barra" *ngIf="principales.length > 0">
     <button class="btn-categorias"

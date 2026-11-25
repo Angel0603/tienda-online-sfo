@@ -1,0 +1,197 @@
+<div class="pv">
+
+  <header class="pv__encabezado">
+    <h1>{{ grupoId ? 'Editar producto' : 'Nuevo producto' }}</h1>
+    <p class="pv__intro">
+      Si tu producto viene en varios colores, tallas o medidas, agrégalos todos
+      aquí. El cliente los verá por separado en el catálogo y podrá cambiar
+      entre ellos sin salir del producto.
+    </p>
+  </header>
+
+  <p class="pv__cargando" *ngIf="cargando">Cargando…</p>
+
+  <ng-container *ngIf="!cargando">
+
+    <!-- ── Lo común ──────────────────────────────────────── -->
+    <section class="tarjeta">
+      <label class="campo">
+        <span class="campo__etiqueta">Nombre del producto</span>
+        <span class="campo__ayuda">
+          Sin el color ni la talla. Eso se agrega solo más abajo.
+        </span>
+        <input type="text" maxlength="150" [(ngModel)]="nombre" name="nombre"
+               placeholder="Audífonos TWS">
+      </label>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Descripción</span>
+        <textarea rows="3" [(ngModel)]="descripcion" name="descripcion"
+                  placeholder="Describe el producto..."></textarea>
+      </label>
+
+      <div class="campo">
+        <span class="campo__etiqueta">¿Dónde va tu producto?</span>
+        <app-selector-categorias
+          [seleccionadas]="categoriasElegidas"
+          (seleccionadasChange)="alCambiarCategorias($event)">
+        </app-selector-categorias>
+      </div>
+    </section>
+
+    <!-- ── En qué cambian ────────────────────────────────── -->
+    <section class="tarjeta" *ngIf="tieneVariantes">
+      <h2 class="tarjeta__titulo">¿En qué cambian?</h2>
+      <p class="tarjeta__nota">
+        Escríbelo una sola vez. Abajo pones el valor de cada presentación.
+      </p>
+
+      <div class="atributos">
+        <div class="atributos__fila"
+             *ngFor="let a of atributos; let i = index; trackBy: porIndice">
+          <input type="text" maxlength="40"
+                 [(ngModel)]="atributos[i]" [name]="'atributo-' + i"
+                 placeholder="Color, Talla, Peso, Capacidad…">
+          <button type="button" class="btn btn--texto"
+                  *ngIf="atributos.length > 1"
+                  (click)="quitarAtributo(i)">Quitar</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn--suave"
+              *ngIf="atributos.length < 2"
+              (click)="agregarAtributo()">
+        + Agregar otra (por ejemplo, Talla)
+      </button>
+    </section>
+
+    <!-- ── Presentaciones ────────────────────────────────── -->
+    <section class="tarjeta">
+      <h2 class="tarjeta__titulo">
+        {{ tieneVariantes ? 'Presentaciones' : 'Precio y foto' }}
+      </h2>
+
+      <article class="variante"
+               *ngFor="let v of variantes; let i = index; trackBy: porIndice">
+
+        <div class="variante__cabecera" *ngIf="tieneVariantes">
+          <strong>{{ nombreFinal(i) }}</strong>
+          <button type="button" class="btn btn--texto btn--peligro"
+                  *ngIf="variantes.length > 1"
+                  (click)="quitarVariante(i)">Quitar</button>
+        </div>
+
+        <!-- Valores de los atributos -->
+        <div class="variante__atributos" *ngIf="tieneVariantes">
+          <label class="campo campo--corto"
+                 *ngFor="let a of atributos; let j = index; trackBy: porIndice">
+            <span class="campo__etiqueta">{{ a || 'Valor' }}</span>
+            <input type="text" maxlength="60"
+                   [(ngModel)]="valores[i][j]" [name]="'valor-' + i + '-' + j"
+                   placeholder="Rojo">
+          </label>
+        </div>
+
+        <div class="variante__cuerpo">
+          <!-- Foto -->
+          <div class="variante__foto">
+            <span class="variante__etiqueta">
+              Fotos ({{ fotosDe(i).length }}/{{ maxFotos }})
+            </span>
+
+            <div class="galeria">
+              <figure class="galeria__foto" *ngFor="let url of fotosDe(i)"
+                      [class.galeria__foto--principal]="esPrincipal(i, url)">
+                <img [src]="url | imagen:'miniatura'" [alt]="nombreFinal(i)">
+
+                <!-- La principal es la que se ve en el catálogo y el carrito -->
+                <span class="galeria__marca" *ngIf="esPrincipal(i, url)">Principal</span>
+
+                <button type="button" class="galeria__quitar"
+                        (click)="quitarFoto(i, url)" title="Quitar esta foto">×</button>
+
+                <figcaption class="galeria__acciones">
+                  <button type="button" *ngIf="!esPrincipal(i, url)"
+                          (click)="hacerPrincipal(i, url)">
+                    Usar de portada
+                  </button>
+
+                  <button type="button" *ngIf="puedeQuitarFondo(i, url)"
+                          (click)="quitarFondo(i, url)">
+                    ✂️ Quitar fondo
+                  </button>
+
+                  <span *ngIf="procesandoFoto(i, url)">Quitando fondo…</span>
+
+                  <button type="button" *ngIf="sinFondoFoto(i, url)"
+                          (click)="restaurarOriginal(i, url)">
+                    Restaurar
+                  </button>
+                </figcaption>
+              </figure>
+
+              <label class="galeria__agregar" *ngIf="puedeAgregarFoto(i)">
+                <span>📷</span>
+                {{ subiendoEn(i) ? 'Subiendo…' : 'Agregar fotos' }}
+                <input type="file" accept="image/*" multiple hidden
+                       (change)="subirImagen($event, i)">
+              </label>
+            </div>
+
+            <span class="campo__ayuda">
+              La primera se ve en el catálogo; las demás solo al abrir el producto.
+            </span>
+          </div>
+
+          <!-- Precios e inventario -->
+          <div class="variante__campos">
+            <label class="campo campo--corto">
+              <span class="campo__etiqueta">Precio</span>
+              <input type="number" min="0" step="0.5"
+                     [(ngModel)]="v.precioMenudeo" [name]="'precio-' + i"
+                     placeholder="0.00">
+            </label>
+
+            <label class="campo campo--corto">
+              <span class="campo__etiqueta">Precio mayoreo</span>
+              <input type="number" min="0" step="0.5"
+                     [(ngModel)]="v.precioMayoreo" [name]="'mayoreo-' + i"
+                     placeholder="0.00">
+            </label>
+
+            <label class="campo campo--corto">
+              <span class="campo__etiqueta">Desde cuántas piezas</span>
+              <input type="number" min="0"
+                     [(ngModel)]="v.cantidadMayoreo" [name]="'cant-' + i"
+                     placeholder="0">
+            </label>
+
+            <label class="campo campo--corto">
+              <span class="campo__etiqueta">Piezas en existencia</span>
+              <input type="number" min="0"
+                     [(ngModel)]="v.existencias" [name]="'exist-' + i"
+                     placeholder="Vacío si no llevas la cuenta">
+            </label>
+
+            <label class="casilla">
+              <input type="checkbox" [(ngModel)]="v.disponible" [name]="'disp-' + i">
+              <span>Se puede pedir</span>
+            </label>
+          </div>
+        </div>
+      </article>
+
+      <button type="button" class="btn btn--suave" (click)="agregarVariante()">
+        + Agregar otro color, talla o medida
+      </button>
+    </section>
+
+    <div class="acciones">
+      <button type="button" class="btn btn--texto" (click)="cancelar()">Cancelar</button>
+      <button type="button" class="btn btn--principal"
+              [disabled]="guardando" (click)="guardar()">
+        {{ guardando ? 'Guardando…' : 'Guardar producto' }}
+      </button>
+    </div>
+  </ng-container>
+</div>

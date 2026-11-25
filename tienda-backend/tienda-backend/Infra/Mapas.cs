@@ -16,17 +16,24 @@ namespace tienda_backend.Infra
         // y los de Apple: ?ll=lat,lng  ·  &coordinate=lat,lng
         private static readonly Regex[] Patrones =
         {
-            new(@"[/@](-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)", RegexOptions.Compiled),
+            // El separador admite + y %20 además de espacio: Google devuelve
+            // "/search/21.17,+-98.60", con el espacio codificado como +
+            new(@"[/@](-?\d{1,3}\.\d+),(?:\s|\+|%20)*(-?\d{1,3}\.\d+)", RegexOptions.Compiled),
             new(@"!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)", RegexOptions.Compiled),
-            new(@"[?&](?:q|ll|coordinate|daddr|sll)=(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)",
+            new(@"[?&](?:q|ll|coordinate|daddr|sll)=(-?\d{1,3}\.\d+),(?:\s|\+|%20)*(-?\d{1,3}\.\d+)",
                 RegexOptions.Compiled | RegexOptions.IgnoreCase)
         };
 
-        /// <summary>Dominios que solo entregan un código corto y hay que abrir antes.</summary>
-        private static readonly string[] Acortadores =
+        /// <summary>Dominios que no traen las coordenadas: hay que seguir la redirección.</summary>
+        public static readonly string[] Acortadores =
         {
-            "maps.app.goo.gl", "goo.gl/maps"
+            "maps.app.goo.gl", "goo.gl/maps", "g.co/kgs", "maps.apple.com/p/"
         };
+
+        /// <summary>True si el enlace es de los que hay que resolver antes de leer.</summary>
+        public static bool EsCorto(string? enlace) =>
+            !string.IsNullOrWhiteSpace(enlace)
+            && Acortadores.Any(a => enlace.Contains(a, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
         /// Las coordenadas del enlace, o null si no las trae.
@@ -59,16 +66,41 @@ namespace tienda_backend.Infra
                     return punto;
             }
 
-            if (Acortadores.Any(a => texto.Contains(a, StringComparison.OrdinalIgnoreCase)))
+            if (EsCorto(texto))
             {
-                motivo = "Ese enlace es corto y no trae las coordenadas. Ábrelo en el " +
-                         "navegador y copia el enlace largo que aparece arriba.";
+                // El servidor lo resuelve siguiendo la redirección; este motivo
+                // solo se ve si eso falló
+                motivo = "No pude abrir ese enlace corto. Ábrelo tú en el navegador y " +
+                         "copia el enlace largo que aparece arriba.";
                 return null;
             }
 
             motivo = "El enlace no trae coordenadas. En Google Maps mantén presionado " +
                      "el punto del local y usa Compartir, o escribe los números " +
                      "separados por coma.";
+            return null;
+        }
+
+        /// <summary>
+        /// Busca coordenadas dentro del HTML de una página de Maps.
+        ///
+        /// Solo usa los dos patrones que Google escribe en el cuerpo y que no se
+        /// confunden con otra cosa. Los de la barra de direcciones (?q=, ?ll=) se
+        /// dejan fuera a propósito: dentro de un HTML aparecen en enlaces a otros
+        /// lugares, y devolverían el punto equivocado.
+        /// </summary>
+        public static (double Lat, double Lng)? LeerDeHtml(string? html)
+        {
+            if (string.IsNullOrWhiteSpace(html)) return null;
+
+            // !3d!4d es el par exacto del lugar; /@ es el centro del mapa
+            foreach (var patron in new[] { Patrones[1], Patrones[0] })
+            {
+                var m = patron.Match(html);
+                if (m.Success && Armar(m, out var punto))
+                    return punto;
+            }
+
             return null;
         }
 

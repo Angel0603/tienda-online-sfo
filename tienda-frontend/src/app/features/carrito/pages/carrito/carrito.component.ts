@@ -1,7 +1,13 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Subscription } from 'rxjs';
-import { CarritoService, ProductoCarrito, GrupoCarrito } from '../../../../core/services/carrito.service';
+import { Location } from '@angular/common';
+import { Router } from '@angular/router';
+import { Subscription, forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
+import {
+  CarritoService, ProductoCarrito, GrupoCarrito, DatosCatalogo
+} from '../../../../core/services/carrito.service';
 import { CarritoTemporalService } from '../../../../core/services/carrito-temporal.service';
+import { ProductosService } from '../../../../core/services/productos.service';
 import { VendedoresService } from '../../../../core/services/vendedores.service';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
 
@@ -34,11 +40,17 @@ export class CarritoComponent implements OnInit, OnDestroy {
   private vendedores = new Map<string, { nombre: string; whatsappNumero: string }>();
   private subs: Subscription[] = [];
 
+  /** True mientras se comprueba contra el catálogo al entrar. */
+  revisando = false;
+
   constructor(
     private carritoService: CarritoService,
     private carritoTemporalService: CarritoTemporalService,
+    private productosService: ProductosService,
     private vendedoresService: VendedoresService,
-    private notificaciones: NotificacionesService
+    private notificaciones: NotificacionesService,
+    private location: Location,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
@@ -60,11 +72,108 @@ export class CarritoComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.carritoService.items$.subscribe(() => this.recalcular())
     );
+
+    this.revisarContraCatalogo();
+  }
+
+  /**
+   * Comprueba el carrito contra el catálogo al entrar.
+   *
+   * El carrito sobrevive a recargas y puede tener días. En ese tiempo los
+   * precios pudieron cambiar, un producto pudo agotarse o dejar de venderse.
+   * Más vale decirlo aquí que dejar que el cliente lo descubra cuando el
+   * vendedor le conteste por WhatsApp.
+   */
+  private revisarContraCatalogo(): void {
+    const ids = [...new Set(this.carritoService.actuales().map(i => i.id))];
+    if (ids.length === 0) return;
+
+    this.revisando = true;
+
+    const consultas = ids.map(id =>
+      this.productosService.getById(id).pipe(
+        map(p => ({
+          id,
+          datos: {
+            disponible: p.disponible,
+            precioMenudeo: p.precioMenudeo,
+            precioMayoreo: p.precioMayoreo,
+            cantidadMayoreo: p.cantidadMayoreo,
+            existencias: p.existencias
+          } as DatosCatalogo
+        })),
+        catchError((e) => {
+          // 404 significa que el producto ya no existe: se quita del carrito.
+          // Cualquier otro error es de red, y entonces se deja como estaba:
+          // ante una falla pasajera es mejor conservar el carrito que vaciarlo.
+          if (e?.status === 404) {
+            return of({
+              id,
+              datos: {
+                disponible: false, precioMenudeo: 0, precioMayoreo: 0,
+                cantidadMayoreo: 0, existencias: 0
+              } as DatosCatalogo
+            });
+          }
+          return of(null);
+        })
+      )
+    );
+
+    this.subs.push(
+      forkJoin(consultas).subscribe({
+        next: (respuestas) => {
+          const catalogo = new Map<string, DatosCatalogo>();
+          respuestas.forEach(r => { if (r) catalogo.set(r.id, r.datos); });
+
+          const cambios = this.carritoService.sincronizar(catalogo);
+          this.revisando = false;
+          this.avisarDeCambios(cambios);
+        },
+        error: () => this.revisando = false
+      })
+    );
+  }
+
+  private avisarDeCambios(
+    cambios: { quitados: string[]; ajustados: string[]; precios: string[] }
+  ): void {
+    const lineas: string[] = [];
+
+    if (cambios.quitados.length)
+      lineas.push(`Ya no está disponible: ${cambios.quitados.join(', ')}.`);
+
+    if (cambios.ajustados.length)
+      lineas.push(`Ajustamos la cantidad de: ${cambios.ajustados.join(', ')}.`);
+
+    if (cambios.precios.length)
+      lineas.push(`Cambió el precio de: ${cambios.precios.join(', ')}.`);
+
+    if (lineas.length === 0) return;
+
+    this.notificaciones.advertencia(
+      'Tu carrito tenía tiempo guardado. ' + lineas.join(' ')
+    );
   }
 
   private recalcular(): void {
     this.grupos = this.carritoService.agrupar(this.vendedores);
     this.total = this.carritoService.calcularTotal();
+  }
+
+  /**
+   * Regresa a donde venía el cliente.
+   *
+   * Con el botón de atrás del navegador y no con un enlace al catálogo: así
+   * conserva el filtro por vendedor, la categoría y hasta dónde había bajado.
+   * Mandarlo al catálogo completo le hace repetir todo el camino.
+   *
+   * Si llegó directo al carrito desde un enlace no hay a dónde volver, y
+   * entonces sí va al catálogo.
+   */
+  seguirComprando(): void {
+    if (history.length > 1) this.location.back();
+    else this.router.navigate(['/catalogo']);
   }
 
   get vacio(): boolean {
@@ -75,7 +184,19 @@ export class CarritoComponent implements OnInit, OnDestroy {
     return this.grupos.length > 1;
   }
 
+  /** True si ya se llegó a las piezas que hay. Sin inventario, nunca. */
+  enElTope(item: ProductoCarrito): boolean {
+    return item.existencias != null && item.cantidad >= item.existencias;
+  }
+
   incrementar(item: ProductoCarrito): void {
+    if (this.enElTope(item)) {
+      this.notificaciones.advertencia(
+        `Solo quedan ${item.existencias} de «${item.nombre}».`
+      );
+      return;
+    }
+
     this.carritoService.actualizarCantidad(
       item.id,
       item.cantidad + 1,
@@ -146,8 +267,7 @@ export class CarritoComponent implements OnInit, OnDestroy {
       return;
     }
 
-    let items: ProductoCarrito[] = [];
-    this.carritoService.items$.subscribe(i => items = i).unsubscribe();
+    const items = this.carritoService.actuales();
     if (items.length === 0) return;
 
     this.enviandoDe = grupo.vendedorId;

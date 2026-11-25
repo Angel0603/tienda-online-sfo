@@ -21,6 +21,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<PedidoService>();
 builder.Services.AddScoped<CategoriaSeeder>();
+
+// Las opciones de entrega se generan del perfil del vendedor
+builder.Services.AddScoped<OpcionesEntregaSync>();
 builder.Services.AddHostedService<CancelacionPedidosService>();
 builder.Services.AddHttpClient<BotService>(c =>
 {
@@ -46,6 +49,18 @@ builder.Services.AddHttpClient<EvolutionService>(c =>
 builder.Services.AddHttpClient<ImagenesCloudinaryService>(c =>
 {
     c.Timeout = TimeSpan.FromSeconds(15);
+});
+
+// Resolver enlaces de mapa. AllowAutoRedirect en false para ir salto a salto:
+// las coordenadas suelen venir en la URL de destino y así se leen sin descargar
+// la página entera.
+builder.Services.AddHttpClient<EnlacesMapaService>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(12);
+})
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false
 });
 
 // SignalR

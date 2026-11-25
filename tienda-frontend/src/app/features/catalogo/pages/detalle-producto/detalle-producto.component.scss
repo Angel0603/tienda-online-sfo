@@ -1,0 +1,299 @@
+.detalle {
+  width: 100%;
+  max-width: var(--ancho-contenido);
+  margin-inline: auto;
+  padding: 1.5rem var(--margen-lateral) 4rem;
+
+  &__cargando,
+  &__vacio {
+    text-align: center;
+    padding: 3rem 0;
+    color: var(--texto-suave);
+  }
+
+  &__vacio h1 {
+    font-size: 1.4rem;
+    color: var(--texto);
+    margin: 0 0 0.5rem;
+  }
+
+  &__volver {
+    display: inline-block;
+    margin-bottom: 1.25rem;
+    color: var(--texto-suave);
+    text-decoration: none;
+    font-size: 0.9rem;
+
+    &:hover { color: var(--texto); }
+  }
+
+  &__cuerpo {
+    display: grid;
+    // La foto manda en esta pantalla: es lo que decide la compra
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+
+    @media (max-width: 860px) {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+  }
+}
+
+// ── Fotos ───────────────────────────────────────────────────────────────────
+
+.fotos {
+  &__principal {
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 1 / 1;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: #e94560;
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+
+  &__tiras {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    overflow-x: auto;
+    padding-bottom: 0.3rem;
+  }
+
+  &__tira {
+    flex-shrink: 0;
+    width: 68px;
+    height: 68px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+    cursor: pointer;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    &:hover { border-color: #d1d5db; }
+
+    &--activa { border-color: var(--texto); }
+  }
+}
+
+// ── Datos ───────────────────────────────────────────────────────────────────
+
+.datos {
+  &__nombre {
+    margin: 0 0 0.4rem;
+    font-size: 1.6rem;
+    line-height: 1.25;
+    color: var(--texto);
+  }
+
+  &__vendedor {
+    margin: 0 0 1rem;
+    font-size: 0.85rem;
+    color: var(--texto-suave);
+  }
+
+  &__precios {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+  }
+
+  &__descripcion {
+    margin: 1.25rem 0;
+    color: #4b5563;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    white-space: pre-line;
+  }
+}
+
+.precio {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--texto);
+
+  // Con la cantidad elegida ya aplica el mayoreo: este deja de ser el precio
+  // que se va a cobrar
+  &--inactivo {
+    font-size: 1.2rem;
+    color: #aaa;
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+}
+
+.precio-mayoreo {
+  font-size: 0.9rem;
+  color: #2ecc71;
+  font-weight: 500;
+
+  &--activo {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #137a43;
+  }
+}
+
+// ── Selector ────────────────────────────────────────────────────────────────
+
+.opcion {
+  margin-bottom: 1.1rem;
+
+  &__nombre {
+    display: block;
+    font-size: 0.88rem;
+    color: var(--texto-suave);
+    margin-bottom: 0.5rem;
+
+    strong { color: var(--texto); }
+  }
+
+  &__valores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
+
+.valor {
+  border: 1.5px solid var(--borde);
+  background: #fff;
+  border-radius: 9px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
+  color: var(--texto);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover { border-color: #9ca3af; }
+
+  &--elegido {
+    border-color: var(--texto);
+    background: var(--texto);
+    color: #fff;
+  }
+
+  // Se deja tocar: lleva a esa presentación aunque esté agotada, para que el
+  // cliente vea que existe y pueda preguntar por ella
+  &--agotado {
+    color: #9ca3af;
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+
+    &.valor--elegido {
+      background: #9ca3af;
+      border-color: #9ca3af;
+      color: #fff;
+    }
+  }
+}
+
+// ── Comprar ─────────────────────────────────────────────────────────────────
+
+.comprar {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+
+  &__nota {
+    margin: 0.7rem 0 0;
+    font-size: 0.8rem;
+    color: var(--texto-suave);
+  }
+}
+
+.cantidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f5f5f5;
+  border-radius: 9px;
+  padding: 0.45rem 0.8rem;
+
+  button {
+    background: none;
+    border: none;
+    font-size: 1.3rem;
+    line-height: 1;
+    color: var(--texto);
+    cursor: pointer;
+
+    &:hover:not(:disabled) { color: #e94560; }
+
+    &:disabled {
+      color: #ccc;
+      cursor: not-allowed;
+    }
+  }
+
+  span {
+    font-weight: 600;
+    min-width: 22px;
+    text-align: center;
+  }
+}
+
+.btn {
+  border: none;
+  border-radius: 9px;
+  padding: 0.75rem 1.4rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: background 0.15s, opacity 0.15s;
+
+  &--principal {
+    background: var(--texto);
+    color: #fff;
+
+    &:hover:not(:disabled) { background: #30304d; }
+
+    &:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+  }
+
+  &--ancho { flex: 1; min-width: 180px; }
+}
+
+@media (max-width: 640px) {
+  .datos__nombre { font-size: 1.3rem; }
+  .precio { font-size: 1.5rem; }
+  .precio-mayoreo--activo { font-size: 1.5rem; }
+  .comprar { gap: 0.6rem; }
+  .btn--ancho { min-width: 0; }
+}

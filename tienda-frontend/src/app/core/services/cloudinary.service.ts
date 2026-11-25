@@ -53,7 +53,9 @@ const TRANSFORMACIONES: Record<Exclude<FormatoImagen, 'original'>, string> = {
   // g_auto deja que Cloudinary encuentre el motivo, para que al recortar no se
   // quede fuera el letrero del negocio
   ancho: 'c_fill,g_auto,w_1200,h_675',
-  miniatura: 'c_pad,w_200,h_200,b_auto'
+  // 400 y no 200: en las listas del panel la imagen se ve a 110-140 px, y en
+  // una pantalla de alta densidad 200 px se ve borroso
+  miniatura: 'c_pad,w_400,h_400,b_auto'
 };
 
 /** Prefijos de los parámetros de transformación que usa Cloudinary. */

@@ -90,13 +90,19 @@
     line-height: 1.4;
   }
 
-  input[type="text"],
-  input[type="email"] {
+  // Por tipo de campo y no por lista de tipos: antes solo text y email tenían
+  // formato, así que los de teléfono y la contraseña se veían en crudo, con el
+  // borde del navegador y sin el padding de los demás.
+  input:not([type="checkbox"]):not([type="radio"]) {
+    width: 100%;
     padding: 10px 14px;
     border: 1.5px solid #ddd;
     border-radius: 8px;
     font-size: 0.95rem;
     font-family: inherit;
+    color: #1a1a2e;
+
+    &::placeholder { color: #aaa; }
 
     &:focus {
       outline: none;
@@ -451,6 +457,29 @@
   margin-left: 4px;
 
   &:hover { color: #e94560; }
+}
+
+// Requisitos de la contraseña, que se van palomeando conforme se escribe
+.requisitos {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+
+  li {
+    font-size: 0.76rem;
+    color: #999;
+    line-height: 1.7;
+    transition: color 0.15s;
+  }
+
+  &--ok {
+    color: #137a43 !important;
+  }
+}
+
+// Dedazo en el dominio del correo
+.sugerencia {
+  color: #8a6d00 !important;
 }
 
 // ── Contraseña ──────────────────────────────────────────────────────────────

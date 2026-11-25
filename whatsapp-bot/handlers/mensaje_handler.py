@@ -15,8 +15,30 @@ from services.evolution_client import enviar_mensaje
 from services.backend_client import get_carrito_de_vendedor
 from services.vendedores import vendedor_actual, numero_aviso
 
-PATRON_CARRITO = "quiero hacer un pedido"
+# Lo que vuelve a un mensaje un carrito de la tienda es el CÓDIGO, no la frase.
+# Antes se miraba la frase "quiero hacer un pedido", y eso traía dos problemas:
+# un cliente que la escribía por su cuenta recibía "no encontré el código de tu
+# pedido" como primera respuesta de la conversación, y además esa frase saltaba
+# la pausa del traspaso, despertando al bot mientras el vendedor atendía.
 PATRON_CODIGO = r'Código de pedido:\s*\*?([A-Z0-9]{6})\*?'
+
+# Frases con las que alguien anuncia que quiere comprar, sin nombrar producto.
+# No son un carrito: son una intención, y merecen una respuesta útil.
+FRASES_PEDIDO = (
+    "hacer un pedido",
+    "hacer mi pedido",
+    "hacer una compra",
+    "hacer un encargo",
+    "quiero ordenar",
+    "quiero encargar",
+)
+
+MENSAJE_QUIERO_PEDIR = (
+    "¡Con gusto! 😊\n\n"
+    "Puedes armar tu pedido en la tienda y mandármelo desde ahí:\n"
+    f"{url_tienda()}\n\n"
+    "O si prefieres, dime qué producto buscas y te paso el precio."
+)
 
 PALABRAS_AGRADECIMIENTO = {"gracias", "thanks", "thank", "perfecto", "excelente", "genial",
                            "bien", "ok", "okey", "bueno", "listo", "muchisimas"}
@@ -69,6 +91,12 @@ def es_agradecimiento(mensaje: str) -> bool:
     if not tokens or len(tokens) > 4 or hay_intencion(mensaje):
         return False
     return any(t in PALABRAS_AGRADECIMIENTO for t in tokens) or "de nada" in " ".join(tokens)
+
+
+def quiere_pedir(mensaje: str) -> bool:
+    """True si el mensaje anuncia una compra sin traer código ni nombrar producto."""
+    texto = normalizar(mensaje)
+    return any(f in texto for f in FRASES_PEDIDO)
 
 
 async def traspasar(telefono: str, texto: str, push_name: str, motivo: str, pedido: str | None):
@@ -205,7 +233,10 @@ async def _iniciar_pedido(telefono: str, mensaje: str, push_name: str, sesion: d
 async def manejar_mensaje(telefono: str, mensaje: str, push_name: str,
                           ubicacion: dict | None = None, multimedia: str | None = None):
     mensaje = mensaje or ""
-    es_pedido = PATRON_CARRITO in mensaje.lower()
+
+    # Un pedido de la tienda trae su código. Solo eso cuenta como pedido nuevo,
+    # y solo eso justifica saltarse la pausa del traspaso.
+    es_pedido = bool(re.search(PATRON_CODIGO, mensaje))
 
     # 1. Traspaso activo: el bot se calla (salvo pedido nuevo o "menú")
     if en_pausa(telefono) and not es_pedido:
@@ -265,6 +296,15 @@ async def manejar_mensaje(telefono: str, mensaje: str, push_name: str,
     # 7. Respuesta a un aviso del vendedor: pasa directo al vendedor
     if aviso:
         await traspasar(telefono, texto, push_name, "Respondió a un aviso tuyo", aviso["pedido"])
+        return
+
+    # 7b. Anuncia que quiere comprar, pero sin código y sin nombrar producto.
+    # Es el primer mensaje más natural que existe: merece una invitación, no un
+    # error. Si en cambio nombra un producto ("quiero 2 bocinas"), estas frases
+    # no coinciden y sigue al paso 8, que sí busca en el catálogo.
+    if quiere_pedir(texto):
+        await enviar_mensaje(telefono, MENSAJE_QUIERO_PEDIR)
+        reiniciar_fallos(telefono)
         return
 
     # 8. Pregunta general

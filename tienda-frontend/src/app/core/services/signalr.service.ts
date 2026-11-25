@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { Pedido } from '../models/pedido.model';
+import { AuthService } from './auth.service';
 import { environment } from '../../../environments/environment';
 
 @Injectable({
@@ -9,28 +10,63 @@ import { environment } from '../../../environments/environment';
 })
 export class SignalrService {
   private hubConnection?: signalR.HubConnection;
-  private _nuevoPedido = new BehaviorSubject<Pedido | null>(null);
 
+  /**
+   * Subject y no BehaviorSubject: un BehaviorSubject le entrega al que se
+   * suscribe el último pedido recibido, y la pantalla lo trataría como nuevo
+   * cada vez que se entra a la lista.
+   */
+  private _nuevoPedido = new Subject<Pedido>();
   nuevoPedido$ = this._nuevoPedido.asObservable();
 
-  conectar(vendedorId: string): void {
+  /** Para poder mostrar "en vivo" o "sin conexión" en la pantalla. */
+  private _conectado = new BehaviorSubject<boolean>(false);
+  conectado$ = this._conectado.asObservable();
+
+  constructor(private auth: AuthService) { }
+
+  conectar(): void {
+    // Una sola conexión por sesión: entrar y salir de la lista de pedidos no
+    // debe abrir una nueva cada vez
+    if (this.hubConnection &&
+        this.hubConnection.state !== signalR.HubConnectionState.Disconnected) {
+      return;
+    }
+
     this.hubConnection = new signalR.HubConnectionBuilder()
-      .withUrl(environment.signalrUrl + '/pedidos')
+      .withUrl(environment.signalrUrl + '/pedidos', {
+        // Esto es lo que faltaba y causaba el 401. El hub exige autenticación,
+        // y un WebSocket no manda encabezados: el token tiene que ir en la
+        // query, que es de donde lo lee el backend en OnMessageReceived.
+        accessTokenFactory: () => this.auth.getToken() ?? ''
+      })
       .withAutomaticReconnect()
       .build();
-
-    this.hubConnection.start()
-      .then(() => {
-        this.hubConnection!.invoke('UnirseAGrupoVendedor', vendedorId);
-      })
-      .catch(err => console.error('Error conectando SignalR:', err));
 
     this.hubConnection.on('NuevoPedido', (pedido: Pedido) => {
       this._nuevoPedido.next(pedido);
     });
+
+    this.hubConnection.onreconnected(() => this._conectado.next(true));
+    this.hubConnection.onreconnecting(() => this._conectado.next(false));
+    this.hubConnection.onclose(() => this._conectado.next(false));
+
+    this.hubConnection.start()
+      .then(() => this._conectado.next(true))
+      .catch(err => {
+        this._conectado.next(false);
+        console.error('No se pudo conectar a SignalR:', err);
+      });
+
+    // No se invoca UnirseAGrupoVendedor: el hub mete la conexión a su grupo en
+    // OnConnectedAsync, usando el id del token. Hacerlo desde aquí sería pedir
+    // algo que el servidor ya hizo, y después de una reconexión habría que
+    // acordarse de repetirlo.
   }
 
   desconectar(): void {
     this.hubConnection?.stop();
+    this.hubConnection = undefined;
+    this._conectado.next(false);
   }
 }

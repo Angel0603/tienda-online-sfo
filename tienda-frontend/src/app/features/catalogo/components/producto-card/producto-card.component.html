@@ -1,12 +1,23 @@
 <div class="producto-card" *ngIf="producto">
-  <div class="producto-card__imagen">
+  <!-- Toda la zona de la foto y el nombre lleva al detalle, donde están las
+       otras presentaciones y la descripción completa -->
+  <a class="producto-card__imagen" [routerLink]="['/catalogo', producto.id]">
     <img [src]="(producto.imagenUrl | imagen) || 'assets/images/placeholder.png'"
          [alt]="producto.nombre">
     <span class="producto-card__badge" *ngIf="!producto.disponible">Agotado</span>
-  </div>
+
+    <!-- Solo cuando quedan pocas: decirlo siempre sería ruido, y con muchas
+         piezas el número no le aporta nada al cliente -->
+    <span class="producto-card__badge"
+          *ngIf="producto.disponible && producto.existencias != null && producto.existencias <= 5">
+      Últimas {{ producto.existencias }}
+    </span>
+  </a>
 
   <div class="producto-card__info">
-    <h3 class="producto-card__nombre">{{ producto.nombre }}</h3>
+    <h3 class="producto-card__nombre">
+      <a [routerLink]="['/catalogo', producto.id]">{{ producto.nombre }}</a>
+    </h3>
 
     <!-- Quién lo vende: cada vendedor entrega por su cuenta, así que conviene
          que el cliente lo sepa antes de llegar al carrito -->
@@ -14,7 +25,8 @@
       <span class="producto-card__vendedor-icono">🏪</span>{{ nombreVendedor }}
     </p>
 
-    <p class="producto-card__descripcion">{{ producto.descripcion }}</p>
+    <!-- La descripción no va en la tarjeta: con seis por renglón recorta a
+         media frase y no ayuda a decidir. Está completa en el detalle. -->
 
     <div class="producto-card__precios">
       <span class="precio-menudeo" [class.precio--inactivo]="esMayoreo">
@@ -31,12 +43,14 @@
     <div class="cantidad-control">
       <button (click)="decrementar()" aria-label="Quitar uno">−</button>
       <span>{{ cantidad }}</span>
-      <button (click)="incrementar()" aria-label="Agregar uno">+</button>
+      <button (click)="incrementar()"
+              [disabled]="enElTope"
+              aria-label="Agregar uno">+</button>
     </div>
     <button class="btn-agregar"
-            [disabled]="!producto.disponible"
+            [disabled]="!producto.disponible || todoEnCarrito"
             (click)="agregarAlCarrito()">
-      Agregar al carrito
+      {{ todoEnCarrito ? 'Ya está todo en tu carrito' : 'Agregar al carrito' }}
     </button>
   </div>
 </div>

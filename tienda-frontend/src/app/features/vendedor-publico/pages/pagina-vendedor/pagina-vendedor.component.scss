@@ -1,7 +1,7 @@
 .pagina {
-  max-width: 720px;
+  max-width: var(--ancho-lectura);
   margin: 0 auto;
-  padding: 1.5rem 1rem 4rem;
+  padding: 1.5rem var(--margen-lateral) 4rem;
 
   &__cargando {
     color: #6b7280;

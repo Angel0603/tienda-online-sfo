@@ -9,6 +9,7 @@ namespace tienda_backend.Data
 
         public DbSet<Vendedor> Vendedores { get; set; }
         public DbSet<Producto> Productos { get; set; }
+        public DbSet<GrupoProducto> GruposProducto { get; set; }
         public DbSet<Cliente> Clientes { get; set; }
         public DbSet<OpcionEntrega> OpcionesEntrega { get; set; }
         public DbSet<Pedido> Pedidos { get; set; }
@@ -103,10 +104,45 @@ namespace tienda_backend.Data
                 e.Property(p => p.Nombre).IsRequired().HasMaxLength(150);
                 e.Property(p => p.PrecioMenudeo).HasColumnType("decimal(10,2)");
                 e.Property(p => p.PrecioMayoreo).HasColumnType("decimal(10,2)");
+                e.Property(p => p.AtributosJson).HasColumnType("text");
+                e.Property(p => p.ImagenesJson).HasColumnType("text");
+
                 e.HasOne(p => p.Vendedor)
                  .WithMany(v => v.Productos)
                  .HasForeignKey(p => p.VendedorId)
                  .OnDelete(DeleteBehavior.Cascade);
+
+                // SetNull y no Cascade: deshacer un grupo debe dejar sus
+                // productos sueltos, nunca borrarlos. Un color que se vendía
+                // sigue existiendo aunque el grupo desaparezca.
+                e.HasOne(p => p.Grupo)
+                 .WithMany(g => g.Productos)
+                 .HasForeignKey(p => p.GrupoId)
+                 .OnDelete(DeleteBehavior.SetNull);
+
+                // El catálogo arma cada tarjeta a partir de un grupo
+                e.HasIndex(p => p.GrupoId);
+
+                // Calculada a partir del JSON, no es columna
+                e.Ignore(p => p.Agotado);
+                e.Ignore(p => p.ResumenAtributos);
+                e.Ignore(p => p.Galeria);
+            });
+
+            // GrupoProducto: el mismo artículo en varias presentaciones
+            modelBuilder.Entity<GrupoProducto>(e =>
+            {
+                e.HasKey(g => g.Id);
+                e.Property(g => g.Id).HasDefaultValueSql("gen_random_uuid()");
+                e.Property(g => g.Nombre).IsRequired().HasMaxLength(150);
+                e.Property(g => g.Descripcion).HasMaxLength(2000);
+
+                e.HasOne(g => g.Vendedor)
+                 .WithMany()
+                 .HasForeignKey(g => g.VendedorId)
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                e.HasIndex(g => g.VendedorId);
             });
 
             // Categoria: global a toda la tienda, con dos niveles
@@ -164,6 +200,12 @@ namespace tienda_backend.Data
                 e.Property(o => o.Id).HasDefaultValueSql("gen_random_uuid()");
                 e.Property(o => o.Nombre).IsRequired().HasMaxLength(100);
                 e.Property(o => o.Tipo).HasConversion<string>();
+
+                // LocalId es un Guid suelto, SIN clave foránea a LocalesVendedor,
+                // a propósito: si el vendedor borra el local, la opción se
+                // desactiva pero sobrevive, y los pedidos que la usaron conservan
+                // su dato. Con cascada se irían con el local.
+                e.HasIndex(o => o.LocalId);
                 e.HasOne(o => o.Vendedor)
                  .WithMany()
                  .HasForeignKey(o => o.VendedorId)

@@ -193,21 +193,24 @@ export class PaginaVendedorComponent implements OnInit, OnDestroy {
 
   get enlaceWhatsapp(): string {
     if (!this.vendedor) return '';
-    const texto = encodeURIComponent(
-      `Hola, vi su página y quiero hacer un pedido.`
-    );
+
+    // El texto evita las palabras "pedido" y "carrito": el bot las entiende
+    // como que el cliente trae un código de la tienda, y al no encontrarlo
+    // respondía con un error en el primer mensaje de la conversación.
+    // Un saludo simple lo lleva a presentarse y mandar el catálogo.
+    const texto = encodeURIComponent('Hola, vi su página en línea.');
+
     return `https://wa.me/${this.vendedor.whatsappNumero}?text=${texto}`;
   }
 
-  /**
-   * Manda al catálogo.
-   *
-   * Sin filtrar por este vendedor: el catálogo todavía no lee un vendedorId de
-   * la URL, y un botón que promete "sus productos" y muestra todos es peor que
-   * uno que dice la verdad. Cuando el catálogo acepte el parámetro, aquí se
-   * agrega y el texto del botón cambia.
-   */
+  /** Manda al catálogo filtrado por este vendedor. */
   verProductos(): void {
-    this.router.navigate(['/catalogo']);
+    if (!this.vendedor) return;
+
+    // El id va en la URL para que el enlace se pueda compartir y para que el
+    // catálogo pueda ofrecer quitar el filtro
+    this.router.navigate(['/catalogo'], {
+      queryParams: { vendedorId: this.vendedor.id }
+    });
   }
 }

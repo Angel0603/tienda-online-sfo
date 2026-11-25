@@ -27,7 +27,8 @@
                     (ngModelChange)="alEscribirNombre()"
                     (blur)="marcar('nombre')"
                     [class.input--error]="errorVisible('nombre')"
-                    placeholder="Ej: Abarrotes Lupita" maxlength="100">
+                    placeholder="Como lo conoce la gente: Abarrotes Lupita"
+                    maxlength="100" autocomplete="off">
                 <small class="error" *ngIf="errorVisible('nombre')">{{
                     errorVisible('nombre') }}</small>
             </div>
@@ -36,9 +37,11 @@
             <div class="form-group">
                 <label for="f-whatsapp">WhatsApp del negocio</label>
                 <input id="f-whatsapp" type="tel" [(ngModel)]="form.whatsappNumero"
-                    (blur)="marcar('whatsappNumero')"
+                    (ngModelChange)="alEscribirTelefono('whatsappNumero')"
+                    (blur)="limpiarTelefono('whatsappNumero')"
+                    maxlength="20" autocomplete="off"
                     [class.input--error]="errorVisible('whatsappNumero')"
-                    placeholder="771 341 1218" inputmode="tel">
+                    placeholder="10 dígitos, como 771 428 9305" inputmode="tel">
                 <small class="error" *ngIf="errorVisible('whatsappNumero')">{{
                     errorVisible('whatsappNumero') }}</small>
                 <small class="ok" *ngIf="!errorVisible('whatsappNumero') && vistaPrevia('whatsappNumero')">
@@ -46,7 +49,8 @@
                 </small>
                 <small *ngIf="!errorVisible('whatsappNumero') && !vistaPrevia('whatsappNumero')">
                     Es el número que verá el cliente y el que se vincula al bot.
-                    Puedes escribirlo con espacios, guiones o +52.
+                    Puedes escribirlo con espacios, guiones o +52; el campo solo
+                    acepta números.
                 </small>
             </div>
 
@@ -55,9 +59,11 @@
                 <label for="f-aviso">Número para avisos <span
                         class="opcional">(opcional)</span></label>
                 <input id="f-aviso" type="tel" [(ngModel)]="form.numeroAviso"
-                    (blur)="marcar('numeroAviso')"
+                    (ngModelChange)="alEscribirTelefono('numeroAviso')"
+                    (blur)="limpiarTelefono('numeroAviso')"
+                    maxlength="20" autocomplete="off"
                     [class.input--error]="errorVisible('numeroAviso')"
-                    placeholder="Déjalo vacío si atenderá desde el mismo WhatsApp"
+                    placeholder="Otro teléfono, o déjalo vacío"
                     inputmode="tel">
                 <small class="error" *ngIf="errorVisible('numeroAviso')">{{
                     errorVisible('numeroAviso') }}</small>
@@ -84,14 +90,25 @@
                 <div class="form-group">
                     <label for="f-email">Correo</label>
                     <input id="f-email" type="email" [(ngModel)]="form.email"
-                        (blur)="marcar('email')"
+                        (ngModelChange)="alEscribirCorreo()"
+                        (blur)="limpiarCorreo()"
                         [class.input--error]="errorVisible('email')"
-                        placeholder="vendedor@correo.com"
-                        autocomplete="off" maxlength="150">
+                        placeholder="Su correo, para entrar al panel"
+                        autocomplete="off" maxlength="100" inputmode="email">
                     <small class="error" *ngIf="errorVisible('email')">{{
                         errorVisible('email') }}</small>
-                    <small *ngIf="!errorVisible('email')">Con este correo entrará a
-                        su panel.</small>
+
+                    <!-- Dedazo en el dominio: se ofrece, no se corrige solo -->
+                    <small class="sugerencia" *ngIf="correoSugerido">
+                        ¿Quisiste decir
+                        <a class="enlace-accion" (click)="usarCorreoSugerido()">{{
+                            correoSugerido }}</a>?
+                    </small>
+
+                    <small *ngIf="!errorVisible('email') && !correoSugerido">
+                        Con este correo entrará a su panel. No se puede cambiar
+                        después.
+                    </small>
                 </div>
 
                 <!-- Contraseña -->
@@ -103,7 +120,7 @@
                             [(ngModel)]="form.password"
                             (blur)="marcar('password')"
                             [class.input--error]="errorVisible('password')"
-                            placeholder="Mínimo 8 caracteres, con letras y números"
+                            placeholder="Escríbela o usa el botón de generar"
                             autocomplete="new-password" maxlength="100">
                         <button type="button" class="btn-ojo"
                             (click)="verPassword = !verPassword"
@@ -119,9 +136,20 @@
                         <span class="fuerza__texto">{{ textoFuerza }}</span>
                     </div>
 
-                    <small class="error" *ngIf="errorVisible('password')">{{
+                    <!-- La lista completa en vez de un error a la vez: así se
+                         escribe una buena a la primera, sin ir adivinando -->
+                    <ul class="requisitos" *ngIf="form.password">
+                        <li *ngFor="let r of requisitos"
+                            [class.requisitos--ok]="r.cumple">
+                            {{ r.cumple ? '✓' : '○' }} {{ r.texto }}
+                        </li>
+                    </ul>
+
+                    <small class="error"
+                        *ngIf="errorVisible('password') && !form.password">{{
                         errorVisible('password') }}</small>
-                    <small *ngIf="!errorVisible('password')">
+
+                    <small>
                         Pásasela al vendedor; él puede usarla tal cual.
                         <a class="enlace-accion" (click)="sugerirPassword()">Generar
                             una segura</a>
@@ -137,13 +165,13 @@
                         (ngModelChange)="alEscribirInstancia()"
                         (blur)="limpiarInstancia()"
                         [class.input--error]="errorVisible('evolutionInstance')"
-                        placeholder="coquito-shop" maxlength="60"
+                        placeholder="Se llena solo con el nombre" maxlength="60"
                         spellcheck="false">
                     <small class="error" *ngIf="errorVisible('evolutionInstance')">{{
                         errorVisible('evolutionInstance') }}</small>
                     <small *ngIf="!errorVisible('evolutionInstance')">
                         Se genera del nombre. Solo minúsculas, números y guiones,
-                        como <code>coquito-shop</code>. No se podrá cambiar después.
+                        como <code>abarrotes-lupita</code>. No se podrá cambiar después.
                     </small>
                 </div>
 

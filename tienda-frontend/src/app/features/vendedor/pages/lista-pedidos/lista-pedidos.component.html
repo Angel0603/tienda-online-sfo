@@ -1,9 +1,22 @@
 <section class="pedidos">
   <header class="pedidos__encabezado">
     <h1>Pedidos</h1>
-    <button class="btn-actualizar" (click)="cargar()" [disabled]="cargando">
-      {{ cargando ? 'Actualizando...' : '↻ Actualizar' }}
-    </button>
+
+    <div class="pedidos__estado">
+      <!-- Para que el vendedor sepa cuándo los pedidos entran solos y cuándo
+           le conviene actualizar a mano -->
+      <span class="en-vivo" [class.en-vivo--off]="!enVivo"
+            [title]="enVivo
+              ? 'Los pedidos nuevos aparecen solos'
+              : 'Sin conexión en vivo: usa Actualizar para ver pedidos nuevos'">
+        <span class="en-vivo__punto"></span>
+        {{ enVivo ? 'En vivo' : 'Sin conexión' }}
+      </span>
+
+      <button class="btn-actualizar" (click)="cargar()" [disabled]="cargando">
+        {{ cargando ? 'Actualizando...' : '↻ Actualizar' }}
+      </button>
+    </div>
   </header>
 
   <!-- Filtros por estado -->

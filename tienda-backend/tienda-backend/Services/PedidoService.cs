@@ -81,6 +81,24 @@ namespace tienda_backend.Services
                     return (null, $"«{producto.Nombre}» ya no está disponible.");
             }
 
+            // Las existencias se revisan por producto y no por renglón: el mismo
+            // producto puede venir dos veces en el carrito, y por separado cada
+            // renglón alcanzaría aunque juntos no.
+            var pedidasPorProducto = request.Items
+                .GroupBy(i => i.ProductoId)
+                .ToDictionary(g => g.Key, g => g.Sum(i => i.Cantidad));
+
+            foreach (var (productoId, cantidad) in pedidasPorProducto)
+            {
+                var producto = productos[productoId];
+                if (producto.Alcanza(cantidad)) continue;
+
+                var quedan = producto.Existencias ?? 0;
+                return (null, quedan <= 0
+                    ? $"«{producto.Nombre}» se acaba de agotar."
+                    : $"De «{producto.Nombre}» solo quedan {quedan}.");
+            }
+
             // La opción de entrega también tiene que ser de este vendedor
             if (request.OpcionEntregaId.HasValue)
             {
@@ -116,12 +134,27 @@ namespace tienda_backend.Services
             var items = new List<ItemPedido>();
             decimal total = 0;
 
+            // El mayoreo se alcanza con el total del producto, sumando sus
+            // presentaciones: tres audífonos del mismo modelo son tres piezas,
+            // aunque uno sea morado y dos verdes. Contarlo por color obligaría
+            // al cliente a llevarse tres iguales para que le hiciera precio, que
+            // no es como se vende en el mostrador.
+            var piezasPorGrupo = request.Items
+                .Where(i => productos[i.ProductoId].GrupoId != null)
+                .GroupBy(i => productos[i.ProductoId].GrupoId!.Value)
+                .ToDictionary(g => g.Key, g => g.Sum(i => i.Cantidad));
+
             foreach (var itemRequest in request.Items)
             {
                 var producto = productos[itemRequest.ProductoId];
 
+                // Sin grupo, cuentan las piezas de ese producto
+                var piezas = producto.GrupoId != null
+                    ? piezasPorGrupo[producto.GrupoId.Value]
+                    : itemRequest.Cantidad;
+
                 var esMayoreo = producto.CantidadMayoreo > 0 &&
-                                itemRequest.Cantidad >= producto.CantidadMayoreo;
+                                piezas >= producto.CantidadMayoreo;
 
                 var precio = esMayoreo ? producto.PrecioMayoreo : producto.PrecioMenudeo;
 
@@ -152,6 +185,12 @@ namespace tienda_backend.Services
             };
 
             _context.Pedidos.Add(pedido);
+
+            // Se descuenta en el mismo SaveChanges que crea el pedido: así, o
+            // quedan las dos cosas o no queda ninguna
+            foreach (var (productoId, cantidad) in pedidasPorProducto)
+                Descontar(productos[productoId], cantidad);
+
             await _context.SaveChangesAsync();
 
             return (await GetByIdAsync(pedido.Id) ?? MapearPedido(pedido), null);
@@ -159,17 +198,85 @@ namespace tienda_backend.Services
 
         public async Task<PedidoResponse?> ActualizarEstadoAsync(Guid id, string estado)
         {
-            var pedido = await _context.Pedidos.FindAsync(id);
+            // Con los items, para poder mover las existencias si se cancela
+            var pedido = await _context.Pedidos
+                .Include(p => p.Items)
+                .FirstOrDefaultAsync(p => p.Id == id);
+
             if (pedido == null) return null;
 
             if (!TryParseEstado(estado, out var nuevoEstado))
                 return null;
 
+            var anterior = pedido.Estado;
+
             pedido.Estado = nuevoEstado;
             pedido.ActualizadoEn = DateTime.UtcNow;
+
+            if (anterior != nuevoEstado)
+            {
+                if (nuevoEstado == EstadoPedido.Cancelado)
+                    await MoverExistenciasAsync(pedido, +1);   // vuelven al inventario
+                else if (anterior == EstadoPedido.Cancelado)
+                    await MoverExistenciasAsync(pedido, -1);   // se revivió: salen otra vez
+            }
+
             await _context.SaveChangesAsync();
 
             return await GetByIdAsync(id);
+        }
+
+        /// <summary>
+        /// Suma o resta al inventario lo que lleva este pedido.
+        ///
+        /// Signo +1 al cancelar, -1 si un pedido cancelado se reactiva. Los
+        /// productos sin inventario (Existencias en null) se saltan solos.
+        /// No guarda: lo hace quien llama, junto con el cambio de estado.
+        /// </summary>
+        private async Task MoverExistenciasAsync(Pedido pedido, int signo)
+        {
+            var ids = pedido.Items.Select(i => i.ProductoId).Distinct().ToList();
+            if (ids.Count == 0) return;
+
+            var productos = await _context.Productos
+                .Where(p => ids.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id);
+
+            foreach (var grupo in pedido.Items.GroupBy(i => i.ProductoId))
+            {
+                // El producto pudo haberse borrado desde que se hizo el pedido
+                if (!productos.TryGetValue(grupo.Key, out var producto)) continue;
+
+                var cantidad = grupo.Sum(i => i.Cantidad);
+
+                if (signo > 0) Devolver(producto, cantidad);
+                else Descontar(producto, cantidad);
+            }
+        }
+
+        private static void Descontar(Producto producto, int cantidad)
+        {
+            if (producto.Existencias is null) return;
+
+            // Nunca por debajo de cero, aunque dos pedidos se crucen
+            producto.Existencias = Math.Max(0, producto.Existencias.Value - cantidad);
+
+            // Al agotarse deja de ofrecerse solo, sin que el vendedor tenga que
+            // acordarse de apagarlo
+            if (producto.Existencias == 0) producto.Disponible = false;
+        }
+
+        private static void Devolver(Producto producto, int cantidad)
+        {
+            if (producto.Existencias is null) return;
+
+            var antes = producto.Existencias.Value;
+            producto.Existencias = antes + cantidad;
+
+            // Si se había agotado y vuelve a haber, se ofrece de nuevo. Si el
+            // vendedor lo apagó por otra razón, esto lo reactivaría; se acepta
+            // porque lo contrario deja producto en bodega sin vender.
+            if (antes == 0 && producto.Existencias > 0) producto.Disponible = true;
         }
 
         // ── Operaciones del vendedor: solo sobre SUS pedidos ──────────────────

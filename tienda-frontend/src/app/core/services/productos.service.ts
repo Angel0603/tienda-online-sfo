@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Producto } from '../models/producto.model';
+import { DetalleProducto } from '../models/detalle-producto.model';
 import { environment } from '../../../environments/environment';
 
 export interface ProductosPaginados {
@@ -44,6 +45,17 @@ export class ProductosService {
 
   getById(id: string): Observable<Producto> {
     return this.http.get<Producto>(`${this.apiUrl}/${id}`);
+  }
+
+  /**
+   * El producto con sus hermanos de grupo y las opciones para cambiar entre
+   * ellos: es lo que necesita la página de detalle.
+   *
+   * Va en una sola petición en lugar de pedir el producto y luego sus
+   * presentaciones: así la pantalla no se dibuja dos veces.
+   */
+  getDetalle(id: string): Observable<DetalleProducto> {
+    return this.http.get<DetalleProducto>(`${this.apiUrl}/${id}/detalle`);
   }
 
   getByVendedor(vendedorId: string, pagina = 1, porPagina = 20, categoriaId?: string): Observable<ProductosPaginados> {

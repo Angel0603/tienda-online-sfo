@@ -56,6 +56,11 @@ namespace tienda_backend.Controllers
                     pc.CategoriaId == categoriaId.Value ||
                     pc.Categoria.CategoriaPadreId == categoriaId.Value));
 
+            // El catálogo muestra CADA presentación, no una por grupo: de cinco
+            // audífonos de colores distintos se ven cinco tarjetas, cada una con
+            // su foto. Esconderlas tras una sola tarjeta ocultaría justo lo que
+            // el cliente quiere ver. El selector del detalle sirve para cambiar
+            // de color sin tener que regresar al catálogo.
             var total = await query.CountAsync();
             var productos = await query
                 .OrderBy(p => p.Nombre)
@@ -71,6 +76,88 @@ namespace tienda_backend.Controllers
                 totalPaginas = (int)Math.Ceiling((double)total / porPagina),
                 datos = productos.Select(MapearProducto)
             });
+        }
+
+        /// <summary>
+        /// El producto con sus hermanos de grupo y las opciones para cambiar
+        /// entre ellos. Es lo que alimenta la página de detalle.
+        ///
+        /// Solo trae presentaciones que se pueden vender: ofrecerle al cliente
+        /// un color agotado para que descubra al final que no hay, no ayuda.
+        /// </summary>
+        [HttpGet("{id}/detalle")]
+        public async Task<IActionResult> GetDetalle(Guid id)
+        {
+            var producto = await _context.Productos
+                .Include(p => p.ProductoCategorias)
+                    .ThenInclude(pc => pc.Categoria)
+                .Include(p => p.Grupo)
+                .FirstOrDefaultAsync(p => p.Id == id && p.Vendedor.Activo);
+
+            if (producto == null) return NotFound();
+
+            var detalle = new DetalleProductoResponse
+            {
+                Producto = MapearProducto(producto),
+                GrupoId = producto.GrupoId,
+                GrupoNombre = producto.Grupo?.Nombre ?? string.Empty,
+                GrupoDescripcion = producto.Grupo?.Descripcion ?? string.Empty
+            };
+
+            if (producto.GrupoId == null)
+            {
+                detalle.Presentaciones = new List<ProductoResponse> { detalle.Producto };
+                return Ok(detalle);
+            }
+
+            var hermanos = await _context.Productos
+                .Include(p => p.ProductoCategorias)
+                    .ThenInclude(pc => pc.Categoria)
+                .Where(p => p.GrupoId == producto.GrupoId
+                         && (p.Disponible || p.Id == producto.Id))
+                .OrderBy(p => p.OrdenEnGrupo)
+                .ToListAsync();
+
+            detalle.Presentaciones = hermanos.Select(MapearProducto).ToList();
+            detalle.Opciones = ArmarOpciones(hermanos);
+
+            return Ok(detalle);
+        }
+
+        /// <summary>
+        /// Los selectores de la página de detalle, sacados de los atributos de
+        /// las presentaciones: Color → Rojo, Azul; Talla → M, G.
+        ///
+        /// El orden de los nombres es el de la primera presentación, y el de los
+        /// valores, el orden en que aparecen: así el vendedor controla cómo se
+        /// ven sin un campo más que llenar.
+        /// </summary>
+        private static List<OpcionGrupo> ArmarOpciones(List<Producto> presentaciones)
+        {
+            var opciones = new List<OpcionGrupo>();
+
+            foreach (var producto in presentaciones)
+            {
+                foreach (var atributo in Atributos.Leer(producto.AtributosJson))
+                {
+                    var opcion = opciones.FirstOrDefault(o =>
+                        string.Equals(o.Nombre, atributo.Nombre, StringComparison.OrdinalIgnoreCase));
+
+                    if (opcion == null)
+                    {
+                        opcion = new OpcionGrupo { Nombre = atributo.Nombre };
+                        opciones.Add(opcion);
+                    }
+
+                    if (!opcion.Valores.Any(v =>
+                            string.Equals(v, atributo.Valor, StringComparison.OrdinalIgnoreCase)))
+                        opcion.Valores.Add(atributo.Valor);
+                }
+            }
+
+            // Un atributo con un solo valor no es una opción: no hay nada que
+            // elegir, y un selector de una sola entrada solo estorba
+            return opciones.Where(o => o.Valores.Count > 1).ToList();
         }
 
         [HttpGet("{id}")]
@@ -143,8 +230,23 @@ namespace tienda_backend.Controllers
                 PrecioMenudeo = request.PrecioMenudeo,
                 PrecioMayoreo = request.PrecioMayoreo,
                 CantidadMayoreo = request.CantidadMayoreo,
-                Disponible = request.Disponible
+                Disponible = request.Disponible,
+                Existencias = request.Existencias,
+                ImagenesJson = Imagenes.Escribir(request.Imagenes, request.ImagenUrl),
+                AtributosJson = Atributos.Escribir(
+                    request.Atributos?.Select(a => new AtributoProducto
+                    {
+                        Nombre = a.Nombre,
+                        Valor = a.Valor
+                    }))
             };
+
+            var (grupoId, errorGrupo) = await ResolverGrupoAsync(request, vendedorId.Value);
+            if (errorGrupo != null) return BadRequest(new { message = errorGrupo });
+
+            producto.GrupoId = grupoId;
+            producto.OrdenEnGrupo = await SiguienteOrdenAsync(grupoId);
+            await PonerNombreDePresentacionAsync(producto, request.Nombre);
 
             _context.Productos.Add(producto);
             await _context.SaveChangesAsync();
@@ -179,6 +281,31 @@ namespace tienda_backend.Controllers
             producto.PrecioMayoreo = request.PrecioMayoreo;
             producto.CantidadMayoreo = request.CantidadMayoreo;
             producto.Disponible = request.Disponible;
+
+            // Pasar de null a un número, o al revés, activa o apaga el
+            // inventario de este producto sin tocar los demás
+            producto.Existencias = request.Existencias;
+            producto.ImagenesJson = Imagenes.Escribir(request.Imagenes, request.ImagenUrl);
+
+            producto.AtributosJson = Atributos.Escribir(
+                request.Atributos?.Select(a => new AtributoProducto
+                {
+                    Nombre = a.Nombre,
+                    Valor = a.Valor
+                }));
+
+            var (grupoId, errorGrupo) = await ResolverGrupoAsync(request, producto.VendedorId);
+            if (errorGrupo != null) return BadRequest(new { message = errorGrupo });
+
+            // Cambiar de grupo lo manda al final del nuevo; quedarse en el
+            // mismo no le altera la posición
+            if (grupoId != producto.GrupoId)
+            {
+                producto.GrupoId = grupoId;
+                producto.OrdenEnGrupo = await SiguienteOrdenAsync(grupoId);
+            }
+
+            await PonerNombreDePresentacionAsync(producto, request.Nombre);
 
             _context.ProductoCategorias.RemoveRange(producto.ProductoCategorias);
             await AsignarCategoriasAsync(producto.Id, request.CategoriaIds);
@@ -243,6 +370,262 @@ namespace tienda_backend.Controllers
         private Guid? VendedorActual() =>
             Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : (Guid?)null;
 
+        // ── Producto con varias presentaciones ────────────────────────────────
+
+        /// <summary>
+        /// Crea o actualiza un producto con todas sus presentaciones de una vez.
+        ///
+        /// Es lo que respalda la pantalla donde el vendedor escribe el nombre una
+        /// sola vez y abajo agrega "Rojo, Azul, Negro" con su foto y su precio.
+        /// Va todo en una petición para que no queden tres colores guardados y
+        /// dos perdidos si algo falla a la mitad.
+        ///
+        /// Con grupoId actualiza: las variantes con Id se modifican, las nuevas
+        /// se crean, y las que ya no vienen se marcan como no disponibles. No se
+        /// borran, porque pueden estar en pedidos anteriores.
+        /// </summary>
+        [HttpPost("con-variantes")]
+        [Authorize]
+        public async Task<IActionResult> GuardarConVariantes(
+            [FromBody] ProductoConVariantesRequest request,
+            [FromQuery] Guid? grupoId = null)
+        {
+            var vendedorId = VendedorActual();
+            if (vendedorId == null) return Unauthorized();
+
+            var nombre = (request.Nombre ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(nombre))
+                return BadRequest(new { message = "El producto necesita un nombre." });
+
+            var variantes = request.Variantes ?? new List<VarianteRequest>();
+            if (variantes.Count == 0)
+                return BadRequest(new { message = "Agrega al menos una presentación." });
+
+            // Dos presentaciones iguales se verían como dos tarjetas idénticas
+            // en el catálogo, y el cliente no sabría cuál elegir
+            var resumenes = variantes
+                .Select(v => Atributos.Resumen(Atributos.Escribir(
+                    v.Atributos?.Select(a => new AtributoProducto { Nombre = a.Nombre, Valor = a.Valor }))))
+                .ToList();
+
+            if (resumenes.Count > 1 && resumenes.Any(string.IsNullOrEmpty))
+                return BadRequest(new { message = "Con varias presentaciones, cada una necesita su color, talla o medida." });
+
+            if (resumenes.Distinct(StringComparer.OrdinalIgnoreCase).Count() != resumenes.Count)
+                return BadRequest(new { message = "Hay dos presentaciones iguales." });
+
+            GrupoProducto? grupo = null;
+
+            if (grupoId.HasValue)
+            {
+                grupo = await _context.GruposProducto
+                    .FirstOrDefaultAsync(g => g.Id == grupoId.Value && g.VendedorId == vendedorId.Value);
+
+                if (grupo == null) return NotFound();
+            }
+            else
+            {
+                grupo = new GrupoProducto { VendedorId = vendedorId.Value };
+                _context.GruposProducto.Add(grupo);
+            }
+
+            grupo.Nombre = nombre;
+            grupo.Descripcion = (request.Descripcion ?? string.Empty).Trim();
+
+            var existentes = grupoId.HasValue
+                ? await _context.Productos
+                    .Include(p => p.ProductoCategorias)
+                    .Where(p => p.GrupoId == grupoId.Value)
+                    .ToListAsync()
+                : new List<Producto>();
+
+            var conservados = new List<Guid>();
+            var orden = 0;
+
+            foreach (var variante in variantes)
+            {
+                var producto = variante.Id.HasValue
+                    ? existentes.FirstOrDefault(p => p.Id == variante.Id.Value)
+                    : null;
+
+                var esNuevo = producto == null;
+                var galeriaAnterior = producto?.Galeria ?? new List<string>();
+
+                producto ??= new Producto { VendedorId = vendedorId.Value };
+
+                producto.AtributosJson = Atributos.Escribir(
+                    variante.Atributos?.Select(a => new AtributoProducto
+                    {
+                        Nombre = a.Nombre,
+                        Valor = a.Valor
+                    }));
+
+                // El nombre se arma solo: el vendedor escribió "Audífonos TWS"
+                // y esta queda como "Audífonos TWS — Rojo"
+                producto.Nombre = Atributos.NombreDePresentacion(nombre, producto.AtributosJson);
+
+                // Todas las presentaciones llevan la descripción del grupo.
+                //
+                // Se ignora la que mande la variante a propósito: esta pantalla
+                // captura UNA descripción, arriba, y no ofrece ponerle una
+                // distinta a un color. Intentar deducir cuál era "propia"
+                // comparándola con la anterior dejaba el texto congelado en
+                // cuanto las dos dejaban de coincidir, que es justo lo que pasó.
+                //
+                // Si algún día hace falta una descripción por presentación,
+                // tendrá su campo en la pantalla y entonces sí se respetará.
+                producto.Descripcion = grupo.Descripcion;
+
+                // La galería manda: su primera foto es la principal, que es la
+                // que ve el catálogo. Si solo llega ImagenUrl (una presentación
+                // sin galería), se usa esa.
+                var galeria = Imagenes.Normalizar(variante.Imagenes);
+                if (galeria.Count == 0 && !string.IsNullOrWhiteSpace(variante.ImagenUrl))
+                    galeria.Add(variante.ImagenUrl.Trim());
+
+                producto.ImagenUrl = galeria.FirstOrDefault() ?? string.Empty;
+                producto.ImagenesJson = Imagenes.Escribir(galeria);
+                producto.PrecioMenudeo = variante.PrecioMenudeo;
+                producto.PrecioMayoreo = variante.PrecioMayoreo;
+                producto.CantidadMayoreo = variante.CantidadMayoreo;
+                producto.Disponible = variante.Disponible;
+                producto.Existencias = variante.Existencias;
+                producto.OrdenEnGrupo = orden++;
+                producto.Grupo = grupo;
+
+                if (esNuevo) _context.Productos.Add(producto);
+
+                await _context.SaveChangesAsync();
+
+                if (!esNuevo)
+                    _context.ProductoCategorias.RemoveRange(producto.ProductoCategorias);
+
+                await AsignarCategoriasAsync(producto.Id, request.CategoriaIds);
+
+                // Se borran de Cloudinary las fotos que salieron de la galería
+                if (!esNuevo)
+                {
+                    foreach (var vieja in galeriaAnterior.Where(u =>
+                        !galeria.Contains(u, StringComparer.OrdinalIgnoreCase)))
+                    {
+                        await _imagenes.BorrarPorUrlAsync(vieja);
+                    }
+                }
+
+                conservados.Add(producto.Id);
+            }
+
+            // Las que el vendedor quitó de la pantalla dejan de ofrecerse, pero
+            // siguen existiendo: un pedido viejo debe poder decir qué se vendió
+            foreach (var sobrante in existentes.Where(p => !conservados.Contains(p.Id)))
+                sobrante.Disponible = false;
+
+            await _context.SaveChangesAsync();
+
+            var guardados = await _context.Productos
+                .Include(p => p.ProductoCategorias)
+                    .ThenInclude(pc => pc.Categoria)
+                .Include(p => p.Grupo)
+                .Where(p => p.GrupoId == grupo.Id)
+                .OrderBy(p => p.OrdenEnGrupo)
+                .ToListAsync();
+
+            return Ok(new
+            {
+                grupoId = grupo.Id,
+                nombre = grupo.Nombre,
+                descripcion = grupo.Descripcion,
+                variantes = guardados.Select(MapearProducto)
+            });
+        }
+
+        /// <summary>
+        /// Devuelve el grupo al que debe quedar el producto: el que mandaron,
+        /// uno nuevo con el nombre dado, o null si se vende solo.
+        ///
+        /// Comprueba que el grupo sea del mismo vendedor. Sin eso, cualquiera
+        /// podría meter su producto en el grupo de otro negocio.
+        /// </summary>
+        private async Task<(Guid? grupoId, string? error)> ResolverGrupoAsync(
+            ProductoRequest request, Guid vendedorId)
+        {
+            if (request.GrupoId.HasValue)
+            {
+                var esSuyo = await _context.GruposProducto.AnyAsync(g =>
+                    g.Id == request.GrupoId.Value && g.VendedorId == vendedorId);
+
+                if (!esSuyo) return (null, "Ese grupo de productos no existe o no es tuyo.");
+
+                return (request.GrupoId.Value, null);
+            }
+
+            var nombre = request.GrupoNuevo?.Trim();
+            if (string.IsNullOrWhiteSpace(nombre)) return (null, null);
+
+            // Mismo nombre, mismo grupo: así el vendedor que escribe de nuevo
+            // "Bocina TWS" para el segundo color no acaba con dos grupos
+            var existente = await _context.GruposProducto.FirstOrDefaultAsync(g =>
+                g.VendedorId == vendedorId && g.Nombre.ToLower() == nombre.ToLower());
+
+            if (existente != null) return (existente.Id, null);
+
+            var grupo = new GrupoProducto
+            {
+                VendedorId = vendedorId,
+                Nombre = nombre,
+                Descripcion = request.Descripcion ?? string.Empty
+            };
+
+            _context.GruposProducto.Add(grupo);
+            await _context.SaveChangesAsync();
+
+            return (grupo.Id, null);
+        }
+
+        /// <summary>
+        /// Deja el nombre que corresponde: con grupo, el del grupo más la
+        /// variante ("Audífonos TWS — Rojo"); sin grupo, el que escribió el
+        /// vendedor.
+        ///
+        /// Se guarda compuesto en lugar de armarse al mostrar, para que el
+        /// carrito, el pedido y el mensaje de WhatsApp digan el color sin que
+        /// ninguno de ellos tenga que saber que existen los grupos.
+        /// </summary>
+        private async Task PonerNombreDePresentacionAsync(Producto producto, string nombrePedido)
+        {
+            if (producto.GrupoId == null)
+            {
+                producto.Nombre = (nombrePedido ?? string.Empty).Trim();
+                return;
+            }
+
+            var nombreGrupo = await _context.GruposProducto
+                .Where(g => g.Id == producto.GrupoId.Value)
+                .Select(g => g.Nombre)
+                .FirstOrDefaultAsync();
+
+            producto.Nombre = Atributos.NombreDePresentacion(
+                nombreGrupo ?? nombrePedido, producto.AtributosJson);
+        }
+
+        /// <summary>
+        /// La siguiente posición libre dentro del grupo.
+        ///
+        /// Importa que no se repitan: el catálogo elige como representante al de
+        /// menor posición, y con un empate mostraría dos tarjetas del mismo
+        /// producto.
+        /// </summary>
+        private async Task<int> SiguienteOrdenAsync(Guid? grupoId)
+        {
+            if (grupoId == null) return 0;
+
+            var ultimo = await _context.Productos
+                .Where(p => p.GrupoId == grupoId.Value)
+                .MaxAsync(p => (int?)p.OrdenEnGrupo);
+
+            return (ultimo ?? -1) + 1;
+        }
+
         private static ProductoResponse MapearProducto(Producto producto)
         {
             return new ProductoResponse
@@ -255,6 +638,15 @@ namespace tienda_backend.Controllers
                 PrecioMayoreo = producto.PrecioMayoreo,
                 CantidadMayoreo = producto.CantidadMayoreo,
                 Disponible = producto.Disponible,
+                Existencias = producto.Existencias,
+                Imagenes = producto.Galeria,
+                GrupoId = producto.GrupoId,
+                GrupoNombre = producto.Grupo?.Nombre ?? string.Empty,
+                Atributos = Atributos.Leer(producto.AtributosJson)
+                    .Select(a => new AtributoDto { Nombre = a.Nombre, Valor = a.Valor })
+                    .ToList(),
+                ResumenAtributos = producto.ResumenAtributos,
+                OrdenEnGrupo = producto.OrdenEnGrupo,
                 VendedorId = producto.VendedorId,
                 Categorias = producto.ProductoCategorias
                     .Select(pc => new CategoriaResponse

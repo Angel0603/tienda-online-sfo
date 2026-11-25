@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Pedido, EstadoPedido } from '../../../../core/models/pedido.model';
 import { PedidosService } from '../../../../core/services/pedidos.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { SignalrService } from '../../../../core/services/signalr.service';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
 
 type Filtro = 'todos' | EstadoPedido;
@@ -17,10 +19,13 @@ interface PedidoVista extends Pedido {
   templateUrl: './lista-pedidos.component.html',
   styleUrls: ['./lista-pedidos.component.scss']
 })
-export class ListaPedidosComponent implements OnInit {
+export class ListaPedidosComponent implements OnInit, OnDestroy {
   pedidos: PedidoVista[] = [];
   cargando = true;
   error = false;
+
+  /** True mientras el hub está conectado, para mostrarlo en la pantalla. */
+  enVivo = false;
 
   filtro: Filtro = 'todos';
   busqueda = '';
@@ -59,14 +64,47 @@ export class ListaPedidosComponent implements OnInit {
     }
   ];
 
+  private subs: Subscription[] = [];
+
   constructor(
     private pedidosService: PedidosService,
     private authService: AuthService,
+    private signalr: SignalrService,
     private notificaciones: NotificacionesService
   ) { }
 
   ngOnInit(): void {
     this.cargar();
+    this.escucharPedidosNuevos();
+  }
+
+  ngOnDestroy(): void {
+    this.subs.forEach(s => s.unsubscribe());
+    // La conexión no se cierra aquí: sirve para toda la sesión del vendedor,
+    // y cerrarla al salir de esta pantalla obligaría a reconectar al volver
+  }
+
+  private escucharPedidosNuevos(): void {
+    this.signalr.conectar();
+
+    this.subs.push(
+      this.signalr.conectado$.subscribe(c => this.enVivo = c)
+    );
+
+    this.subs.push(
+      this.signalr.nuevoPedido$.subscribe(pedido => {
+        // Puede llegar repetido tras una reconexión: se comprueba antes de
+        // agregarlo, o el vendedor vería el mismo pedido dos veces
+        if (this.pedidos.some(p => p.id === pedido.id)) return;
+
+        this.pedidos = [this.aVista(pedido), ...this.pedidos]
+          .sort((a, b) => b.numeroPedido - a.numeroPedido);
+
+        this.notificaciones.exito(
+          `Nuevo pedido #${pedido.numeroPedido} de ${pedido.clienteNombre || 'un cliente'}.`
+        );
+      })
+    );
   }
 
   cargar(): void {

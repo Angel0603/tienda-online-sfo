@@ -107,35 +107,51 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
 
   // ── Carga y guardado ──────────────────────────
 
-  private cargar(): void {
-    this.cargando = true;
+  /**
+   * Trae el perfil del servidor.
+   *
+   * Con rellenarForm en false solo actualiza la lista de locales y los
+   * pendientes, y DEJA EN PAZ el formulario. Es lo que se usa después de
+   * guardar un local: de otro modo, lo que el vendedor llevaba escrito en
+   * "Mi negocio" y no había guardado se perdería, y tendría que escribirlo
+   * otra vez.
+   */
+  private cargar(rellenarForm = true): void {
+    if (rellenarForm) this.cargando = true;
+
     this.subs.push(
       this.perfilService.obtener().subscribe({
         next: (p) => {
           this.perfil = p;
-          this.form = {
-            descripcion: p.descripcion || '',
-            anioInicio: p.anioInicio,
-            logoUrl: p.logoUrl || '',
-            haceEntregas: p.haceEntregas,
-            zonaEntrega: p.zonaEntrega || '',
-            costoEntrega: p.costoEntrega || '',
-            pedidoMinimo: p.pedidoMinimo,
-            horariosEntrega: p.horariosEntrega?.length
-              ? p.horariosEntrega
-              : horariosVacios(),
-            aceptaEfectivo: p.aceptaEfectivo,
-            aceptaTransferencia: p.aceptaTransferencia,
-            aceptaTarjeta: p.aceptaTarjeta
-          };
+          if (rellenarForm) this.rellenarForm(p);
           this.cargando = false;
         },
         error: () => {
           this.cargando = false;
-          this.notificaciones.error('No se pudo cargar tu perfil. Recarga la página.');
+          if (rellenarForm) {
+            this.notificaciones.error('No se pudo cargar tu perfil. Recarga la página.');
+          }
         }
       })
     );
+  }
+
+  private rellenarForm(p: Perfil): void {
+    this.form = {
+      descripcion: p.descripcion || '',
+      anioInicio: p.anioInicio,
+      logoUrl: p.logoUrl || '',
+      haceEntregas: p.haceEntregas,
+      zonaEntrega: p.zonaEntrega || '',
+      costoEntrega: p.costoEntrega || '',
+      pedidoMinimo: p.pedidoMinimo,
+      horariosEntrega: p.horariosEntrega?.length
+        ? p.horariosEntrega
+        : horariosVacios(),
+      aceptaEfectivo: p.aceptaEfectivo,
+      aceptaTransferencia: p.aceptaTransferencia,
+      aceptaTarjeta: p.aceptaTarjeta
+    };
   }
 
   guardar(): void {
@@ -188,6 +204,61 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
     }
 
     return null;
+  }
+
+  /**
+   * True si el formulario tiene algo que el servidor todavía no sabe.
+   *
+   * Sirve para avisarle al vendedor antes de que recargue o se vaya: los datos
+   * sobreviven al cambiar de pestaña, pero no a un F5.
+   */
+  get hayCambiosSinGuardar(): boolean {
+    const p = this.perfil;
+    if (!p) return false;
+
+    const f = this.form;
+
+    const igualHorarios =
+      JSON.stringify(f.horariosEntrega || []) ===
+      JSON.stringify(p.horariosEntrega?.length ? p.horariosEntrega : horariosVacios());
+
+    return (f.descripcion || '') !== (p.descripcion || '')
+      || (f.anioInicio ?? null) !== (p.anioInicio ?? null)
+      || (f.logoUrl || '') !== (p.logoUrl || '')
+      || f.haceEntregas !== p.haceEntregas
+      || (f.zonaEntrega || '') !== (p.zonaEntrega || '')
+      || (f.costoEntrega || '') !== (p.costoEntrega || '')
+      || (f.pedidoMinimo ?? null) !== (p.pedidoMinimo ?? null)
+      || f.aceptaEfectivo !== p.aceptaEfectivo
+      || f.aceptaTransferencia !== p.aceptaTransferencia
+      || f.aceptaTarjeta !== p.aceptaTarjeta
+      || !igualHorarios;
+  }
+
+  /**
+   * Lo que el bot le ofrecerá al cliente al cerrar el pedido.
+   *
+   * Se arma aquí con los mismos datos que usa el backend, para que el vendedor
+   * vea el resultado sin tener que ir a otra pantalla ni guardar primero. Antes
+   * esta lista se capturaba a mano en un módulo aparte, y era escribir dos veces
+   * los mismos locales.
+   */
+  get opcionesDeEntrega(): string[] {
+    const opciones: string[] = [];
+
+    if (this.form.haceEntregas) opciones.push('Entrega a domicilio');
+
+    for (const l of this.perfil?.locales || []) {
+      if (!l.activo) continue;
+
+      const nombre = (l.nombre || '').trim();
+      if (!nombre) continue;
+
+      const yaSeExplica = /^(local|sucursal|tienda)/i.test(nombre);
+      opciones.push(yaSeExplica ? nombre : `Local ${nombre}`);
+    }
+
+    return opciones;
   }
 
   get hayDiaDeReparto(): boolean {
@@ -353,7 +424,9 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
           this.tokenFotoLocal = '';
           this.cerrarLocal();
           this.notificaciones.exito('Local guardado.');
-          this.cargar();
+          // Sin rellenar el formulario: lo que el vendedor lleve escrito en las
+          // otras pestañas y no haya guardado se queda como está
+          this.cargar(false);
         },
         error: (e) => {
           this.guardandoLocal = false;
@@ -376,7 +449,7 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
       this.perfilService.eliminarLocal(l.id).subscribe({
         next: () => {
           this.notificaciones.exito('Local eliminado.');
-          this.cargar();
+          this.cargar(false);
         },
         error: () => this.notificaciones.error('No se pudo eliminar el local.')
       })

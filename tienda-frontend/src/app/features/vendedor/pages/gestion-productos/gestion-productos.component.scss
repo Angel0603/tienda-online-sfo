@@ -1,7 +1,7 @@
 .gestion-productos {
-  max-width: 1100px;
+  max-width: var(--ancho-contenido);
   margin: 0 auto;
-  padding: 2rem 1.5rem;
+  padding: 2rem var(--margen-lateral) 2rem;
 
   &__header {
     display: flex;
@@ -34,8 +34,15 @@
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 1.5rem;
+    // Seis por renglón en pantalla ancha. Con tarjetas más grandes la foto se
+    // ve estirada: la fuente mide 800 px y al mostrarla a 400 se ve nítida.
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1.25rem;
+
+    @media (max-width: 1280px) { grid-template-columns: repeat(5, 1fr); }
+    @media (max-width: 1080px) { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 860px)  { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 640px)  { grid-template-columns: repeat(2, 1fr); gap: 0.9rem; }
   }
 
   &__loading,
@@ -472,4 +479,42 @@
   font-size: 0.85rem;
   color: #2ecc71;
   margin: 0;
+}
+
+// Dos formas de dar de alta: suelto o con variantes
+.gestion-productos__botones {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.btn-agregar--suave {
+  background: #f3f4f6;
+  color: #374151;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+
+  &:hover { background: #e5e7eb; }
+}
+
+// Con seis tarjetas por renglón hay poco ancho: los botones se acomodan uno
+// debajo del otro en vez de salirse de la tarjeta
+.producto-item__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  .btn-editar,
+  .btn-eliminar {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+}
+
+// El enlace de "Editar presentaciones" es un <a>, y sin esto no se vería
+// igual que el botón al que acompaña
+a.btn-editar {
+  display: block;
+  text-decoration: none;
 }

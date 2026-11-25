@@ -1,8 +1,16 @@
 <div class="gestion-productos">
     <div class="gestion-productos__header">
         <h1>Mis productos</h1>
-        <button class="btn-agregar" (click)="abrirFormulario()">+ Agregar
-            producto</button>
+        <div class="gestion-productos__botones">
+            <!-- Para un producto que viene en varios colores o tallas: se
+                 capturan todos juntos en vez de uno por uno -->
+            <a class="btn-agregar btn-agregar--suave"
+               routerLink="/vendedor/producto">
+                + Producto con variantes
+            </a>
+            <button class="btn-agregar" (click)="abrirFormulario()">+ Agregar
+                producto</button>
+        </div>
     </div>
 
     <!-- Formulario -->
@@ -76,6 +84,19 @@
                     placeholder="0">
             </div>
 
+            <!-- Vacío = sin inventario, que es lo normal. Con un número, el
+                 sistema descuenta solo y marca agotado al llegar a cero. -->
+            <div class="form-group">
+                <label>Piezas en existencia</label>
+                <input type="number" min="0" [(ngModel)]="form.existencias"
+                    placeholder="Déjalo vacío si no llevas la cuenta">
+                <small>
+                    Si pones un número, se descuenta solo con cada pedido y el
+                    producto se marca agotado al llegar a cero. Déjalo vacío y tú
+                    decides cuándo marcarlo agotado.
+                </small>
+            </div>
+
             <div class="form-group form-group--full">
                 <label>Descripción</label>
                 <textarea [(ngModel)]="form.descripcion"
@@ -127,10 +148,20 @@
                     <span *ngIf="producto.precioMayoreo">Mayoreo ({{
                         producto.cantidadMayoreo }}+): <strong>${{
                             producto.precioMayoreo }}</strong></span>
+                    <span *ngIf="producto.existencias != null">
+                        Existencias: <strong>{{ producto.existencias }}</strong>
+                    </span>
                 </div>
             </div>
             <div class="producto-item__acciones">
-                <button class="btn-editar"
+                <!-- Una presentación se edita junto con sus hermanas: cambiar
+                     el nombre o la categoría de una sola las descuadraría -->
+                <a class="btn-editar" *ngIf="producto.grupoId"
+                   [routerLink]="['/vendedor/producto']"
+                   [queryParams]="{ grupo: producto.grupoId }">
+                    Editar presentaciones
+                </a>
+                <button class="btn-editar" *ngIf="!producto.grupoId"
                     (click)="editar(producto)">Editar</button>
                 <button class="btn-eliminar"
                     (click)="eliminar(producto.id, producto.nombre)">Eliminar</button>

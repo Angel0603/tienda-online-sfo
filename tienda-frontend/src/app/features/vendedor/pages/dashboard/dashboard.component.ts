@@ -14,11 +14,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
   pedidos: Pedido[] = [];
   cargando = true;
   nuevoPedido = false;
-  private signalrSub?: Subscription;
 
-  // Por ahora usamos un vendedorId de prueba
-  // cuando hagamos auth esto vendrá del token
+  /** True mientras el hub está conectado: los pedidos llegan solos. */
+  enVivo = false;
+
+  private subs: Subscription[] = [];
+
   private vendedorId = this.authService.getVendedorId() ?? '';
+
   constructor(
     private pedidosService: PedidosService,
     private signalrService: SignalrService,
@@ -27,7 +30,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.cargarPedidos();
-    this.signalrService.conectar(this.vendedorId);
+
+    // Sin argumento: el hub saca el vendedor del token, que además impide
+    // escuchar los pedidos de otro
+    this.signalrService.conectar();
     this.escucharNuevosPedidos();
   }
 
@@ -44,13 +50,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   escucharNuevosPedidos(): void {
-    this.signalrSub = this.signalrService.nuevoPedido$.subscribe(pedido => {
-      if (pedido) {
-        this.pedidos.unshift(pedido);
+    this.subs.push(
+      this.signalrService.conectado$.subscribe(c => this.enVivo = c)
+    );
+
+    this.subs.push(
+      this.signalrService.nuevoPedido$.subscribe(pedido => {
+        // Tras una reconexión puede llegar repetido, y se vería dos veces
+        if (this.pedidos.some(p => p.id === pedido.id)) return;
+
+        this.pedidos = [pedido, ...this.pedidos];
         this.nuevoPedido = true;
         setTimeout(() => this.nuevoPedido = false, 5000);
-      }
-    });
+      })
+    );
   }
 
   onEstadoCambiado(evento: { id: string, estado: EstadoPedido }): void {
@@ -71,6 +84,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.signalrSub?.unsubscribe();
+    this.subs.forEach(s => s.unsubscribe());
+    // La conexión se deja abierta: sirve para toda la sesión del vendedor
   }
 }
