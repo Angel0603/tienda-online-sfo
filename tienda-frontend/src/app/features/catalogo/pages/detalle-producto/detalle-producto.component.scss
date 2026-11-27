@@ -60,6 +60,13 @@
     }
   }
 
+  // Recortado: sin fondo propio, el objeto flota en el blanco de la tarjeta y
+  // se pierden sus bordes claros. El degradado le da suelo sin competir con la
+  // foto. Aquí importa más que en el catálogo, porque se ve en grande.
+  &__principal--sin-fondo {
+    background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f2f2f5 70%, #e6e6ee 100%);
+  }
+
   &__badge {
     position: absolute;
     top: 12px;
@@ -101,6 +108,10 @@
     &:hover { border-color: #d1d5db; }
 
     &--activa { border-color: var(--texto); }
+
+    // A 68 px el degradado no se distingue; un gris plano sí separa el recorte
+    // del borde de la miniatura
+    &--sin-fondo { background: #f2f2f5; }
   }
 }
 

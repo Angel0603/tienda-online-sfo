@@ -25,17 +25,36 @@
     max-width: 48ch;
   }
 
+  &__pagina {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
   &__enlace {
     font-size: 0.85rem;
     color: #2563eb;
-    cursor: pointer;
+    text-decoration: none;
     background: #eff6ff;
     border: 1px solid #bfdbfe;
     border-radius: 999px;
     padding: 0.4rem 0.8rem;
     white-space: nowrap;
 
-    &:hover { background: #dbeafe; }
+    &:hover { background: #dbeafe; text-decoration: underline; }
+  }
+
+  &__copiar {
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 0.8rem;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 0.4rem 0.3rem;
+
+    &:hover { color: #374151; }
   }
 
   &__cargando {
@@ -546,7 +565,7 @@
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .perfil { padding: 1rem 0.75rem 3rem; }
   .tarjeta { padding: 1rem; }
   .local { flex-wrap: wrap; }

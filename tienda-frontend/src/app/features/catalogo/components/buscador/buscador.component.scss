@@ -1,0 +1,152 @@
+.buscador {
+  position: relative;
+  margin-bottom: 1.25rem;
+
+  &__campo {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: #fff;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 0.1rem 0.9rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    &:focus-within {
+      border-color: #1a1a2e;
+      box-shadow: 0 0 0 3px rgba(26, 26, 46, 0.08);
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: none;
+      padding: 0.75rem 0;
+      font-size: 0.98rem;
+      font-family: inherit;
+      color: #1a1a2e;
+
+      &::placeholder { color: #9ca3af; }
+
+      // La X del navegador sobra: ya hay un botón propio
+      &::-webkit-search-cancel-button { display: none; }
+    }
+  }
+
+  &__lupa {
+    font-size: 0.95rem;
+    opacity: 0.6;
+  }
+
+  &__limpiar {
+    background: none;
+    border: none;
+    color: #9ca3af;
+    font-size: 0.95rem;
+    cursor: pointer;
+    padding: 0.3rem;
+    line-height: 1;
+
+    &:hover { color: #e94560; }
+  }
+}
+
+// ── Lo que aparece debajo ───────────────────────────────────────────────────
+
+.sugerencias {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &__cargando,
+  &__nada {
+    margin: 0;
+    padding: 1rem;
+    font-size: 0.88rem;
+    color: #9ca3af;
+  }
+}
+
+.sugerencia {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #f5f5f7;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:last-child { border-bottom: none; }
+
+  // Vale para el ratón y para las flechas del teclado
+  &--activa { background: #f7f7fb; }
+
+  &__foto {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #fafafa;
+    flex-shrink: 0;
+  }
+
+  &__texto {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.92rem;
+    color: #1a1a2e;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__precio {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1a1a2e;
+    white-space: nowrap;
+  }
+}
+
+// Quizás quisiste decir
+.correccion {
+  padding: 0.9rem;
+  font-size: 0.9rem;
+  color: #4b5563;
+  line-height: 1.6;
+
+  button {
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #e94560;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 640px) {
+  .sugerencia {
+    &__foto { width: 38px; height: 38px; }
+    &__texto { font-size: 0.88rem; }
+  }
+}

@@ -1,5 +1,7 @@
 <div class="pv">
 
+  <app-migas [migas]="migas"></app-migas>
+
   <header class="pv__encabezado">
     <h1>{{ grupoId ? 'Editar producto' : 'Nuevo producto' }}</h1>
     <p class="pv__intro">
@@ -141,6 +143,15 @@
             <span class="campo__ayuda">
               La primera se ve en el catálogo; las demás solo al abrir el producto.
             </span>
+
+            <!-- Se marca sola al usar "Quitar fondo". Queda a la vista y se
+                 puede corregir, que es lo que hace falta al editar un producto
+                 viejo: ahí las fotos ya vienen subidas y el sistema no puede
+                 saber si están recortadas. -->
+            <label class="casilla">
+              <input type="checkbox" [(ngModel)]="v.sinFondo" [name]="'fondo-' + i">
+              <span>Estas fotos van sin fondo</span>
+            </label>
           </div>
 
           <!-- Precios e inventario -->

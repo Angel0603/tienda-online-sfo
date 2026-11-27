@@ -2,11 +2,20 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { NavbarComponent } from './components/navbar/navbar.component';
+import { MigasComponent } from './components/migas/migas.component';
 import { ImagenPipe } from '../core/pipes/imagen.pipe';
 
+/**
+ * Lo que comparten todos los módulos de la aplicación.
+ *
+ * Lo que se declara aquí tiene que exportarse también, o los módulos que
+ * importen SharedModule no lo verán: declarar lo registra, exportar lo pone a
+ * disposición de los demás.
+ */
 @NgModule({
   declarations: [
     NavbarComponent,
+    MigasComponent,
     ImagenPipe
   ],
   imports: [
@@ -15,6 +24,7 @@ import { ImagenPipe } from '../core/pipes/imagen.pipe';
   ],
   exports: [
     NavbarComponent,
+    MigasComponent,
     CommonModule,
     RouterModule,
     ImagenPipe

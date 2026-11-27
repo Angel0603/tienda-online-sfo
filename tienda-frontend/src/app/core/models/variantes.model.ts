@@ -23,6 +23,16 @@ export interface Variante {
 
   /** Se mantiene por compatibilidad; el backend la toma de imagenes[0]. */
   imagenUrl: string;
+
+  /**
+   * True si a estas fotos se les quitó el fondo.
+   *
+   * Solo cambia cómo las pinta la tienda: un recorte sobre blanco se ve
+   * flotando. Se marca solo al usar "Quitar fondo"; al editar un producto
+   * viejo, las fotos ya vienen de Cloudinary y el valor guardado es lo único
+   * que hay, así que la pantalla deja corregirlo a mano.
+   */
+  sinFondo: boolean;
   precioMenudeo: number;
   precioMayoreo: number;
   cantidadMayoreo: number;
@@ -58,6 +68,7 @@ export function varianteVacia(): Variante {
     precioMayoreo: 0,
     cantidadMayoreo: 0,
     disponible: true,
+    sinFondo: false,
     // Null y no 0: null es "no llevo inventario", 0 es "se acabó"
     existencias: null,
     descripcion: ''

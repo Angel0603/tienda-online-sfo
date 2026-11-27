@@ -248,8 +248,12 @@ async def manejar_mensaje(telefono: str, mensaje: str, push_name: str,
     sesion = obtener_sesion(telefono)
 
     # 2. Mensaje de ubicación (pin o tiempo real)
+    #
+    # Con un pedido en curso se atiende sea cual sea el paso: el cliente manda
+    # el punto cuando se le ocurre, no cuando toca. El carrito decide qué hacer
+    # con él según dónde vaya la conversación.
     if ubicacion:
-        if sesion.get("estado") == "esperando_direccion":
+        if sesion.get("estado"):
             await procesar_ubicacion(telefono, ubicacion, sesion)
         elif not ubicacion["en_vivo"]:
             await enviar_mensaje(

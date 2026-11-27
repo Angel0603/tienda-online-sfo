@@ -317,7 +317,7 @@
   column-count: 3;
   column-gap: 1.6rem;
 
-  @media (max-width: 1000px) {
+  @media (max-width: 1080px) {
     column-count: 2;
   }
 }
@@ -392,7 +392,7 @@
 // Dos paneles lado a lado no caben, así que se ve uno a la vez: la lista de
 // categorías y, al tocar una, sus subcategorías con un botón de volver.
 
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .menu {
     padding: 0;
     align-items: flex-end;
@@ -546,7 +546,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .filtro-vendedor {
     flex-direction: column;
     align-items: flex-start;

@@ -50,7 +50,8 @@ namespace tienda_backend.Controllers
                     Nombre = o.Nombre,
                     Descripcion = o.Descripcion,
                     Tipo = o.Tipo.ToString(),
-                    Activa = o.Activa
+                    Activa = o.Activa,
+                    LocalId = o.LocalId
                 })
                 .ToListAsync();
 
@@ -73,7 +74,8 @@ namespace tienda_backend.Controllers
                     Nombre = o.Nombre,
                     Descripcion = o.Descripcion,
                     Tipo = o.Tipo.ToString(),
-                    Activa = o.Activa
+                    Activa = o.Activa,
+                    LocalId = o.LocalId
                 })
                 .ToListAsync();
 

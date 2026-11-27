@@ -11,6 +11,7 @@ type Filtro = 'todos' | EstadoPedido;
 interface PedidoVista extends Pedido {
   direccionTexto: string;
   mapaUrl: string | null;
+  comoLlegarUrl: string | null;
   tieneCoordenadas: boolean;
 }
 
@@ -127,30 +128,65 @@ export class ListaPedidosComponent implements OnInit, OnDestroy {
   }
 
   // ── Dirección y mapa ─────────────────────────────────────
+
+  /**
+   * Prepara lo que la tarjeta necesita del pedido: el texto de la dirección y
+   * los dos enlaces de mapa.
+   *
+   * El punto vive en latitud/longitud desde que el pedido lo guarda aparte. Los
+   * pedidos de antes lo traen dentro del texto, en un enlace de Google, así que
+   * de ahí se recupera: son las mismas coordenadas, solo que escondidas.
+   *
+   * Sin punto queda la búsqueda por el texto escrito, que en un municipio sin
+   * nomenclatura acierta a medias. Por eso el botón dice "Buscar" y no "Abrir":
+   * el vendedor tiene que saber que ese resultado puede estar equivocado.
+   */
   private aVista(p: Pedido): PedidoVista {
-    const original = p.direccionEntrega ?? '';
+    const original = (p.direccionEntrega ?? '').trim();
     const enlace = original.match(/https?:\/\/[^\s<>"]+/i);
 
-    let url: string | null = null;
     let texto = original;
 
     if (enlace) {
-      url = enlace[0].replace(/[.,;:!?)\]'»]+$/, '');
       texto = original
         .replace(enlace[0], '')
         .replace(/\s*[—-]?\s*Mapa:\s*$/i, '')
         .replace(/[\s,;:—-]+$/, '')
         .trim();
-    } else if (original.trim()) {
-      url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(original.trim())}`;
+    }
+
+    const punto = this.puntoDe(p, enlace?.[0]);
+
+    let mapaUrl: string | null = null;
+    let comoLlegarUrl: string | null = null;
+
+    if (punto) {
+      mapaUrl = `https://www.google.com/maps/search/?api=1&query=${punto}`;
+      comoLlegarUrl = `https://www.google.com/maps/dir/?api=1&destination=${punto}`;
+    } else if (texto) {
+      const q = encodeURIComponent(texto);
+      mapaUrl = `https://www.google.com/maps/search/?api=1&query=${q}`;
+      comoLlegarUrl = `https://www.google.com/maps/dir/?api=1&destination=${q}`;
     }
 
     return {
       ...p,
-      direccionTexto: texto || (enlace ? 'Ubicación compartida' : 'Sin dirección'),
-      mapaUrl: url,
-      tieneCoordenadas: !!enlace   // aquí significa "hay enlace exacto"
+      direccionTexto: texto || (punto ? 'Ubicación compartida' : 'Sin dirección'),
+      mapaUrl,
+      comoLlegarUrl,
+      tieneCoordenadas: !!punto
     };
+  }
+
+  /** "lat,lng" del pedido, o del enlace viejo si venía dentro del texto. */
+  private puntoDe(p: Pedido, enlaceViejo?: string): string | null {
+    if (p.latitud != null && p.longitud != null) {
+      return `${p.latitud},${p.longitud}`;
+    }
+
+    const coords = enlaceViejo?.match(/[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+
+    return coords ? `${coords[1]},${coords[2]}` : null;
   }
 
   // ── Filtros ──────────────────────────────────────────────
@@ -210,6 +246,11 @@ export class ListaPedidosComponent implements OnInit, OnDestroy {
 
   abrirMapa(pedido: PedidoVista): void {
     if (pedido.mapaUrl) window.open(pedido.mapaUrl, '_blank', 'noopener');
+  }
+
+  /** Abre la navegación hacia el domicilio, que es lo que se usa al repartir. */
+  comoLlegar(pedido: PedidoVista): void {
+    if (pedido.comoLlegarUrl) window.open(pedido.comoLlegarUrl, '_blank', 'noopener');
   }
 
   whatsappUrl(pedido: PedidoVista): string {

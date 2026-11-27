@@ -114,6 +114,46 @@ async def get_carrito_de_vendedor(codigo: str, vendedor_id: str):
         return None
 
 
+async def get_ultima_entrega(telefono: str, vendedor_id: str | None):
+    """
+    Lo que este cliente ya le dio a este vendedor en pedidos anteriores.
+
+    Devuelve {"direccion", "referencia", "numero_alterno"} —cualquiera puede
+    venir vacío— o None si no hay nada. Un fallo aquí no debe romper el pedido:
+    si el backend no contesta, el bot pregunta todo como siempre.
+    """
+    if not vendedor_id:
+        return None
+
+    url = f"{config.BACKEND_URL}/api/pedidos/ultima-entrega"
+    async with httpx.AsyncClient(timeout=10) as client:
+        try:
+            response = await client.get(
+                url,
+                params={"telefono": telefono, "vendedorId": vendedor_id},
+                headers=_CABECERA_BOT,
+            )
+        except httpx.HTTPError as e:
+            print(f"ERROR get_ultima_entrega: {e}")
+            return None
+
+        if response.status_code != 200:
+            print(f"ERROR get_ultima_entrega: {response.status_code} {response.text[:200]}")
+            return None
+
+        datos = response.json() or {}
+        if not datos.get("direccion") and not datos.get("numeroAlterno"):
+            return None
+
+        return {
+            "direccion": datos.get("direccion") or "",
+            "referencia": datos.get("referencia") or "",
+            "numero_alterno": datos.get("numeroAlterno") or "",
+            "lat": datos.get("latitud"),
+            "lng": datos.get("longitud"),
+        }
+
+
 async def marcar_carrito_usado(codigo: str, vendedor_id: str):
     """
     Marca como usado solo el grupo de este vendedor. Los grupos de los demás

@@ -4,6 +4,14 @@
     <p>Selecciona los productos que deseas pedir</p>
   </div>
 
+  <app-migas [migas]="migas"></app-migas>
+
+  <app-buscador
+    [vendedorId]="vendedorId"
+    [inicial]="busqueda"
+    (buscar)="alBuscar($event)">
+  </app-buscador>
+
   <!-- Filtro por vendedor: se llega aquí desde su página pública -->
   <div class="filtro-vendedor" *ngIf="vendedorId">
     <span>
@@ -111,7 +119,8 @@
     </div>
 
     <div class="lista-productos__vacio" *ngIf="productos.length === 0">
-      <p *ngIf="hayFiltros">No hay productos en esta categoría.</p>
+      <p *ngIf="busqueda">No encontramos productos con «{{ busqueda }}».</p>
+      <p *ngIf="hayFiltros && !busqueda">No hay productos en esta categoría.</p>
       <p *ngIf="!hayFiltros">Todavía no hay productos disponibles.</p>
       <button class="btn-limpiar" *ngIf="hayFiltros" (click)="limpiarFiltros()">
         Ver todo el catálogo

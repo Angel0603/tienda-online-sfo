@@ -10,13 +10,14 @@
 
   <ng-container *ngIf="!cargando && producto">
 
-    <a class="detalle__volver" routerLink="/catalogo">← Seguir viendo</a>
+    <app-migas [migas]="migas"></app-migas>
 
     <div class="detalle__cuerpo">
 
       <!-- ── Fotos ──────────────────────────────────────── -->
       <div class="fotos">
-        <div class="fotos__principal">
+        <div class="fotos__principal"
+             [class.fotos__principal--sin-fondo]="producto.sinFondo">
           <img [src]="(foto | imagen) || 'assets/images/placeholder.png'"
                [alt]="producto.nombre">
 
@@ -33,6 +34,7 @@
           <button type="button" class="fotos__tira"
                   *ngFor="let u of fotos; let i = index"
                   [class.fotos__tira--activa]="i === fotoActual"
+                  [class.fotos__tira--sin-fondo]="producto.sinFondo"
                   (click)="verFoto(i)">
             <img [src]="u | imagen:'miniatura'" [alt]="producto.nombre">
           </button>

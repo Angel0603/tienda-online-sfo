@@ -28,6 +28,16 @@ namespace tienda_backend.Models
         public int? Existencias { get; set; }
 
         /// <summary>
+        /// El nombre y la descripción en minúsculas y sin acentos, para buscar.
+        ///
+        /// Se guarda en lugar de normalizar al vuelo porque la comparación la
+        /// hace Postgres: sin una columna ya normalizada habría que traerse el
+        /// catálogo entero a memoria en cada búsqueda. Lo llena el backend al
+        /// guardar, con <see cref="Infra.Buscador.Normalizar"/>.
+        /// </summary>
+        public string NombreBusqueda { get; set; } = string.Empty;
+
+        /// <summary>
         /// Las demás fotos de esta presentación, como JSON.
         ///
         /// ImagenUrl sigue siendo la principal y es la que usan el catálogo, el
@@ -40,6 +50,17 @@ namespace tienda_backend.Models
 
         /// <summary>Todas las fotos en orden, empezando por la principal.</summary>
         public List<string> Galeria => Models.Imagenes.Leer(ImagenesJson, ImagenUrl);
+
+        /// <summary>
+        /// True si a las fotos se les quitó el fondo.
+        ///
+        /// Es solo para pintarlas: un recorte sobre blanco se ve flotando, y
+        /// con un fondo tenue detrás el objeto se ve asentado. No se puede
+        /// deducir de la imagen —un PNG con transparencia puede no estar
+        /// recortado, y un recorte guardado en JPG ya no la tiene—, así que lo
+        /// marca el vendedor al subirla.
+        /// </summary>
+        public bool SinFondo { get; set; }
 
         /// <summary>
         /// Grupo al que pertenece, o null si se vende en una sola presentación.

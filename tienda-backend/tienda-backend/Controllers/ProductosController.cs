@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using tienda_backend.Data;
 using tienda_backend.DTOs;
+using tienda_backend.Infra;
 using tienda_backend.Models;
 using tienda_backend.Services;
 using System.Security.Claims;
@@ -32,10 +33,14 @@ namespace tienda_backend.Controllers
         /// productos de sus subcategorías, porque el cliente que entra a
         /// "Herramientas" espera ver todo lo que hay dentro.
         /// </summary>
+        /// <summary>
+        /// Catálogo público. Los tres filtros son opcionales y se combinan.
+        /// </summary>
         [HttpGet]
         public async Task<IActionResult> GetAll(
             [FromQuery] Guid? categoriaId = null,
             [FromQuery] Guid? vendedorId = null,
+            [FromQuery] string? busqueda = null,
             [FromQuery] int pagina = 1,
             [FromQuery] int porPagina = 20)
         {
@@ -51,6 +56,16 @@ namespace tienda_backend.Controllers
             if (vendedorId.HasValue)
                 query = query.Where(p => p.VendedorId == vendedorId.Value);
 
+            // Con búsqueda, el orden lo decide el parecido, así que la lista de
+            // ids se arma antes y la página se saca de ahí
+            List<Guid>? idsOrdenados = null;
+
+            if (!string.IsNullOrWhiteSpace(busqueda))
+            {
+                idsOrdenados = await BuscarIdsAsync(query, busqueda);
+                query = query.Where(p => idsOrdenados.Contains(p.Id));
+            }
+
             if (categoriaId.HasValue)
                 query = query.Where(p => p.ProductoCategorias.Any(pc =>
                     pc.CategoriaId == categoriaId.Value ||
@@ -61,12 +76,39 @@ namespace tienda_backend.Controllers
             // su foto. Esconderlas tras una sola tarjeta ocultaría justo lo que
             // el cliente quiere ver. El selector del detalle sirve para cambiar
             // de color sin tener que regresar al catálogo.
-            var total = await query.CountAsync();
-            var productos = await query
-                .OrderBy(p => p.Nombre)
-                .Skip((pagina - 1) * porPagina)
-                .Take(porPagina)
-                .ToListAsync();
+            List<Producto> productos;
+            int total;
+
+            if (idsOrdenados != null)
+            {
+                total = idsOrdenados.Count;
+
+                var deEstaPagina = idsOrdenados
+                    .Skip((pagina - 1) * porPagina)
+                    .Take(porPagina)
+                    .ToList();
+
+                var sinOrdenar = await query
+                    .Where(p => deEstaPagina.Contains(p.Id))
+                    .ToListAsync();
+
+                // La base de datos no conserva el orden del parecido: se
+                // reordena por la posición que ya tenía cada id
+                productos = deEstaPagina
+                    .Select(id => sinOrdenar.FirstOrDefault(p => p.Id == id))
+                    .Where(p => p != null)
+                    .Select(p => p!)
+                    .ToList();
+            }
+            else
+            {
+                total = await query.CountAsync();
+                productos = await query
+                    .OrderBy(p => p.Nombre)
+                    .Skip((pagina - 1) * porPagina)
+                    .Take(porPagina)
+                    .ToListAsync();
+            }
 
             return Ok(new
             {
@@ -76,6 +118,134 @@ namespace tienda_backend.Controllers
                 totalPaginas = (int)Math.Ceiling((double)total / porPagina),
                 datos = productos.Select(MapearProducto)
             });
+        }
+
+        /// <summary>
+        /// Lo que se muestra debajo del buscador mientras el cliente escribe.
+        ///
+        /// Devuelve pocos productos y, si no encontró nada, la palabra del
+        /// catálogo más parecida a lo que escribió. Así una errata no termina
+        /// en "no hay resultados", que es donde el cliente se va.
+        /// </summary>
+        [HttpGet("sugerencias")]
+        public async Task<IActionResult> Sugerencias(
+            [FromQuery] string? q = null,
+            [FromQuery] Guid? vendedorId = null,
+            [FromQuery] int limite = 6)
+        {
+            var texto = Buscador.Normalizar(q);
+
+            // Con una sola letra, todo coincide y nada ayuda
+            if (texto.Length < 2)
+                return Ok(new { productos = Array.Empty<object>(), sugerencia = (string?)null });
+
+            limite = Math.Clamp(limite, 1, 12);
+
+            var baseQuery = _context.Productos
+                .Where(p => p.Disponible && p.Vendedor.Activo);
+
+            if (vendedorId.HasValue)
+                baseQuery = baseQuery.Where(p => p.VendedorId == vendedorId.Value);
+
+            var ids = (await BuscarIdsAsync(baseQuery, q)).Take(limite).ToList();
+
+            var sinOrdenar = await baseQuery
+                .Where(p => ids.Contains(p.Id))
+                .ToListAsync();
+
+            var encontrados = ids
+                .Select(id => sinOrdenar.FirstOrDefault(p => p.Id == id))
+                .Where(p => p != null)
+                .Select(p => new
+                {
+                    id = p!.Id,
+                    nombre = p.Nombre,
+                    imagenUrl = p.ImagenUrl,
+                    precioMenudeo = p.PrecioMenudeo,
+                    resumenAtributos = p.ResumenAtributos
+                })
+                .ToList();
+
+            if (encontrados.Count > 0)
+                return Ok(new { productos = encontrados, sugerencia = (string?)null });
+
+            return Ok(new
+            {
+                productos = encontrados,
+                sugerencia = await QuizasQuisisteDecirAsync(texto, vendedorId)
+            });
+        }
+
+        /// <summary>
+        /// Los ids que coinciden con la búsqueda, del más parecido al menos.
+        ///
+        /// Se puntúa en memoria y no en SQL porque Postgres no sabe de erratas
+        /// ni de "cuántas palabras coinciden" sin extensiones. Se traen solo el
+        /// id y el nombre normalizado de los productos a la venta —unos cientos
+        /// de filas diminutas—, no los productos completos.
+        ///
+        /// Si el catálogo creciera a decenas de miles, esto pediría un índice
+        /// de texto completo de Postgres.
+        /// </summary>
+        private static async Task<List<Guid>> BuscarIdsAsync(
+            IQueryable<Producto> baseQuery, string? busqueda)
+        {
+            var palabras = Buscador.Palabras(busqueda);
+            if (palabras.Count == 0) return new List<Guid>();
+
+            var candidatos = await baseQuery
+                .Select(p => new { p.Id, p.NombreBusqueda })
+                .ToListAsync();
+
+            return candidatos
+                .Select(c => new { c.Id, Puntos = Buscador.Puntuar(c.NombreBusqueda, palabras) })
+                .Where(c => c.Puntos > 0)
+                .OrderByDescending(c => c.Puntos)
+                .Select(c => c.Id)
+                .ToList();
+        }
+
+        /// <summary>
+        /// La palabra del catálogo más parecida a la que escribió el cliente.
+        ///
+        /// Se traen solo los nombres normalizados, no los productos enteros, y
+        /// se comparan en memoria: Postgres no sabe de distancias de edición
+        /// sin extensiones, y a esta escala son unos cientos de textos.
+        /// </summary>
+        private async Task<string?> QuizasQuisisteDecirAsync(string texto, Guid? vendedorId)
+        {
+            var nombres = _context.Productos
+                .Where(p => p.Disponible && p.Vendedor.Activo);
+
+            if (vendedorId.HasValue)
+                nombres = nombres.Where(p => p.VendedorId == vendedorId.Value);
+
+            var crudos = await nombres
+                .Select(p => p.NombreBusqueda)
+                .Distinct()
+                .Take(500)
+                .ToListAsync();
+
+            var vocabulario = crudos
+                .SelectMany(n => n.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                .Where(p => p.Length >= 3)
+                .Distinct()
+                .ToList();
+
+            // Se corrige palabra por palabra: en "bosina bluetooth" solo la
+            // primera está mal, y cambiar la frase entera daría un disparate
+            var corregidas = new List<string>();
+            var huboCambio = false;
+
+            foreach (var palabra in texto.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var parecida = Buscador.MasParecida(palabra, vocabulario);
+
+                corregidas.Add(parecida ?? palabra);
+                if (parecida != null) huboCambio = true;
+            }
+
+            return huboCambio ? string.Join(' ', corregidas) : null;
         }
 
         /// <summary>
@@ -197,7 +367,9 @@ namespace tienda_backend.Controllers
                     pc.CategoriaId == categoriaId.Value ||
                     pc.Categoria.CategoriaPadreId == categoriaId.Value));
 
+            // El panel del vendedor no tiene buscador: su lista va por nombre
             var total = await query.CountAsync();
+
             var productos = await query
                 .OrderBy(p => p.Nombre)
                 .Skip((pagina - 1) * porPagina)
@@ -232,7 +404,9 @@ namespace tienda_backend.Controllers
                 CantidadMayoreo = request.CantidadMayoreo,
                 Disponible = request.Disponible,
                 Existencias = request.Existencias,
+                SinFondo = request.SinFondo,
                 ImagenesJson = Imagenes.Escribir(request.Imagenes, request.ImagenUrl),
+                NombreBusqueda = Buscador.Normalizar($"{request.Nombre} {request.Descripcion}"),
                 AtributosJson = Atributos.Escribir(
                     request.Atributos?.Select(a => new AtributoProducto
                     {
@@ -285,7 +459,9 @@ namespace tienda_backend.Controllers
             // Pasar de null a un número, o al revés, activa o apaga el
             // inventario de este producto sin tocar los demás
             producto.Existencias = request.Existencias;
+            producto.SinFondo = request.SinFondo;
             producto.ImagenesJson = Imagenes.Escribir(request.Imagenes, request.ImagenUrl);
+            producto.NombreBusqueda = Buscador.Normalizar($"{request.Nombre} {request.Descripcion}");
 
             producto.AtributosJson = Atributos.Escribir(
                 request.Atributos?.Select(a => new AtributoProducto
@@ -463,6 +639,8 @@ namespace tienda_backend.Controllers
                 // El nombre se arma solo: el vendedor escribió "Audífonos TWS"
                 // y esta queda como "Audífonos TWS — Rojo"
                 producto.Nombre = Atributos.NombreDePresentacion(nombre, producto.AtributosJson);
+                producto.NombreBusqueda = Buscador.Normalizar(
+                    $"{producto.Nombre} {grupo.Descripcion}");
 
                 // Todas las presentaciones llevan la descripción del grupo.
                 //
@@ -490,6 +668,7 @@ namespace tienda_backend.Controllers
                 producto.CantidadMayoreo = variante.CantidadMayoreo;
                 producto.Disponible = variante.Disponible;
                 producto.Existencias = variante.Existencias;
+                producto.SinFondo = variante.SinFondo;
                 producto.OrdenEnGrupo = orden++;
                 producto.Grupo = grupo;
 
@@ -596,6 +775,8 @@ namespace tienda_backend.Controllers
             if (producto.GrupoId == null)
             {
                 producto.Nombre = (nombrePedido ?? string.Empty).Trim();
+                producto.NombreBusqueda = Buscador.Normalizar(
+                    $"{producto.Nombre} {producto.Descripcion}");
                 return;
             }
 
@@ -606,6 +787,10 @@ namespace tienda_backend.Controllers
 
             producto.Nombre = Atributos.NombreDePresentacion(
                 nombreGrupo ?? nombrePedido, producto.AtributosJson);
+
+            // El nombre cambió, así que la columna de búsqueda ya no corresponde
+            producto.NombreBusqueda = Buscador.Normalizar(
+                $"{producto.Nombre} {producto.Descripcion}");
         }
 
         /// <summary>
@@ -640,6 +825,7 @@ namespace tienda_backend.Controllers
                 Disponible = producto.Disponible,
                 Existencias = producto.Existencias,
                 Imagenes = producto.Galeria,
+                SinFondo = producto.SinFondo,
                 GrupoId = producto.GrupoId,
                 GrupoNombre = producto.Grupo?.Nombre ?? string.Empty,
                 Atributos = Atributos.Leer(producto.AtributosJson)

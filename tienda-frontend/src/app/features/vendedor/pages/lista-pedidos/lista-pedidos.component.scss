@@ -101,7 +101,15 @@
     a { margin-left: 6px; color: #198754; text-decoration: none; }
   }
 
-  &__direccion { margin: 4px 0 8px; color: #344054; }
+  &__direccion { margin: 4px 0 2px; color: #344054; }
+
+  // La referencia, un paso por debajo de la dirección: la acompaña, no compite
+  &__referencia {
+    margin: 0 0 8px;
+    color: #667085;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
 
   &__items {
     list-style: none;
@@ -128,6 +136,18 @@
   background: #e7f6ec;
   color: #146c43;
   border: 1px solid #b7e4c7;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+// Navegar hasta el domicilio. Comparte la forma del botón de mapa pero en
+// azul: son dos acciones distintas y en el reparto se tocan a prisa.
+.btn-llegar {
+  background: #e7f0fb;
+  color: #0c447c;
+  border: 1px solid #b5d4f4;
   border-radius: 8px;
   padding: 8px 12px;
   cursor: pointer;

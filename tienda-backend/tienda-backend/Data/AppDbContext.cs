@@ -106,6 +106,10 @@ namespace tienda_backend.Data
                 e.Property(p => p.PrecioMayoreo).HasColumnType("decimal(10,2)");
                 e.Property(p => p.AtributosJson).HasColumnType("text");
                 e.Property(p => p.ImagenesJson).HasColumnType("text");
+                e.Property(p => p.NombreBusqueda).HasMaxLength(600);
+
+                // El buscador filtra por esta columna en cada tecleo
+                e.HasIndex(p => p.NombreBusqueda);
 
                 e.HasOne(p => p.Vendedor)
                  .WithMany(v => v.Productos)

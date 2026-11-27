@@ -92,6 +92,57 @@ export class MiPedidoComponent {
     });
   }
 
+  // ── Fecha y mapa ─────────────────────────────────────────
+
+  /**
+   * '2026-11-29' → '29-11-2026'.
+   *
+   * Se parte el texto en lugar de usar el pipe `date`: Angular interpreta una
+   * fecha sin hora como UTC, y con UTC-6 eso muestra el día anterior. Un
+   * cliente que lee "28" y pasa el 28 encuentra la tienda sin su pedido.
+   */
+  get fechaRecogida(): string {
+    const iso = this.pedido?.fechaRecogida ?? '';
+    const partes = iso.split('-');
+
+    return partes.length === 3 ? `${partes[2]}-${partes[1]}-${partes[0]}` : iso;
+  }
+
+  /** "lat,lng" del pedido, o null si el cliente escribió su dirección. */
+  private get punto(): string | null {
+    const lat = this.pedido?.latitud;
+    const lng = this.pedido?.longitud;
+
+    return lat != null && lng != null ? `${lat},${lng}` : null;
+  }
+
+  get tienePunto(): boolean {
+    return !!this.punto;
+  }
+
+  /**
+   * Los dos enlaces de mapa. Con punto caen exacto; sin él se busca la
+   * dirección escrita, que puede equivocarse — por eso el botón cambia de
+   * nombre y no promete más de lo que puede.
+   */
+  get mapaUrl(): string | null {
+    const destino = this.punto
+      ?? (this.pedido?.direccionEntrega
+          ? encodeURIComponent(this.pedido.direccionEntrega)
+          : null);
+
+    return destino ? `https://www.google.com/maps/search/?api=1&query=${destino}` : null;
+  }
+
+  get comoLlegarUrl(): string | null {
+    const destino = this.punto
+      ?? (this.pedido?.direccionEntrega
+          ? encodeURIComponent(this.pedido.direccionEntrega)
+          : null);
+
+    return destino ? `https://www.google.com/maps/dir/?api=1&destination=${destino}` : null;
+  }
+
   esPasoActivo(estado: EstadoPedido): boolean {
     return this.pedido?.estado === estado;
   }

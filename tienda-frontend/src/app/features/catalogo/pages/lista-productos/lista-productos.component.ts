@@ -6,6 +6,7 @@ import { ProductosService, ProductosPaginados } from '../../../../core/services/
 import { Categoria } from '../../../../core/models/categoria.model';
 import { CategoriasService } from '../../../../core/services/categorias.service';
 import { VendedoresService } from '../../../../core/services/vendedores.service';
+import { Miga } from '../../../../shared/components/migas/migas.component';
 
 @Component({
   selector: 'app-lista-productos',
@@ -43,6 +44,33 @@ export class ListaProductosComponent implements OnInit, OnDestroy {
   /** Su nombre, para poder decir de quién son los productos que se ven. */
   nombreVendedor = '';
 
+  /**
+   * Texto buscado, tomado de ?q= en la URL.
+   *
+   * En la URL como el vendedor, por lo mismo: el resultado de una búsqueda se
+   * puede compartir y el botón de atrás funciona.
+   */
+  busqueda = '';
+
+  /**
+   * La ruta donde está el cliente. Cuando se filtra por un vendedor se agrega
+   * su escalón, que es la única forma de que entienda por qué no ve todo.
+   */
+  get migas(): Miga[] {
+    const migas: Miga[] = [{ texto: 'Inicio', enlace: '/' }];
+
+    if (this.vendedorId) {
+      migas.push({ texto: 'Catálogo', enlace: '/catalogo' });
+      migas.push({ texto: this.nombreVendedor || 'Vendedor' });
+    } else {
+      migas.push({ texto: 'Catálogo' });
+    }
+
+    if (this.busqueda) migas.push({ texto: `"${this.busqueda}"` });
+
+    return migas;
+  }
+
   cargando = true;
   error = '';
 
@@ -76,13 +104,15 @@ export class ListaProductosComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.ruta.queryParamMap.subscribe(params => {
         const id = params.get('vendedorId') || undefined;
+        const q = params.get('q') || '';
 
         // Sin lo de cargadoAlgunaVez, entrar al catálogo sin filtro se saldría
         // aquí (undefined === undefined) y no cargaría ningún producto
-        if (this.cargadoAlgunaVez && id === this.vendedorId) return;
+        if (this.cargadoAlgunaVez && id === this.vendedorId && q === this.busqueda) return;
         this.cargadoAlgunaVez = true;
 
         this.vendedorId = id;
+        this.busqueda = q;
         this.paginaActual = 1;
         this.resolverNombreVendedor();
 
@@ -111,6 +141,24 @@ export class ListaProductosComponent implements OnInit, OnDestroy {
         error: () => this.nombreVendedor = ''
       })
     );
+  }
+
+  /**
+   * Lo que mande el buscador va a la URL, no a una variable.
+   *
+   * Así la búsqueda se puede compartir, el botón de atrás la deshace y la
+   * suscripción de arriba se encarga de recargar.
+   */
+  alBuscar(texto: string): void {
+    this.router.navigate([], {
+      relativeTo: this.ruta,
+      queryParams: { q: texto || null },
+      queryParamsHandling: 'merge'
+    });
+  }
+
+  limpiarBusqueda(): void {
+    this.alBuscar('');
   }
 
   /** Quita el filtro de vendedor cambiando la URL, no el estado. */
@@ -182,12 +230,22 @@ export class ListaProductosComponent implements OnInit, OnDestroy {
 
   limpiarFiltros(): void {
     if (!this.hayFiltros) return;
+
     this.principalEnFoco = null;
+
+    // Con búsqueda, la recarga la dispara el cambio de URL. Sin ella, navegar
+    // no cambiaría nada y el filtro de categoría no se aplicaría.
+    if (this.busqueda) {
+      this.categoriaSeleccionada = undefined;
+      this.alBuscar('');
+      return;
+    }
+
     this.aplicarFiltro(undefined);
   }
 
   get hayFiltros(): boolean {
-    return !!this.categoriaSeleccionada;
+    return !!this.categoriaSeleccionada || !!this.busqueda;
   }
 
   estaFiltrada(id: string): boolean {
@@ -197,7 +255,10 @@ export class ListaProductosComponent implements OnInit, OnDestroy {
   /** "Herramientas › Herramientas Eléctricas", para el encabezado. */
   get nombreFiltro(): string {
     const id = this.categoriaSeleccionada;
-    if (!id) return '';
+
+    // La búsqueda también es un filtro, y conviene poder quitarla desde el
+    // mismo lugar que los demás
+    if (!id) return this.busqueda ? `"${this.busqueda}"` : '';
 
     const principal = this.principales.find(p => p.id === id);
     if (principal) return principal.nombre;
@@ -215,7 +276,8 @@ export class ListaProductosComponent implements OnInit, OnDestroy {
   cargar(): void {
     // El vendedor va en la clave: sin él, cambiar de filtro mostraría los
     // productos cacheados del anterior
-    const clave = `${this.vendedorId ?? 'todos'}_${this.categoriaSeleccionada ?? 'all'}_${this.paginaActual}`;
+    const clave = `${this.vendedorId ?? 'todos'}_${this.categoriaSeleccionada ?? 'all'}`
+      + `_${this.busqueda || 'sin-busqueda'}_${this.paginaActual}`;
 
     // Si ya está en caché usar directamente sin petición
     if (this.cache.has(clave)) {
@@ -234,7 +296,8 @@ export class ListaProductosComponent implements OnInit, OnDestroy {
       this.paginaActual,
       this.porPagina,
       this.categoriaSeleccionada,
-      this.vendedorId
+      this.vendedorId,
+      this.busqueda || undefined
     ).subscribe({
       next: (res: ProductosPaginados) => {
         this.cache.set(clave, res);

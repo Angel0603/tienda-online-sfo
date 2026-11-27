@@ -193,6 +193,39 @@
   }
 }
 
+.mapa-acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.btn-mapa,
+.btn-llegar {
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 0.88rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-mapa {
+  background: #e7f6ec;
+  color: #146c43;
+  border: 1px solid #b7e4c7;
+
+  &:hover { background: #d7efe0; }
+}
+
+// Navegar, en azul: es la acción que se toca a prisa, ya en la calle
+.btn-llegar {
+  background: #e7f0fb;
+  color: #0c447c;
+  border: 1px solid #b5d4f4;
+
+  &:hover { background: #d8e6f7; }
+}
+
 .detalle-item {
   display: flex;
   justify-content: space-between;

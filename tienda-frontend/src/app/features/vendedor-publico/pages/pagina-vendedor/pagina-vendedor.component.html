@@ -14,6 +14,8 @@
 
   <ng-container *ngIf="!cargando && vendedor">
 
+    <app-migas [migas]="migas"></app-migas>
+
     <!-- ── Encabezado ─────────────────────────────────────── -->
     <header class="cabecera">
       <img class="cabecera__logo"
@@ -60,7 +62,8 @@
         {{ vendedor.locales.length > 1 ? 'Dónde encontrarnos' : 'Dónde estamos' }}
       </h2>
 
-      <article class="local" *ngFor="let l of vendedor.locales">
+      <div class="locales">
+        <article class="local" *ngFor="let l of vendedor.locales">
 
         <img class="local__foto" *ngIf="l.fotoUrl" [src]="l.fotoUrl | imagen:'ancho'" [alt]="l.nombre">
 
@@ -92,8 +95,9 @@
               Abrir en Google Maps
             </a>
           </div>
-        </div>
-      </article>
+          </div>
+        </article>
+      </div>
 
       <!-- Mapa del local seleccionado -->
       <div class="mapa" *ngIf="urlMapa">
