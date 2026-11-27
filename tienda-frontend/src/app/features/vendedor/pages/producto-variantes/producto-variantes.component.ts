@@ -8,6 +8,7 @@ import { CategoriasService } from '../../../../core/services/categorias.service'
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
 import { CategoriaConRuta } from '../../../../core/models/categoria.model';
 import { Variante, varianteVacia } from '../../../../core/models/variantes.model';
+import { Miga } from '../../../../shared/components/migas/migas.component';
 
 /**
  * Alta y edición de un producto con todas sus presentaciones en una pantalla.
@@ -91,6 +92,14 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
     this.subs.forEach(s => s.unsubscribe());
   }
 
+  get migas(): Miga[] {
+    return [
+      { texto: 'Panel', enlace: '/vendedor' },
+      { texto: 'Mis productos', enlace: '/vendedor/productos' },
+      { texto: this.grupoId ? (this.nombre || 'Editar producto') : 'Nuevo producto' }
+    ];
+  }
+
   // ── Carga ─────────────────────────────────────
 
   private cargar(grupoId: string): void {
@@ -102,7 +111,9 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
           this.grupoId = g.grupoId;
           this.nombre = g.nombre;
           this.descripcion = g.descripcion;
-          this.variantes = g.variantes.length ? g.variantes : [varianteVacia()];
+          // Los productos de antes de este campo llegan sin él
+          this.variantes = (g.variantes.length ? g.variantes : [varianteVacia()])
+            .map(v => ({ ...v, sinFondo: !!v.sinFondo }));
 
           // Los nombres de atributo salen de la primera presentación: todas
           // comparten los mismos, porque así se capturaron
@@ -251,6 +262,7 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
           foto.url = res.url;
           foto.subiendo = false;
           this.variantes[indice].imagenes = [...this.fotosDe(indice), res.url];
+          this.recalcularSinFondo(indice);
         },
         error: () => {
           this.fotos[indice] = this.fotos[indice].filter(f => f !== foto);
@@ -274,6 +286,8 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
       this.descartarFoto(foto, null);
       this.fotos[indice] = this.fotos[indice].filter(f => f !== foto);
     }
+
+    this.recalcularSinFondo(indice);
   }
 
   esPrincipal(indice: number, url: string): boolean {
@@ -289,6 +303,7 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
   hacerPrincipal(indice: number, url: string): void {
     const resto = this.fotosDe(indice).filter(u => u !== url);
     this.variantes[indice].imagenes = [url, ...resto];
+    this.recalcularSinFondo(indice);
   }
 
   /** El estado de una foto, si se subió en esta sesión. */
@@ -361,6 +376,25 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
     foto.url = nueva;
     foto.sinFondo = sinFondo;
     this.variantes[indice].imagenes = galeria;
+    this.recalcularSinFondo(indice);
+  }
+
+  /**
+   * Marca la presentación segun la foto de portada, que es la que se ve en el
+   * catálogo.
+   *
+   * Si esa foto no se subió en esta sesión —se está editando un producto
+   * viejo— no hay forma de saberlo mirándola: un PNG transparente puede no
+   * estar recortado y un recorte guardado en JPG ya no lo parece. En ese caso
+   * se respeta lo que ya estaba guardado, y la casilla de la pantalla deja
+   * corregirlo.
+   */
+  private recalcularSinFondo(indice: number): void {
+    const portada = this.fotosDe(indice)[0];
+    if (!portada) return;
+
+    const estado = this.estadoDe(indice, portada);
+    if (estado) this.variantes[indice].sinFondo = estado.sinFondo;
   }
 
   /**

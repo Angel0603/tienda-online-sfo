@@ -137,6 +137,29 @@ namespace tienda_backend.Controllers
             return Ok(new { message = "El bot volvió a atender a este cliente." });
         }
 
+        /// <summary>
+        /// Los datos de entrega que un cliente ya le dio a este vendedor, para
+        /// que el bot se los ofrezca en vez de pedírselos otra vez.
+        ///
+        /// Solo el bot: devuelve el domicilio de una persona a quien lo pida, y
+        /// el teléfono es lo único que hace falta para preguntar.
+        /// </summary>
+        [HttpGet("ultima-entrega")]
+        public async Task<IActionResult> UltimaEntrega(
+            [FromQuery] string? telefono, [FromQuery] Guid vendedorId)
+        {
+            if (!BotAuth.EsBot(Request, _config)) return Unauthorized();
+
+            if (string.IsNullOrWhiteSpace(telefono) || vendedorId == Guid.Empty)
+                return BadRequest(new { message = "Faltan el teléfono o el vendedor." });
+
+            var ultima = await _pedidoService.UltimaEntregaAsync(telefono, vendedorId);
+
+            // Sin pedidos previos devuelve los campos vacíos, no un 404: para el
+            // bot "nunca ha pedido" es una respuesta normal, no un error.
+            return Ok(ultima ?? new UltimaEntregaResponse());
+        }
+
         // ── Ayudas ────────────────────────────────────────────────────────────
 
         /// <summary>Id del vendedor que inició sesión (claim del token), o null.</summary>
@@ -152,7 +175,8 @@ namespace tienda_backend.Controllers
                 return "El pedido debe tener entre 1 y 50 productos.";
             if (r.Items.Any(i => i.Cantidad < 1 || i.Cantidad > 999))
                 return "La cantidad de cada producto debe estar entre 1 y 999.";
-            if ((r.ClienteNombre ?? "").Length > 100 || (r.DireccionEntrega ?? "").Length > 1000)
+            if ((r.ClienteNombre ?? "").Length > 100 || (r.DireccionEntrega ?? "").Length > 1000
+                || (r.Referencia ?? "").Length > 500)
                 return "Hay datos demasiado largos.";
 
             var digitos = (r.ClienteTelefono ?? "").Count(char.IsDigit);

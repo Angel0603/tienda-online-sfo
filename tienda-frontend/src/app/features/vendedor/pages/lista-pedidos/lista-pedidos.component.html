@@ -77,6 +77,13 @@
         }}</small>
     </p>
 
+    <!-- Cómo dar con la casa. En un pueblo sin números visibles es lo que de
+         verdad usa quien reparte, así que va a la vista y no escondida en el
+         mensaje de WhatsApp. -->
+    <p class="pedido__referencia" *ngIf="p.referencia">
+      📌 {{ p.referencia }}
+    </p>
+
     <ul class="pedido__items">
       <li *ngFor="let i of p.items">
         {{ i.cantidad }} × {{ i.nombreProducto }}
@@ -99,7 +106,17 @@
           class="btn-mapa"
           (click)="abrirMapa(p)"
           [title]="p.tieneCoordenadas ? 'Ubicación exacta compartida por el cliente' : 'Búsqueda aproximada por la dirección escrita'">
-          🗺️ {{ p.tieneCoordenadas ? 'Abrir en mapa' : 'Buscar en mapa' }}
+          🗺️ {{ p.tieneCoordenadas ? 'Ver en mapa' : 'Buscar en mapa' }}
+        </button>
+
+        <!-- Lo que se usa al salir a repartir: abre la navegación con el
+             domicilio ya puesto como destino -->
+        <button
+          *ngIf="p.tieneCoordenadas && p.comoLlegarUrl"
+          class="btn-llegar"
+          (click)="comoLlegar(p)"
+          title="Abrir la navegación hasta este domicilio">
+          🧭 Cómo llegar
         </button>
 
         <select

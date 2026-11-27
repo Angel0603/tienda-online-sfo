@@ -7,6 +7,7 @@ import { ProductosService } from '../../../../core/services/productos.service';
 import { CarritoService } from '../../../../core/services/carrito.service';
 import { VendedoresService } from '../../../../core/services/vendedores.service';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
+import { Miga } from '../../../../shared/components/migas/migas.component';
 
 @Component({
   selector: 'app-detalle-producto',
@@ -109,6 +110,31 @@ export class DetalleProductoComponent implements OnInit, OnDestroy {
     this.nombreVendedor = this.producto
       ? mapa.get(this.producto.vendedorId)?.nombre ?? ''
       : '';
+  }
+
+  /**
+   * Inicio / Catálogo / Nombre del producto.
+   *
+   * Con el vendedor en medio cuando se sabe: el cliente llegó por él y el
+   * enlace conserva el filtro, así vuelve a sus productos y no a todos.
+   */
+  get migas(): Miga[] {
+    const migas: Miga[] = [
+      { texto: 'Inicio', enlace: '/' },
+      { texto: 'Catálogo', enlace: '/catalogo' }
+    ];
+
+    if (this.nombreVendedor && this.producto) {
+      migas.push({
+        texto: this.nombreVendedor,
+        enlace: '/catalogo',
+        params: { vendedorId: this.producto.vendedorId }
+      });
+    }
+
+    migas.push({ texto: this.producto?.nombre ?? 'Producto' });
+
+    return migas;
   }
 
   // ── Selector de presentaciones ────────────────

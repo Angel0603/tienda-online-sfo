@@ -9,6 +9,14 @@ namespace tienda_backend.DTOs
         public string? NombreOpcionEntrega { get; set; }
         public string? FechaRecogida { get; set; }
         public string DireccionEntrega { get; set; } = string.Empty;
+
+        /// <summary>Cómo encontrar el domicilio. Null si no dio ninguna.</summary>
+        public string? Referencia { get; set; }
+
+        /// <summary>El punto exacto, si el cliente lo compartió. Null si no.</summary>
+        public double? Latitud { get; set; }
+        public double? Longitud { get; set; }
+
         public string Estado { get; set; } = string.Empty;
         public decimal Total { get; set; }
         public DateTime CreadoEn { get; set; }
@@ -35,6 +43,9 @@ namespace tienda_backend.DTOs
         public Guid? OpcionEntregaId { get; set; }
         public string? FechaRecogida { get; set; }
         public string DireccionEntrega { get; set; } = string.Empty;
+        public string? Referencia { get; set; }
+        public double? Latitud { get; set; }
+        public double? Longitud { get; set; }
         public string? NumeroAlterno { get; set; }
         public Guid VendedorId { get; set; }
         public List<ItemPedidoRequest> Items { get; set; } = new();
@@ -44,6 +55,26 @@ namespace tienda_backend.DTOs
     {
         public Guid ProductoId { get; set; }
         public int Cantidad { get; set; }
+    }
+
+    /// <summary>
+    /// Lo que el bot le ofrece al cliente que ya pidió a domicilio con este
+    /// vendedor: su última dirección y su referencia, para no volver a pedirlas.
+    /// </summary>
+    public class UltimaEntregaResponse
+    {
+        public string Direccion { get; set; } = string.Empty;
+        public string? Referencia { get; set; }
+
+        /// <summary>El punto de la vez pasada, para volver a mandar la tarjeta.</summary>
+        public double? Latitud { get; set; }
+        public double? Longitud { get; set; }
+
+        /// <summary>
+        /// Su número alterno más reciente, de cualquier pedido: a diferencia de
+        /// la dirección, sirve igual si la vez pasada pasó a recoger.
+        /// </summary>
+        public string? NumeroAlterno { get; set; }
     }
 
     public class ActualizarEstadoRequest

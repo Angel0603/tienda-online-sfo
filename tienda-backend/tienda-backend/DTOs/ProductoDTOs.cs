@@ -22,6 +22,12 @@ namespace tienda_backend.DTOs
         /// </summary>
         public List<string> Imagenes { get; set; } = new();
 
+        /// <summary>
+        /// True si a las fotos se les quitó el fondo: el catálogo y la galería
+        /// les pintan un fondo tenue para que el objeto no se vea flotando.
+        /// </summary>
+        public bool SinFondo { get; set; }
+
         public decimal PrecioMenudeo { get; set; }
         public decimal PrecioMayoreo { get; set; }
         public int CantidadMayoreo { get; set; }
@@ -60,6 +66,12 @@ namespace tienda_backend.DTOs
         /// ImagenUrl, que es como funcionaba antes de las galerías.
         /// </summary>
         public List<string> Imagenes { get; set; } = new();
+
+        /// <summary>
+        /// True si a las fotos se les quitó el fondo: el catálogo y la galería
+        /// les pintan un fondo tenue para que el objeto no se vea flotando.
+        /// </summary>
+        public bool SinFondo { get; set; }
 
         public decimal PrecioMenudeo { get; set; }
         public decimal PrecioMayoreo { get; set; }
@@ -107,6 +119,12 @@ namespace tienda_backend.DTOs
         /// y es la que se ve en el catálogo.
         /// </summary>
         public List<string> Imagenes { get; set; } = new();
+
+        /// <summary>
+        /// True si a las fotos se les quitó el fondo: el catálogo y la galería
+        /// les pintan un fondo tenue para que el objeto no se vea flotando.
+        /// </summary>
+        public bool SinFondo { get; set; }
 
         public string ImagenUrl { get; set; } = string.Empty;
         public decimal PrecioMenudeo { get; set; }

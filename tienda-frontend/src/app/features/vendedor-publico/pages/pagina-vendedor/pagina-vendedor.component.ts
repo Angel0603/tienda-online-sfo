@@ -10,6 +10,7 @@ import {
   NOMBRES_DIA,
   ORDEN_SEMANA
 } from '../../../../core/models/perfil.model';
+import { Miga } from '../../../../shared/components/migas/migas.component';
 
 interface LineaHorario {
   etiqueta: string;
@@ -78,6 +79,14 @@ export class PaginaVendedorComponent implements OnInit, OnDestroy {
         }
       })
     );
+  }
+
+  get migas(): Miga[] {
+    return [
+      { texto: 'Inicio', enlace: '/' },
+      { texto: 'Catálogo', enlace: '/catalogo' },
+      { texto: this.vendedor?.nombre ?? 'Tienda' }
+    ];
   }
 
   // ── Horarios ──────────────────────────────────

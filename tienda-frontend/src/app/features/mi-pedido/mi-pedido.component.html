@@ -84,9 +84,24 @@
         <p *ngIf="pedido.direccionEntrega">
           <strong>Dirección:</strong> {{ pedido.direccionEntrega }}
         </p>
-        <p *ngIf="pedido.fechaRecogida">
-          <strong>Fecha de recogida:</strong> {{ pedido.fechaRecogida }}
+        <p *ngIf="pedido.referencia">
+          <strong>Referencia:</strong> {{ pedido.referencia }}
         </p>
+        <p *ngIf="pedido.fechaRecogida">
+          <strong>Fecha de recogida:</strong> {{ fechaRecogida }}
+        </p>
+
+        <!-- Para que el cliente llegue sin tener que buscar el chat de
+             WhatsApp donde el bot le mandó la ubicación -->
+        <div class="mapa-acciones" *ngIf="mapaUrl">
+          <a class="btn-mapa" [href]="mapaUrl" target="_blank" rel="noopener">
+            🗺️ {{ tienePunto ? 'Ver en mapa' : 'Buscar en mapa' }}
+          </a>
+          <a class="btn-llegar" *ngIf="tienePunto"
+             [href]="comoLlegarUrl" target="_blank" rel="noopener">
+            🧭 Cómo llegar
+          </a>
+        </div>
       </div>
 
       <div class="detalle-seccion">

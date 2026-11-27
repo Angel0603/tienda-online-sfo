@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Text;
 using tienda_backend.Data;
 using tienda_backend.DTOs;
@@ -31,7 +32,10 @@ namespace tienda_backend.Services
                 .OrderByDescending(p => p.CreadoEn)
                 .ToListAsync();
 
-            return pedidos.Select(MapearPedido).ToList();
+            var respuestas = pedidos.Select(MapearPedido).ToList();
+            await CompletarPuntosAsync(pedidos, respuestas);
+
+            return respuestas;
         }
 
         public async Task<PedidoResponse?> GetByIdAsync(Guid id)
@@ -44,7 +48,12 @@ namespace tienda_backend.Services
                 .Include(p => p.Avisos)
                 .FirstOrDefaultAsync(p => p.Id == id);
 
-            return pedido == null ? null : MapearPedido(pedido);
+            if (pedido == null) return null;
+
+            var respuesta = MapearPedido(pedido);
+            await CompletarPuntosAsync(new[] { pedido }, new[] { respuesta });
+
+            return respuesta;
         }
 
         /// <summary>
@@ -177,6 +186,9 @@ namespace tienda_backend.Services
                 VendedorId = request.VendedorId,
                 ClienteId = cliente.Id,
                 DireccionEntrega = request.DireccionEntrega ?? string.Empty,
+                Referencia = Recortar(request.Referencia),
+                Latitud = request.Latitud,
+                Longitud = request.Longitud,
                 OpcionEntregaId = request.OpcionEntregaId,
                 FechaRecogida = request.FechaRecogida,
                 NumeroAlterno = NormalizarAlterno(request.NumeroAlterno),
@@ -336,6 +348,9 @@ namespace tienda_backend.Services
                 ClienteNombre = pedido.Cliente?.Nombre ?? string.Empty,
                 ClienteTelefono = pedido.Cliente?.WhatsappNumero ?? string.Empty,
                 DireccionEntrega = pedido.DireccionEntrega,
+                Referencia = pedido.Referencia,
+                Latitud = pedido.Latitud,
+                Longitud = pedido.Longitud,
                 Estado = EstadoToString(pedido.Estado),
                 Total = pedido.Total,
                 CreadoEn = pedido.CreadoEn,
@@ -375,7 +390,12 @@ namespace tienda_backend.Services
                 .Include(p => p.Avisos)
                 .FirstOrDefaultAsync(p => p.NumeroPedido == numeroPedido);
 
-            return pedido == null ? null : MapearPedido(pedido);
+            if (pedido == null) return null;
+
+            var respuesta = MapearPedido(pedido);
+            await CompletarPuntosAsync(new[] { pedido }, new[] { respuesta });
+
+            return respuesta;
         }
 
         /// <summary>
@@ -402,8 +422,180 @@ namespace tienda_backend.Services
             return pedido;
         }
 
+        /// <summary>
+        /// Lo que este cliente ya le dio a ESTE vendedor: su última dirección
+        /// a domicilio con su referencia, y su número alterno más reciente.
+        /// Null si no hay nada de eso.
+        ///
+        /// Sirve para ofrecérsela y ahorrarle escribirla de nuevo. Es por
+        /// vendedor a propósito: un cliente que pide en dos tiendas le dio su
+        /// domicilio a cada una por separado, y pasarlo de una a otra sería
+        /// entregar un dato que no le dieron.
+        ///
+        /// Se descartan los pedidos cancelados y los de recoger en tienda: en
+        /// esos, DireccionEntrega guarda el nombre de la sucursal, no una
+        /// dirección, y ofrecerla sería un disparate.
+        /// </summary>
+        public async Task<UltimaEntregaResponse?> UltimaEntregaAsync(string? telefono, Guid vendedorId)
+        {
+            if (string.IsNullOrWhiteSpace(telefono) || vendedorId == Guid.Empty)
+                return null;
+
+            var suyos = _context.Pedidos
+                .Where(p => p.VendedorId == vendedorId
+                         && p.Cliente.WhatsappNumero == telefono
+                         && p.Estado != EstadoPedido.Cancelado);
+
+            var ultima = await suyos
+                .Where(p => p.OpcionEntrega != null
+                         && p.OpcionEntrega.Tipo == TipoEntrega.Domicilio
+                         && p.DireccionEntrega != "")
+                .OrderByDescending(p => p.CreadoEn)
+                .Select(p => new UltimaEntregaResponse
+                {
+                    Direccion = p.DireccionEntrega,
+                    Referencia = p.Referencia,
+                    Latitud = p.Latitud,
+                    Longitud = p.Longitud
+                })
+                .FirstOrDefaultAsync();
+
+            // El alterno se busca aparte y sin filtrar por tipo de entrega: es
+            // un dato del cliente, no del domicilio, así que el que dio en un
+            // pedido de recoger en tienda vale igual. Buscarlo junto con la
+            // dirección lo perdería para quien nunca ha pedido a domicilio.
+            var alterno = await suyos
+                .Where(p => p.NumeroAlterno != null)
+                .OrderByDescending(p => p.CreadoEn)
+                .Select(p => p.NumeroAlterno)
+                .FirstOrDefaultAsync();
+
+            if (ultima == null && alterno == null) return null;
+
+            ultima ??= new UltimaEntregaResponse();
+            ultima.NumeroAlterno = alterno;
+
+            RecuperarPunto(ultima);
+
+            return ultima;
+        }
+
+        // El formato que armaba el bot antes de guardar las coordenadas aparte:
+        // "Casa azul — Mapa: https://www.google.com/maps?q=21.17,-98.60"
+        private static readonly Regex _enlaceViejo =
+            new(@"\s*—\s*Mapa:\s*\S*[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)\S*",
+                RegexOptions.Compiled);
+
+        /// <summary>
+        /// Saca el punto de los pedidos viejos, donde el enlace vivía dentro del
+        /// texto de la dirección, y deja el texto limpio.
+        ///
+        /// Las coordenadas siempre estuvieron ahí, en el propio enlace; solo
+        /// había que leerlas. Si el enlace no se puede interpretar no se toca
+        /// nada: perder la URL sin haber rescatado el punto dejaría el pedido
+        /// sin ninguna forma de llegar.
+        /// </summary>
+        private static (string direccion, double? lat, double? lng) SinEnlaceViejo(
+            string? direccion, double? lat, double? lng)
+        {
+            if (string.IsNullOrWhiteSpace(direccion)) return (direccion ?? string.Empty, lat, lng);
+
+            var coincidencia = _enlaceViejo.Match(direccion);
+            if (!coincidencia.Success) return (direccion, lat, lng);
+
+            if (lat == null && LeerDecimal(coincidencia.Groups[1].Value, out var y)
+                            && LeerDecimal(coincidencia.Groups[2].Value, out var x))
+            {
+                lat = y;
+                lng = x;
+            }
+
+            var limpio = _enlaceViejo.Replace(direccion, "").Trim();
+
+            return (string.IsNullOrEmpty(limpio) || limpio == "Ubicación compartida"
+                        ? "Ubicación ya compartida"
+                        : limpio,
+                    lat, lng);
+        }
+
+        private static bool LeerDecimal(string texto, out double valor) =>
+            double.TryParse(texto, System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out valor);
+
+        private static void RecuperarPunto(UltimaEntregaResponse ultima)
+        {
+            var (direccion, lat, lng) = SinEnlaceViejo(ultima.Direccion, ultima.Latitud, ultima.Longitud);
+
+            ultima.Direccion = direccion;
+            ultima.Latitud = lat;
+            ultima.Longitud = lng;
+        }
+
+        /// <summary>
+        /// Completa el punto de los pedidos que no lo tienen guardado.
+        ///
+        /// Dos orígenes, según cómo se hizo el pedido. Los de domicilio de antes
+        /// traen el enlace dentro del texto. Los de recogida nunca tuvieron
+        /// coordenadas: su punto es el del local, y se llega a él por la opción
+        /// de entrega, que guarda el LocalId.
+        ///
+        /// Se hace al leer y no con una migración porque el dato no es del
+        /// pedido sino del local, y el local puede haberse movido desde
+        /// entonces: así el panel siempre muestra dónde está hoy la sucursal.
+        /// </summary>
+        private async Task CompletarPuntosAsync(
+            IReadOnlyList<Pedido> pedidos, IReadOnlyList<PedidoResponse> respuestas)
+        {
+            var porId = respuestas.ToDictionary(r => r.Id);
+
+            foreach (var respuesta in respuestas)
+            {
+                var (direccion, lat, lng) =
+                    SinEnlaceViejo(respuesta.DireccionEntrega, respuesta.Latitud, respuesta.Longitud);
+
+                respuesta.DireccionEntrega = direccion;
+                respuesta.Latitud = lat;
+                respuesta.Longitud = lng;
+            }
+
+            // Los de recogida sin punto: se busca el del local
+            var locales = pedidos
+                .Where(p => p.OpcionEntrega?.LocalId != null
+                         && porId.TryGetValue(p.Id, out var r) && r.Latitud == null)
+                .Select(p => p.OpcionEntrega!.LocalId!.Value)
+                .Distinct()
+                .ToList();
+
+            if (locales.Count == 0) return;
+
+            var puntos = await _context.LocalesVendedor
+                .Where(l => locales.Contains(l.Id) && l.Latitud != null)
+                .Select(l => new { l.Id, l.Latitud, l.Longitud })
+                .ToDictionaryAsync(l => l.Id);
+
+            foreach (var pedido in pedidos)
+            {
+                var localId = pedido.OpcionEntrega?.LocalId;
+
+                if (localId == null
+                    || !porId.TryGetValue(pedido.Id, out var respuesta)
+                    || respuesta.Latitud != null
+                    || !puntos.TryGetValue(localId.Value, out var punto)) continue;
+
+                respuesta.Latitud = punto.Latitud;
+                respuesta.Longitud = punto.Longitud;
+            }
+        }
+
         private static string SoloDigitos(string? texto) =>
             new string((texto ?? string.Empty).Where(char.IsDigit).ToArray());
+
+        /// <summary>Texto opcional sin espacios sobrantes; null si quedó vacío.</summary>
+        private static string? Recortar(string? texto)
+        {
+            var limpio = texto?.Trim();
+            return string.IsNullOrEmpty(limpio) ? null : limpio;
+        }
 
         /// <summary>Deja solo dígitos; si no parece un teléfono (8 a 15 dígitos) no se guarda.</summary>
         private static string? NormalizarAlterno(string? texto)

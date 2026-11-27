@@ -13,6 +13,12 @@
     <p><strong>{{ pedido.clienteNombre }}</strong></p>
     <p>📞 {{ pedido.clienteTelefono }}</p>
     <p>📍 {{ pedido.direccionEntrega }}</p>
+
+    <!-- Cómo dar con la casa. Va aparte de la dirección porque es lo que de
+         verdad sirve para entregar en un pueblo sin números visibles. -->
+    <p class="pedido-card__referencia" *ngIf="pedido.referencia">
+      📌 {{ pedido.referencia }}
+    </p>
   </div>
 
   <div class="pedido-card__items">

@@ -357,6 +357,12 @@ namespace tienda_backend.Migrations
                     b.Property<string>("FechaRecogida")
                         .HasColumnType("text");
 
+                    b.Property<double?>("Latitud")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitud")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("NumeroAlterno")
                         .HasColumnType("text");
 
@@ -367,6 +373,9 @@ namespace tienda_backend.Migrations
 
                     b.Property<Guid?>("OpcionEntregaId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Referencia")
+                        .HasColumnType("text");
 
                     b.Property<decimal>("Total")
                         .HasColumnType("decimal(10,2)");
@@ -425,6 +434,11 @@ namespace tienda_backend.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<string>("NombreBusqueda")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
                     b.Property<int>("OrdenEnGrupo")
                         .HasColumnType("integer");
 
@@ -434,12 +448,17 @@ namespace tienda_backend.Migrations
                     b.Property<decimal>("PrecioMenudeo")
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<bool>("SinFondo")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("VendedorId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
                     b.HasIndex("GrupoId");
+
+                    b.HasIndex("NombreBusqueda");
 
                     b.HasIndex("VendedorId");
 

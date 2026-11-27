@@ -10,6 +10,7 @@ import { CarritoTemporalService } from '../../../../core/services/carrito-tempor
 import { ProductosService } from '../../../../core/services/productos.service';
 import { VendedoresService } from '../../../../core/services/vendedores.service';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
+import { Miga } from '../../../../shared/components/migas/migas.component';
 
 @Component({
   selector: 'app-carrito',
@@ -34,6 +35,15 @@ export class CarritoComponent implements OnInit, OnDestroy {
    */
   private codigo = '';
 
+  /**
+   * Los productos con los que se guardó ese código.
+   *
+   * Sirve para notar que el carrito cambió después de guardarlo: el cliente
+   * puede volver al catálogo y agregar algo antes de mandar el mensaje, y el
+   * bot lee del backend, no del texto que ve en pantalla.
+   */
+  private firmaGuardada = '';
+
   /** Vendedores a los que ya se les abrió el chat con este código. */
   pedidos = new Set<string>();
 
@@ -42,6 +52,12 @@ export class CarritoComponent implements OnInit, OnDestroy {
 
   /** True mientras se comprueba contra el catálogo al entrar. */
   revisando = false;
+
+  readonly migas: Miga[] = [
+    { texto: 'Inicio', enlace: '/' },
+    { texto: 'Catálogo', enlace: '/catalogo' },
+    { texto: 'Tu carrito' }
+  ];
 
   constructor(
     private carritoService: CarritoService,
@@ -231,6 +247,7 @@ export class CarritoComponent implements OnInit, OnDestroy {
 
     this.carritoService.vaciar();
     this.codigo = '';
+    this.firmaGuardada = '';
     this.pedidos.clear();
   }
 
@@ -247,9 +264,13 @@ export class CarritoComponent implements OnInit, OnDestroy {
   /**
    * Abre el chat del vendedor con sus productos y el código del carrito.
    *
-   * El carrito se guarda una sola vez, en el primer grupo que se pide; los demás
-   * reutilizan el mismo código. El carrito no se vacía al abrir el chat, porque
-   * el cliente todavía tiene que pedirles a los otros vendedores.
+   * El carrito se guarda en el primer grupo que se pide y los demás reutilizan
+   * el mismo código. Si el cliente cambió el carrito desde entonces, antes de
+   * abrir el chat se actualiza lo guardado: el bot lee del backend y si no
+   * coincidiera, el pedido saldría con los productos de antes.
+   *
+   * El carrito no se vacía al abrir el chat, porque el cliente todavía tiene
+   * que pedirles a los otros vendedores.
    */
   pedirPorWhatsapp(grupo: GrupoCarrito): void {
     if (this.enviandoDe) return;
@@ -261,28 +282,51 @@ export class CarritoComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Ya hay código: no se vuelve a guardar el carrito
-    if (this.codigo) {
+    const items = this.carritoService.actuales();
+    if (items.length === 0) return;
+
+    const firma = this.firma(items);
+
+    // El código vale mientras el carrito sea el mismo que se guardó
+    if (this.codigo && firma === this.firmaGuardada) {
       this.abrirChat(grupo);
       return;
     }
 
-    const items = this.carritoService.actuales();
-    if (items.length === 0) return;
-
     this.enviandoDe = grupo.vendedorId;
 
-    this.carritoTemporalService.guardar(items, this.total).subscribe({
+    const peticion = this.codigo
+      ? this.carritoTemporalService.actualizar(this.codigo, items, this.total)
+      : this.carritoTemporalService.guardar(items, this.total);
+
+    peticion.subscribe({
       next: (res) => {
         this.codigo = res.codigo;
+        this.firmaGuardada = firma;
         this.enviandoDe = '';
         this.abrirChat(grupo);
       },
-      error: () => {
+      error: (e) => {
         this.enviandoDe = '';
+
+        // 409: algún vendedor ya cerró su pedido con ese código, así que no se
+        // puede reescribir. Lo nuevo se guarda aparte; el pedido que ya se hizo
+        // se queda como estaba, que es lo correcto.
+        if (this.codigo && e?.status === 409) {
+          this.codigo = '';
+          this.firmaGuardada = '';
+          this.pedirPorWhatsapp(grupo);
+          return;
+        }
+
         this.notificaciones.error('No se pudo procesar el pedido. Intenta de nuevo.');
       }
     });
+  }
+
+  /** Qué productos y cuántos, sin importar el orden. */
+  private firma(items: ProductoCarrito[]): string {
+    return items.map(i => `${i.id}:${i.cantidad}`).sort().join('|');
   }
 
   private abrirChat(grupo: GrupoCarrito): void {

@@ -34,14 +34,33 @@ export class CarritoTemporalService {
    * total que se manda es solo informativo.
    */
   guardar(items: ProductoCarrito[], total: number): Observable<GuardarCarritoResponse> {
-    const payload = {
+    return this.http.post<GuardarCarritoResponse>(this.apiUrl, this.armar(items, total));
+  }
+
+  /**
+   * Reemplaza los productos de un carrito ya guardado, conservando su código.
+   *
+   * El cliente puede volver al catálogo y cambiar el carrito después de haber
+   * tocado "pedir por WhatsApp" pero antes de enviar el mensaje. El bot no lee
+   * el texto del mensaje, sino que le pregunta al backend qué trae el código:
+   * si no se actualiza, el pedido sale con los productos de antes.
+   *
+   * Responde 409 si algún vendedor ya cerró su pedido con ese código.
+   */
+  actualizar(codigo: string, items: ProductoCarrito[], total: number)
+      : Observable<GuardarCarritoResponse> {
+    return this.http.put<GuardarCarritoResponse>(
+      `${this.apiUrl}/${codigo}`, this.armar(items, total)
+    );
+  }
+
+  private armar(items: ProductoCarrito[], total: number) {
+    return {
       total,
       items: items.map<ItemCarritoTemporal>(p => ({
         productoId: p.id,
         cantidad: p.cantidad
       }))
     };
-
-    return this.http.post<GuardarCarritoResponse>(this.apiUrl, payload);
   }
 }

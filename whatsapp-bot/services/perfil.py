@@ -377,3 +377,137 @@ def texto_ubicacion(perfil: dict | None) -> str | None:
             bloques.append("\n".join(lineas))
 
     return "\n\n".join(bloques) if bloques else None
+
+
+# ── El local donde se recoge ──────────────────────────────────────────────────
+
+def local_de_opcion(perfil: dict | None, local_id=None, nombre: str = "") -> dict | None:
+    """
+    El local al que corresponde una opción de recogida.
+
+    Se busca por id, que es lo que manda el backend. El nombre queda como
+    respaldo para perfiles viejos cuyo local todavía no traía id: funciona,
+    pero se rompe en cuanto el vendedor renombra una sucursal, así que no es
+    el camino principal.
+    """
+    if not perfil:
+        return None
+
+    locales = [l for l in (perfil.get("locales") or []) if isinstance(l, dict)]
+    if not locales:
+        return None
+
+    if local_id:
+        buscado = str(local_id).lower()
+        for local in locales:
+            if str(local.get("id") or "").lower() == buscado:
+                return local
+
+    if nombre:
+        limpio = nombre.strip().lower()
+        for local in locales:
+            if (local.get("nombre") or "").strip().lower() == limpio:
+                return local
+
+    return None
+
+
+def punto_de_local(local: dict | None) -> tuple[float, float] | None:
+    """Las coordenadas del local, para mandarle al cliente la tarjeta del mapa."""
+    if not local:
+        return None
+
+    lat, lng = local.get("latitud"), local.get("longitud")
+    if lat is None or lng is None:
+        return None
+
+    try:
+        return float(lat), float(lng)
+    except (TypeError, ValueError):
+        return None
+
+
+def texto_recogida(local: dict | None) -> str:
+    """
+    Dónde y cuándo recoger, con el horario REAL de ese local.
+
+    El bot tenía "8:00 AM - 5:00 PM" escrito en el código, igual para todos los
+    vendedores y todas las sucursales. Con dos locales que abren distinto, eso
+    manda al cliente a una tienda cerrada con una hora que el bot se inventó.
+    """
+    if not local:
+        return ""
+
+    lineas: list[str] = []
+
+    if local.get("direccion"):
+        lineas.append(f"📍 {local['direccion']}")
+    if local.get("referencia"):
+        lineas.append(f"📌 {local['referencia']}")
+    if local.get("encargado"):
+        lineas.append(f"👤 Te atiende {local['encargado']}")
+
+    horarios = local.get("horarios")
+    if _abierto_alguna_vez(horarios):
+        hoy = _hoy(horarios)
+        if hoy:
+            lineas.append(f"🕐 {hoy}")
+        lineas.append("*Horario:*\n" + "\n".join(_lineas_semana(horarios)))
+
+    # Un renglón en blanco entre dato y dato: son cuatro cosas distintas
+    # (dónde, cómo reconocerlo, quién atiende, cuándo) y pegadas se leen como
+    # un párrafo. Los días del horario sí van seguidos, porque son una lista.
+    return "\n\n".join(lineas)
+
+
+# ── ¿Abre ese día? ────────────────────────────────────────────────────────────
+
+def _numero_de_dia(fecha) -> int:
+    """weekday() cuenta lunes=0; aquí domingo=0, como el backend."""
+    return (fecha.weekday() + 1) % 7
+
+
+def dia_abierto(horarios: list | None, fecha) -> bool | None:
+    """
+    Si el local abre ese día. None cuando no hay horario configurado.
+
+    La diferencia importa: False es "ese día está cerrado" y justifica pedirle
+    al cliente otro día; None es "no lo sabemos", y ahí bloquear el pedido por
+    un dato que el vendedor no llenó sería peor que dejarlo pasar.
+    """
+    if not _abierto_alguna_vez(horarios):
+        return None
+
+    dia = _por_dia(horarios).get(_numero_de_dia(fecha))
+
+    return bool(dia and dia.get("abierto"))
+
+
+def dias_abiertos_desde(horarios: list | None, desde, cuantos: int = 3) -> list[str]:
+    """
+    Los próximos días que sí abren, ya escritos: "sábado 29/11 (9:00 am a 8:00 pm)".
+
+    Decirle al cliente "ese día cerramos" y nada más lo deja adivinando. Con
+    las fechas concretas elige de un vistazo, que es lo que estaba haciendo
+    cuando se topó con el día cerrado.
+    """
+    if not _abierto_alguna_vez(horarios):
+        return []
+
+    dias = _por_dia(horarios)
+    encontrados: list[str] = []
+
+    for salto in range(14):
+        fecha = desde + timedelta(days=salto)
+        d = dias.get(_numero_de_dia(fecha))
+
+        if not (d and d.get("abierto")):
+            continue
+
+        nombre = NOMBRES_DIA[_numero_de_dia(fecha)].lower()
+        encontrados.append(f"{nombre} {fecha.strftime('%d/%m')} ({_rango(d)})")
+
+        if len(encontrados) == cuantos:
+            break
+
+    return encontrados

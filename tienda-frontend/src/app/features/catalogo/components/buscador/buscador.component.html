@@ -1,0 +1,55 @@
+<div class="buscador">
+  <div class="buscador__campo">
+    <span class="buscador__lupa" aria-hidden="true">🔍</span>
+
+    <input type="search"
+           [(ngModel)]="texto"
+           (ngModelChange)="alEscribir()"
+           (focus)="alEscribir()"
+           (keydown.enter)="confirmar()"
+           (keydown.arrowdown)="alBajar($event)"
+           (keydown.arrowup)="alSubir($event)"
+           (keydown.escape)="alEscapar()"
+           placeholder="Busca un producto: bocina, martillo, audífonos…"
+           aria-label="Buscar productos"
+           autocomplete="off"
+           maxlength="80">
+
+    <button type="button" class="buscador__limpiar"
+            *ngIf="texto" (click)="limpiar()"
+            aria-label="Limpiar búsqueda">✕</button>
+  </div>
+
+  <!-- Lo que hay debajo del campo: solo productos que existen -->
+  <div class="sugerencias" *ngIf="hayAlgoQueMostrar">
+
+    <p class="sugerencias__cargando" *ngIf="cargando && !productos.length">
+      Buscando…
+    </p>
+
+    <button type="button" class="sugerencia"
+            *ngFor="let p of productos; let i = index"
+            [class.sugerencia--activa]="i === activo"
+            (mouseenter)="activo = i"
+            (click)="irAProducto(p)">
+      <img class="sugerencia__foto"
+           [src]="(p.imagenUrl | imagen:'miniatura') || 'assets/images/placeholder.png'"
+           [alt]="p.nombre">
+
+      <span class="sugerencia__texto">{{ p.nombre }}</span>
+      <span class="sugerencia__precio">${{ p.precioMenudeo }}</span>
+    </button>
+
+    <!-- Sin resultados, pero se parece a algo que sí existe -->
+    <div class="correccion" *ngIf="correccion && !productos.length">
+      <span>No encontré «{{ texto }}». ¿Quisiste decir </span>
+      <button type="button" (click)="usarCorreccion()">{{ correccion }}</button>
+      <span>?</span>
+    </div>
+
+    <p class="sugerencias__nada"
+       *ngIf="!cargando && !productos.length && !correccion">
+      No encontré productos con eso. Prueba con otra palabra.
+    </p>
+  </div>
+</div>

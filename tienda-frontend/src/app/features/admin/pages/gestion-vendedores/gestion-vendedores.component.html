@@ -37,7 +37,7 @@
             <div class="form-group">
                 <label for="f-whatsapp">WhatsApp del negocio</label>
                 <input id="f-whatsapp" type="tel" [(ngModel)]="form.whatsappNumero"
-                    (ngModelChange)="alEscribirTelefono('whatsappNumero')"
+                    (input)="alEscribirTelefono('whatsappNumero', $event)"
                     (blur)="limpiarTelefono('whatsappNumero')"
                     maxlength="20" autocomplete="off"
                     [class.input--error]="errorVisible('whatsappNumero')"
@@ -59,7 +59,7 @@
                 <label for="f-aviso">Número para avisos <span
                         class="opcional">(opcional)</span></label>
                 <input id="f-aviso" type="tel" [(ngModel)]="form.numeroAviso"
-                    (ngModelChange)="alEscribirTelefono('numeroAviso')"
+                    (input)="alEscribirTelefono('numeroAviso', $event)"
                     (blur)="limpiarTelefono('numeroAviso')"
                     maxlength="20" autocomplete="off"
                     [class.input--error]="errorVisible('numeroAviso')"
@@ -90,7 +90,7 @@
                 <div class="form-group">
                     <label for="f-email">Correo</label>
                     <input id="f-email" type="email" [(ngModel)]="form.email"
-                        (ngModelChange)="alEscribirCorreo()"
+                        (input)="alEscribirCorreo($event)"
                         (blur)="limpiarCorreo()"
                         [class.input--error]="errorVisible('email')"
                         placeholder="Su correo, para entrar al panel"
@@ -162,7 +162,7 @@
                             class="opcional">(opcional)</span></label>
                     <input id="f-instancia" type="text"
                         [(ngModel)]="form.evolutionInstance"
-                        (ngModelChange)="alEscribirInstancia()"
+                        (input)="alEscribirInstancia($event)"
                         (blur)="limpiarInstancia()"
                         [class.input--error]="errorVisible('evolutionInstance')"
                         placeholder="Se llena solo con el nombre" maxlength="60"

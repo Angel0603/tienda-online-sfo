@@ -70,6 +70,42 @@ namespace tienda_backend.Controllers
         }
 
         /// <summary>
+        /// Reemplaza los productos de un carrito ya guardado.
+        ///
+        /// Hace falta porque el cliente puede volver al catálogo y cambiar el
+        /// carrito después de haber tocado "pedir por WhatsApp" pero antes de
+        /// enviar el mensaje. El texto del mensaje lo arma la tienda con lo que
+        /// hay en pantalla, pero el bot no lee ese texto —cualquiera podría
+        /// editarlo—, sino que pide al backend qué trae el código. Sin esto, los
+        /// dos dejan de coincidir y el pedido sale con lo de antes.
+        ///
+        /// Se niega si algún vendedor ya cerró su pedido con este código: lo que
+        /// ya se vendió no se reescribe. La tienda entonces guarda lo nuevo con
+        /// un código aparte.
+        /// </summary>
+        [HttpPut("{codigo}")]
+        public async Task<IActionResult> Actualizar(
+            string codigo, [FromBody] GuardarCarritoRequest request)
+        {
+            var carrito = await BuscarVigenteAsync(codigo);
+            if (carrito == null)
+                return NotFound(new { message = "Carrito no encontrado o expirado" });
+
+            if (LeerUsados(carrito).Count > 0)
+                return Conflict(new { message = "Ese carrito ya tiene un pedido hecho." });
+
+            carrito.ItemsJson = JsonSerializer.Serialize(request.Items);
+            carrito.Total = request.Total;
+
+            // El plazo se cuenta desde el último cambio: el cliente sigue aquí
+            carrito.ExpiraEn = DateTime.UtcNow.AddHours(48);
+
+            await _context.SaveChangesAsync();
+
+            return Ok(new GuardarCarritoResponse { Codigo = carrito.Codigo });
+        }
+
+        /// <summary>
         /// El carrito completo, agrupado por vendedor. Lo usa la tienda para mostrar
         /// el carrito separado, con su subtotal y su botón de WhatsApp por grupo.
         /// </summary>
@@ -214,6 +250,16 @@ namespace tienda_backend.Controllers
                 .Where(p => ids.Contains(p.Id))
                 .ToListAsync();
 
+            // El mayoreo se alcanza sumando las presentaciones del mismo producto:
+            // tres audífonos del mismo modelo son tres piezas aunque uno sea
+            // morado y dos verdes. Es el mismo criterio que usa PedidoService al
+            // crear el pedido; contarlo por color aquí hacía que el bot
+            // confirmara un precio y el pedido se cobrara otro.
+            var piezasPorGrupo = productos
+                .Where(p => p.GrupoId != null)
+                .GroupBy(p => p.GrupoId!.Value)
+                .ToDictionary(g => g.Key, g => g.Sum(p => cantidades[p.Id]));
+
             var grupos = new List<GrupoVendedorResponse>();
 
             foreach (var porVendedor in productos
@@ -231,7 +277,12 @@ namespace tienda_backend.Controllers
                 foreach (var producto in porVendedor)
                 {
                     var cantidad = cantidades[producto.Id];
-                    var esMayoreo = producto.CantidadMayoreo > 0 && cantidad >= producto.CantidadMayoreo;
+
+                    var piezas = producto.GrupoId != null
+                        ? piezasPorGrupo[producto.GrupoId.Value]
+                        : cantidad;
+
+                    var esMayoreo = producto.CantidadMayoreo > 0 && piezas >= producto.CantidadMayoreo;
                     var precio = esMayoreo ? producto.PrecioMayoreo : producto.PrecioMenudeo;
 
                     grupo.Items.Add(new ItemCarritoResponse

@@ -5,6 +5,22 @@ import { Producto } from '../models/producto.model';
 import { DetalleProducto } from '../models/detalle-producto.model';
 import { environment } from '../../../environments/environment';
 
+/** Un producto como lo muestra el buscador mientras se escribe. */
+export interface SugerenciaProducto {
+  id: string;
+  nombre: string;
+  imagenUrl: string;
+  precioMenudeo: number;
+  resumenAtributos: string;
+}
+
+export interface Sugerencias {
+  productos: SugerenciaProducto[];
+
+  /** Lo que probablemente quiso escribir, cuando no hubo resultados. */
+  sugerencia: string | null;
+}
+
 export interface ProductosPaginados {
   total: number;
   pagina: number;
@@ -31,7 +47,8 @@ export class ProductosService {
     pagina = 1,
     porPagina = 20,
     categoriaId?: string,
-    vendedorId?: string
+    vendedorId?: string,
+    busqueda?: string
   ): Observable<ProductosPaginados> {
     let params = new HttpParams()
       .set('pagina', pagina)
@@ -39,8 +56,21 @@ export class ProductosService {
 
     if (categoriaId) params = params.set('categoriaId', categoriaId);
     if (vendedorId) params = params.set('vendedorId', vendedorId);
+    if (busqueda) params = params.set('busqueda', busqueda);
 
     return this.http.get<ProductosPaginados>(this.apiUrl, { params });
+  }
+
+  /**
+   * Lo que se muestra debajo del buscador mientras el cliente escribe.
+   *
+   * Pocos productos y, si no hubo ninguno, la corrección de lo que escribió.
+   */
+  getSugerencias(q: string, vendedorId?: string): Observable<Sugerencias> {
+    let params = new HttpParams().set('q', q);
+    if (vendedorId) params = params.set('vendedorId', vendedorId);
+
+    return this.http.get<Sugerencias>(`${this.apiUrl}/sugerencias`, { params });
   }
 
   getById(id: string): Observable<Producto> {

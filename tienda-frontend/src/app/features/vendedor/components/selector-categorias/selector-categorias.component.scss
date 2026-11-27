@@ -116,7 +116,7 @@
 
   // En el teléfono ocupa toda la pantalla: una ventanita pequeña en un móvil
   // se siente estrecha y obliga a hacer zoom.
-  @media (max-width: 600px) {
+  @media (max-width: 640px) {
     padding: 0;
     align-items: flex-end;
   }
@@ -132,7 +132,7 @@
     overflow: hidden;
     box-shadow: 0 10px 50px rgba(0, 0, 0, 0.3);
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       max-width: none;
       height: 92vh;
       max-height: none;

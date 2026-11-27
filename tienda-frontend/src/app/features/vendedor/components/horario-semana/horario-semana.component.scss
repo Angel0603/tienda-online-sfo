@@ -154,7 +154,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .horario__nombre { min-width: 4.5rem; font-size: 0.95rem; }
   .horario__horas { gap: 0.5rem; }
   .horario__copiar { flex-basis: 100%; text-align: left; }

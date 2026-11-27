@@ -1,0 +1,56 @@
+.migas {
+  margin-bottom: 1rem;
+
+  &__lista {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.82rem;
+  }
+
+  &__paso {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  &__enlace {
+    color: var(--texto-suave, #6b7280);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--texto, #1a1a2e);
+      text-decoration: underline;
+    }
+  }
+
+  // Dónde estás: se distingue sin gritar
+  &__actual {
+    color: var(--texto, #1a1a2e);
+    font-weight: 600;
+
+    // Un nombre de producto largo no debe empujar la línea entera
+    max-width: 40ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__flecha {
+    color: #c9cbd1;
+  }
+}
+
+@media (max-width: 640px) {
+  .migas {
+    margin-bottom: 0.75rem;
+
+    &__lista { font-size: 0.78rem; }
+    &__actual { max-width: 22ch; }
+  }
+}

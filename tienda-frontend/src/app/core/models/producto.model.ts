@@ -14,6 +14,16 @@ export interface Producto {
    * imagenUrl, que es la primera de la lista.
    */
   imagenes?: string[];
+
+  /**
+   * True si a las fotos se les quitó el fondo.
+   *
+   * Solo cambia cómo se pintan: un recorte sobre blanco se ve flotando, y con
+   * un fondo tenue detrás el objeto se ve asentado. No se puede deducir de la
+   * imagen, así que viene marcado desde que el vendedor la subió.
+   */
+  sinFondo?: boolean;
+
   precioMenudeo: number;
   precioMayoreo: number;
   cantidadMayoreo: number;

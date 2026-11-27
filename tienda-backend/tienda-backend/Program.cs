@@ -22,6 +22,10 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<PedidoService>();
 builder.Services.AddScoped<CategoriaSeeder>();
 
+// Rellena el índice de búsqueda de los productos que se crearon antes de que
+// existiera la columna
+builder.Services.AddScoped<BuscadorSeeder>();
+
 // Las opciones de entrega se generan del perfil del vendedor
 builder.Services.AddScoped<OpcionesEntregaSync>();
 builder.Services.AddHostedService<CancelacionPedidosService>();
@@ -159,6 +163,17 @@ using (var scope = app.Services.CreateScope())
         registro.LogError(ex,
             "No se pudieron sembrar las categorías. Si la base no tiene las columnas " +
             "nuevas, falta aplicar la migración (Update-Database).");
+    }
+
+    // Aparte del anterior: que falle uno no debe impedir el otro
+    try
+    {
+        var buscador = scope.ServiceProvider.GetRequiredService<BuscadorSeeder>();
+        await buscador.RellenarAsync();
+    }
+    catch (Exception ex)
+    {
+        registro.LogError(ex, "No se pudo rellenar el índice de búsqueda de los productos.");
     }
 }
 

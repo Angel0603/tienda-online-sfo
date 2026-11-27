@@ -1,0 +1,20 @@
+<nav class="migas" aria-label="Dónde estás" *ngIf="migas.length">
+  <ol class="migas__lista">
+    <li class="migas__paso" *ngFor="let m of migas; let i = index">
+
+      <a class="migas__enlace" *ngIf="destino(m) && !esUltima(i)"
+         [routerLink]="destino(m)"
+         [queryParams]="m.params || null">
+        {{ m.texto }}
+      </a>
+
+      <!-- La última no es enlace: ya estás ahí -->
+      <span class="migas__actual" *ngIf="!destino(m) || esUltima(i)"
+            [attr.aria-current]="esUltima(i) ? 'page' : null">
+        {{ m.texto }}
+      </span>
+
+      <span class="migas__flecha" *ngIf="!esUltima(i)" aria-hidden="true">›</span>
+    </li>
+  </ol>
+</nav>

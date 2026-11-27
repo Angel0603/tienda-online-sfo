@@ -3,6 +3,7 @@ import { Subscription } from 'rxjs';
 import { PerfilService } from '../../../../core/services/perfil.service';
 import { CloudinaryService } from '../../../../core/services/cloudinary.service';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
+import { Miga } from '../../../../shared/components/migas/migas.component';
 import {
   GuardarPerfil,
   HorarioDia,
@@ -104,6 +105,11 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
 
     this.cloudinary.borrarPorToken(token).subscribe({ error: () => { } });
   }
+
+  readonly migas: Miga[] = [
+    { texto: 'Panel', enlace: '/vendedor' },
+    { texto: 'Mi perfil' }
+  ];
 
   // ── Carga y guardado ──────────────────────────
 

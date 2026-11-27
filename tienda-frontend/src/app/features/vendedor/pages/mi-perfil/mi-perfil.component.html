@@ -1,5 +1,7 @@
 <div class="perfil">
 
+  <app-migas [migas]="migas"></app-migas>
+
   <header class="perfil__encabezado">
     <div>
       <h1 class="perfil__titulo">Mi perfil</h1>
@@ -9,12 +11,22 @@
       </p>
     </div>
 
-    <a class="perfil__enlace"
-       *ngIf="urlPublica"
-       (click)="copiarUrl()"
-       title="Copiar el enlace de tu página">
-      🔗 Tu página: /tienda/{{ perfil?.slug }}
-    </a>
+    <!-- Un enlace de verdad: se abre, se copia con clic derecho y el
+         navegador lo trata como lo que es. Copiar va aparte. -->
+    <div class="perfil__pagina" *ngIf="urlPublica">
+      <a class="perfil__enlace"
+         [href]="urlPublica"
+         target="_blank" rel="noopener"
+         title="Abrir tu página en otra pestaña">
+        🔗 /tienda/{{ perfil?.slug }}
+      </a>
+
+      <button type="button" class="perfil__copiar"
+              (click)="copiarUrl()"
+              title="Copiar el enlace para mandarlo por WhatsApp">
+        Copiar
+      </button>
+    </div>
   </header>
 
   <p class="perfil__cargando" *ngIf="cargando">Cargando tu perfil…</p>
@@ -22,14 +34,14 @@
   <ng-container *ngIf="!cargando && perfil">
 
     <!-- Pendientes: qué le falta, en palabras -->
-    <div class="pendientes" *ngIf="perfil.pendientes?.length">
+    <div class="pendientes" *ngIf="perfil.pendientes.length">
       <h2 class="pendientes__titulo">Para que tu perfil quede completo</h2>
       <ul class="pendientes__lista">
         <li *ngFor="let p of perfil.pendientes">{{ p }}</li>
       </ul>
     </div>
 
-    <div class="listo" *ngIf="!perfil.pendientes?.length">
+    <div class="listo" *ngIf="!perfil.pendientes.length">
       ✅ Tu perfil está completo. El chatbot ya puede responder por ti.
     </div>
 
@@ -43,7 +55,7 @@
       <button type="button" [class.pestanas__activa]="seccion === 'locales'"
               (click)="seccion = 'locales'">
         Locales y horarios
-        <span class="pestanas__cuenta" *ngIf="perfil.locales?.length">{{ perfil.locales.length }}</span>
+        <span class="pestanas__cuenta" *ngIf="perfil.locales.length">{{ perfil.locales.length }}</span>
       </button>
       <button type="button" [class.pestanas__activa]="seccion === 'entregas'"
               (click)="seccion = 'entregas'">Entregas</button>
@@ -127,7 +139,7 @@
         </button>
       </div>
 
-      <div class="locales" *ngIf="perfil.locales?.length">
+      <div class="locales" *ngIf="perfil.locales.length">
         <article class="local" *ngFor="let l of perfil.locales"
                  [class.local--apagado]="!l.activo">
 
@@ -155,7 +167,7 @@
         </article>
       </div>
 
-      <p class="vacio" *ngIf="!perfil.locales?.length">
+      <p class="vacio" *ngIf="!perfil.locales.length">
         Todavía no agregas ningún local.
       </p>
 

@@ -1,7 +1,9 @@
 <div class="producto-card" *ngIf="producto">
   <!-- Toda la zona de la foto y el nombre lleva al detalle, donde están las
        otras presentaciones y la descripción completa -->
-  <a class="producto-card__imagen" [routerLink]="['/catalogo', producto.id]">
+  <a class="producto-card__imagen"
+     [class.producto-card__imagen--sin-fondo]="producto.sinFondo"
+     [routerLink]="['/catalogo', producto.id]">
     <img [src]="(producto.imagenUrl | imagen) || 'assets/images/placeholder.png'"
          [alt]="producto.nombre">
     <span class="producto-card__badge" *ngIf="!producto.disponible">Agotado</span>

@@ -201,17 +201,46 @@ export class GestionVendedoresComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Filtra el teléfono mientras se escribe: solo dígitos y separadores.
+   * Filtra lo que se teclea, corrigiendo también lo que se ve en pantalla.
+   *
+   * Tiene que escribir sobre input.value y no solo sobre el modelo: cuando se
+   * cambia el valor dentro del evento, Angular deja el modelo limpio pero el
+   * campo sigue mostrando lo que la persona tecleó. El resultado era un campo
+   * que aparentaba aceptar letras aunque por dentro ya las hubiera quitado.
+   *
+   * Devuelve el texto limpio para que cada campo lo guarde donde va.
+   */
+  private filtrarEnVivo(evento: Event, filtro: (v: string) => string): string {
+    const input = evento.target as HTMLInputElement;
+    const limpio = filtro(input.value);
+
+    if (limpio !== input.value) {
+      const alFinal = input.selectionStart === input.value.length;
+      input.value = limpio;
+
+      // Si estaba escribiendo al final, el cursor se queda al final; si estaba
+      // corrigiendo en medio, se respeta donde estaba
+      if (!alFinal) {
+        const posicion = Math.min(input.selectionStart ?? limpio.length, limpio.length);
+        input.setSelectionRange(posicion, posicion);
+      }
+    }
+
+    return limpio;
+  }
+
+  /**
+   * Solo dígitos y separadores mientras se escribe.
    *
    * Avisar al final no basta si el campo deja teclear un nombre completo: para
    * cuando aparece el error, ya se perdió el tiempo de escribirlo.
    */
-  alEscribirTelefono(campo: 'whatsappNumero' | 'numeroAviso'): void {
-    this.form[campo] = filtrarTelefono(this.form[campo]);
+  alEscribirTelefono(campo: 'whatsappNumero' | 'numeroAviso', evento: Event): void {
+    this.form[campo] = this.filtrarEnVivo(evento, filtrarTelefono);
   }
 
-  alEscribirCorreo(): void {
-    this.form.email = filtrarCorreo(this.form.email);
+  alEscribirCorreo(evento: Event): void {
+    this.form.email = this.filtrarEnVivo(evento, filtrarCorreo);
   }
 
   /**
@@ -268,10 +297,10 @@ export class GestionVendedoresComponent implements OnInit, OnDestroy {
     }
   }
 
-  alEscribirInstancia(): void {
+  alEscribirInstancia(evento: Event): void {
     // Mayúsculas, acentos y signos se corrigen en el momento: el campo nunca
     // llega a mostrar algo que el backend no aceptaría
-    this.form.evolutionInstance = filtrarInstancia(this.form.evolutionInstance);
+    this.form.evolutionInstance = this.filtrarEnVivo(evento, filtrarInstancia);
     this.instanciaManual = this.form.evolutionInstance.length > 0;
   }
 

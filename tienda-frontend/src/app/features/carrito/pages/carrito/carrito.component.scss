@@ -36,7 +36,7 @@
     grid-template-columns: 1fr 300px;
     gap: 2rem;
 
-    @media (max-width: 768px) {
+    @media (max-width: 860px) {
       grid-template-columns: 1fr;
     }
   }
@@ -209,7 +209,7 @@
     align-items: center;
     gap: 1rem;
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       flex-direction: column;
       align-items: stretch;
     }

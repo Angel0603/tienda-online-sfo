@@ -1,7 +1,8 @@
 .gestion-vendedores {
-  max-width: 1100px;
+  // El mismo ancho y los mismos márgenes que el resto de la tienda
+  max-width: var(--ancho-contenido);
   margin: 0 auto;
-  padding: 2rem 1.5rem;
+  padding: 2rem var(--margen-lateral);
 
   &__header {
     display: flex;
@@ -59,7 +60,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
 
-  @media (max-width: 600px) {
+  @media (max-width: 640px) {
     grid-template-columns: 1fr;
   }
 }
