@@ -188,6 +188,34 @@
     line-height: 1.4;
   }
 
+  // Un aviso dentro del campo: no impide guardar, pero el vendedor tiene que
+  // enterarse de que ese número no le va a servir
+  &__ayuda--alerta {
+    margin: 0.4rem 0 0;
+    color: #92400e;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 0.5rem 0.7rem;
+  }
+
+  // Un número con su unidad al lado. El "km" va fuera del input y no en el
+  // placeholder: el placeholder desaparece en cuanto se escribe, justo cuando
+  // el vendedor querría comprobar si puso kilómetros o metros.
+  &__unidad {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    input { flex: 1; }
+
+    em {
+      font-style: normal;
+      font-size: 0.9rem;
+      color: #6b7280;
+    }
+  }
+
   &__contador {
     display: block;
     text-align: right;
@@ -198,6 +226,7 @@
 
   input[type='text'],
   input[type='number'],
+  input[type='tel'],
   textarea {
     width: 100%;
     box-sizing: border-box;

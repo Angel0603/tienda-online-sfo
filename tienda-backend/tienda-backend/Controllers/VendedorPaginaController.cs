@@ -59,6 +59,7 @@ namespace tienda_backend.Controllers
                 WhatsappNumero = Telefono.ConLada(vendedor.WhatsappNumero),
                 HaceEntregas = vendedor.HaceEntregas,
                 ZonaEntrega = vendedor.ZonaEntrega,
+                RadioEntregaKm = vendedor.RadioEntregaKm,
                 CostoEntrega = vendedor.CostoEntrega,
                 PedidoMinimo = vendedor.PedidoMinimo,
                 HorariosEntrega = Horarios.Leer(vendedor.HorariosEntregaJson)
@@ -128,6 +129,7 @@ namespace tienda_backend.Controllers
                 AnioInicio = vendedor.AnioInicio,
                 HaceEntregas = vendedor.HaceEntregas,
                 ZonaEntrega = vendedor.ZonaEntrega,
+                RadioEntregaKm = vendedor.RadioEntregaKm,
                 CostoEntrega = vendedor.CostoEntrega,
                 PedidoMinimo = vendedor.PedidoMinimo,
                 HorariosEntrega = Horarios.Leer(vendedor.HorariosEntregaJson)

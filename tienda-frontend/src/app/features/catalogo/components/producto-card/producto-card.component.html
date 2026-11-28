@@ -6,12 +6,20 @@
      [routerLink]="['/catalogo', producto.id]">
     <img [src]="(producto.imagenUrl | imagen) || 'assets/images/placeholder.png'"
          [alt]="producto.nombre">
-    <span class="producto-card__badge" *ngIf="!producto.disponible">Agotado</span>
+    <!-- Agotado es quedarse sin piezas. Apagado es que el vendedor lo quitó,
+         y entonces ni siquiera llega al catálogo: solo se ve en su panel. -->
+    <span class="producto-card__badge" *ngIf="producto.existencias === 0">Agotado</span>
+
+    <span class="producto-card__badge producto-card__badge--gris"
+          *ngIf="!producto.disponible && producto.existencias !== 0">
+      No se ofrece
+    </span>
 
     <!-- Solo cuando quedan pocas: decirlo siempre sería ruido, y con muchas
          piezas el número no le aporta nada al cliente -->
     <span class="producto-card__badge"
-          *ngIf="producto.disponible && producto.existencias != null && producto.existencias <= 5">
+          *ngIf="producto.disponible && producto.existencias != null
+                 && producto.existencias > 0 && producto.existencias <= 5">
       Últimas {{ producto.existencias }}
     </span>
   </a>
@@ -50,7 +58,7 @@
               aria-label="Agregar uno">+</button>
     </div>
     <button class="btn-agregar"
-            [disabled]="!producto.disponible || todoEnCarrito"
+            [disabled]="!producto.disponible || producto.existencias === 0 || todoEnCarrito"
             (click)="agregarAlCarrito()">
       {{ todoEnCarrito ? 'Ya está todo en tu carrito' : 'Agregar al carrito' }}
     </button>

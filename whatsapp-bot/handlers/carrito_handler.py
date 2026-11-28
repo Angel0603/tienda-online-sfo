@@ -9,7 +9,8 @@ from services.texto import (normalizar, limpiar, es_si, es_no, es_cancelar, dire
                             normalizar_telefono_mx, formato_telefono)
 from services.tienda import url_tienda
 from services.perfil import (perfil_actual, local_de_opcion, punto_de_local,
-                             texto_recogida, dia_abierto, dias_abiertos_desde)
+                             texto_recogida, dia_abierto, dias_abiertos_desde,
+                             fuera_de_radio, radio_entrega_km)
 from services.registro import registrar_no_entendido
 
 PALABRAS_DOMICILIO = ["domicilio", "entrega", "casa", "3", "tres"]
@@ -200,7 +201,7 @@ async def _manejar_confirmar_alterno(telefono: str, mensaje: str, sesion: dict):
 
     if es_si(mensaje):
         sesion["numero_alterno"] = anterior
-    elif _dice_que_no(mensaje):
+    elif _rechaza_anterior(mensaje):
         sesion["numero_alterno"] = None
     else:
         numero = normalizar_telefono_mx(mensaje.strip())
@@ -233,7 +234,16 @@ async def _pedir_direccion(telefono: str, sesion: dict):
 
     anterior = await _cargar_ultima(telefono, sesion)
 
-    if anterior.get("direccion"):
+    # La dirección de la vez pasada solo se ofrece si todavía entra en el área
+    # de reparto: el vendedor pudo haber recortado su radio desde entonces, y
+    # ofrecerle al cliente un domicilio que ahora se va a rechazar al confirmar
+    # sería hacerle perder el pedido dos veces. El número alterno sí se sigue
+    # reutilizando, que es de la persona y no del domicilio.
+    hay_direccion = bool(anterior.get("direccion")) and await fuera_de_radio(
+        anterior.get("lat"), anterior.get("lng")
+    ) is None
+
+    if hay_direccion:
         sesion["estado"] = "esperando_confirmar_direccion"
         guardar_sesion(telefono, sesion)
 
@@ -387,6 +397,26 @@ def _dice_que_no(mensaje: str) -> bool:
     return 0 < len(tokens) <= 3 and any(t in NEGATIVAS for t in tokens)
 
 
+def _rechaza_anterior(mensaje: str) -> bool:
+    """
+    True si el cliente está rechazando el dato de la vez pasada.
+
+    Es más amplio que _dice_que_no porque aquí la pregunta es cerrada —sí,
+    cambiar, o el dato nuevo— y la gente contesta con frases: "no en otra
+    direccion", "no, mejor otra", "no esa ya no es". Con el límite de tres
+    palabras esas respuestas se colaban como si fueran la dirección nueva, y
+    el pedido salía con *Dirección: no en otra direccion*.
+
+    La regla es la negación al principio: nadie empieza a dictar su domicilio
+    con "no". Lo peor que puede pasar es que alguien escriba "no tiene número,
+    casa azul" como dirección y se le pregunte una vez más, que es barato al
+    lado de guardar una dirección que no existe.
+    """
+    tokens = normalizar(mensaje).split()
+
+    return any(t in NEGATIVAS for t in tokens[:3])
+
+
 async def _manejar_confirmar_direccion(telefono: str, mensaje: str, sesion: dict):
     """
     Respuesta a "¿la misma dirección de la vez pasada?".
@@ -437,7 +467,7 @@ async def _manejar_confirmar_direccion(telefono: str, mensaje: str, sesion: dict
     sesion["estado"] = "esperando_direccion"
     guardar_sesion(telefono, sesion)
 
-    if _dice_que_no(mensaje):
+    if _rechaza_anterior(mensaje):
         await enviar_mensaje(telefono, PREGUNTA_DIRECCION)
         return
 
@@ -762,8 +792,64 @@ async def _mandar_tarjeta(telefono: str, sesion: dict) -> bool:
     )
 
 
+async def _avisar_lejos(telefono: str, sesion: dict, km: float, siguiente: str = ""):
+    """
+    Le dice al cliente que su ubicación queda fuera del área de reparto, y le
+    ofrece recoger en tienda.
+
+    Se avisa en el momento en que llega el punto y no al final del pedido: si
+    el límite se revisara al confirmar, el cliente habría escrito su nombre, su
+    referencia y su teléfono para que entonces le dijeran que no se puede.
+    """
+    perfil = await perfil_actual()
+    radio = radio_entrega_km(perfil)
+
+    partes = [
+        f"😕 Esa ubicación está a unos *{km:.0f} km* de la tienda"
+        + (f", y solo entregamos hasta *{radio} km* a la redonda." if radio else ".")
+    ]
+
+    # Los puntos de recogida, que son la salida real para un cliente lejano
+    opciones = sesion.get("opciones_entrega") or []
+    if not opciones:
+        try:
+            opciones = await get_opciones_entrega(sesion.get("vendedor_id")) or []
+            sesion["opciones_entrega"] = opciones
+            guardar_sesion(telefono, sesion)
+        except Exception:
+            opciones = []
+
+    recogidas = [o for o in opciones if o.get("tipo") == "RecogerEnTienda"]
+
+    if recogidas:
+        partes.append(
+            "Pero puedes pasar a recoger tu pedido:\n"
+            + "\n".join(f"• {o['nombre']}" for o in recogidas)
+        )
+
+    partes.append(
+        "Si tienes otra dirección más cerca, mándamela o envíame su ubicación 📎."
+    )
+
+    if siguiente:
+        partes.append(siguiente)
+
+    await enviar_mensaje(telefono, "\n\n".join(partes))
+
+
 async def _aceptar_ubicacion(telefono: str, sesion: dict, lat: float, lng: float,
                              texto: str = "", en_vivo: bool = False):
+    # Fuera del área de reparto no se guarda: una dirección a la que no se va a
+    # llegar no es mejor que ninguna, y el paso se queda donde está para que el
+    # cliente pueda mandar otra.
+    km = await fuera_de_radio(lat, lng)
+    if km is not None:
+        sesion["estado"] = "esperando_direccion"
+        sesion.pop("cambiables", None)
+        guardar_sesion(telefono, sesion)
+        await _avisar_lejos(telefono, sesion, km)
+        return
+
     sesion["direccion"] = _direccion_de_mapa(lat, lng, texto)
     sesion["lat"] = lat
     sesion["lng"] = lng
@@ -808,9 +894,31 @@ async def procesar_ubicacion(telefono: str, ubicacion: dict, sesion: dict):
         return
 
     direccion = _direccion_de_mapa(ubicacion["lat"], ubicacion["lng"], texto)
+    recoge = sesion.get("opcion_entrega_tipo") == "RecogerEnTienda"
+
+    # La pregunta del paso en que estaba, para repetírsela: el cliente mandó la
+    # ubicación en medio de otra cosa, y si solo se le contesta por el punto se
+    # queda sin saber qué le toca responder.
+    if estado == "esperando_nombre":
+        siguiente = PREGUNTA_NOMBRE
+    elif estado == "esperando_opcion_entrega":
+        siguiente = _texto_opciones(sesion)
+    elif estado == "esperando_fecha_recogida":
+        siguiente = "¿Qué día pasarás a recoger tu pedido?"
+    else:
+        siguiente = ""
+
+    # El área de reparto se revisa antes de guardar nada. No se revisa cuando
+    # el pedido es para recoger en tienda: ahí la distancia del cliente no
+    # importa, es él quien va.
+    if not recoge:
+        km = await fuera_de_radio(ubicacion["lat"], ubicacion["lng"])
+        if km is not None:
+            await _avisar_lejos(telefono, sesion, km, siguiente)
+            return
+
     sesion["lat"] = ubicacion["lat"]
     sesion["lng"] = ubicacion["lng"]
-    recoge = sesion.get("opcion_entrega_tipo") == "RecogerEnTienda"
 
     # Todavía no se sabe si habrá entrega a domicilio: se guarda aparte y se
     # usa en cuanto el cliente elija. Pisar `direccion` aquí la metería en un
@@ -818,13 +926,6 @@ async def procesar_ubicacion(telefono: str, ubicacion: dict, sesion: dict):
     if estado in ("esperando_nombre", "esperando_opcion_entrega", "esperando_fecha_recogida"):
         sesion["ubicacion_pendiente"] = direccion
         guardar_sesion(telefono, sesion)
-
-        if estado == "esperando_nombre":
-            siguiente = PREGUNTA_NOMBRE
-        elif estado == "esperando_opcion_entrega":
-            siguiente = _texto_opciones(sesion)
-        else:
-            siguiente = "¿Qué día pasarás a recoger tu pedido?"
 
         guardada = (
             "📍 Guardé tu ubicación."
@@ -896,11 +997,11 @@ async def _mostrar_resumen(telefono: str, sesion: dict):
 
         entrega_info = f"🏪 *Recoger en:* {opcion_nombre}"
         if local.get("direccion"):
-            entrega_info += f"\n\n📍 {local['direccion']}"
+            entrega_info += f"\n📍 {local['direccion']}"
         if local.get("referencia"):
-            entrega_info += f"\n\n📌 {local['referencia']}"
+            entrega_info += f"\n📌 {local['referencia']}"
 
-        entrega_info += f"\n\n📅 *Fecha de recogida:* {_fecha_bonita(fecha_recogida)}"
+        entrega_info += f"\n📅 *Fecha de recogida:* {_fecha_bonita(fecha_recogida)}"
     else:
         entrega_info = f"🚚 *Entrega a domicilio*\n\n📍 *Dirección:* {direccion}\n"
         # Solo mostrar referencia si existe y no es "no"
@@ -1017,12 +1118,30 @@ async def _confirmar_pedido(telefono: str, sesion: dict):
 
         eliminar_sesion(telefono)
 
+        # El enlace lleva el código del pedido: el cliente toca y entra, sin
+        # teclear nada. Y es lo único que autoriza cambiar la entrega, así que
+        # conviene que lo conserve.
+        codigo_consulta = pedido.get("codigoConsulta")
+
+        if codigo_consulta:
+            seguimiento = (
+                f"Sigue tu pedido aquí:\n"
+                f"{url_tienda()}/mi-pedido?c={codigo_consulta}\n\n"
+                f"_Guarda este mensaje: desde ese enlace puedes ver tu pedido y "
+                f"corregir tus datos de entrega._"
+            )
+        else:
+            seguimiento = (
+                f"Puedes consultar el estado de tu pedido en:\n"
+                f"{url_tienda()}/mi-pedido\n\n"
+                f"Necesitarás tu número de pedido y los *últimos 4 dígitos de tu "
+                f"número de WhatsApp*."
+            )
+
         await enviar_mensaje(
             telefono,
             f"✅ ¡Pedido confirmado! Tu número de pedido es *#{pedido.get('numeroPedido', '')}*\n\n"
-            f"Puedes consultar el estado de tu pedido en:\n"
-            f" {url_tienda()}/mi-pedido\n\n"
-            f"Necesitarás tu número de pedido y los *últimos 4 dígitos de tu número de WhatsApp*.\n\n"
+            f"{seguimiento}\n\n"
             f"Te avisamos cuando esté listo. ¡Gracias! 🙌"
             f"{recordatorio}"
         )

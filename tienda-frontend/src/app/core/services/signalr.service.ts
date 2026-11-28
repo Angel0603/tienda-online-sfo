@@ -19,6 +19,14 @@ export class SignalrService {
   private _nuevoPedido = new Subject<Pedido>();
   nuevoPedido$ = this._nuevoPedido.asObservable();
 
+  /**
+   * Un pedido que cambió: hoy, porque el cliente corrigió su entrega desde la
+   * consulta pública. Va aparte de nuevoPedido$ porque la pantalla hace cosas
+   * distintas — uno se agrega arriba, el otro reemplaza al que ya estaba.
+   */
+  private _pedidoActualizado = new Subject<Pedido>();
+  pedidoActualizado$ = this._pedidoActualizado.asObservable();
+
   /** Para poder mostrar "en vivo" o "sin conexión" en la pantalla. */
   private _conectado = new BehaviorSubject<boolean>(false);
   conectado$ = this._conectado.asObservable();
@@ -45,6 +53,10 @@ export class SignalrService {
 
     this.hubConnection.on('NuevoPedido', (pedido: Pedido) => {
       this._nuevoPedido.next(pedido);
+    });
+
+    this.hubConnection.on('PedidoActualizado', (pedido: Pedido) => {
+      this._pedidoActualizado.next(pedido);
     });
 
     this.hubConnection.onreconnected(() => this._conectado.next(true));

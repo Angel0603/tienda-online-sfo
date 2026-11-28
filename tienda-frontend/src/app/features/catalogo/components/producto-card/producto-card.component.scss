@@ -53,6 +53,12 @@
     font-weight: 500;
   }
 
+  // Apagado por el vendedor: es un estado administrativo, no una alarma para
+  // el cliente, así que no va en rojo
+  &__badge--gris {
+    background: #6b7280;
+  }
+
   &__info {
     padding: 1rem;
     flex: 1;

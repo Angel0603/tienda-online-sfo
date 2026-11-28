@@ -30,6 +30,33 @@ export class PedidosService {
     });
   }
 
+  /**
+   * El cliente corrige sus datos de entrega desde la consulta pública.
+   *
+   * Exige el código del enlace, no el número con los cuatro dígitos: eso son
+   * diez mil combinaciones y aquí se está autorizando desviar una entrega.
+   *
+   * Solo se mandan los campos que quiere cambiar: un campo ausente es "no lo
+   * toques" y una cadena vacía es "bórralo".
+   */
+  cambiarEntrega(
+    codigo: string,
+    cambios: {
+      enlaceMapa?: string;
+      referencia?: string;
+      numeroAlterno?: string;
+      latitud?: number;
+      longitud?: number;
+    }
+  ): Observable<Pedido> {
+    return this.http.put<Pedido>(`${this.apiUrl}/consulta/${codigo}/entrega`, cambios);
+  }
+
+  /** El pedido por el código de su enlace: el camino normal, sin teclear nada. */
+  consultarPorCodigo(codigo: string): Observable<Pedido> {
+    return this.http.get<Pedido>(`${this.apiUrl}/consulta/${codigo}`);
+  }
+
   enviarAviso(id: string, mensaje: string): Observable<{ aviso: Aviso; enviado: boolean }> {
     return this.http.post<{ aviso: Aviso; enviado: boolean }>(
       `${this.apiUrl}/${id}/avisos`,

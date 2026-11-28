@@ -343,6 +343,13 @@ namespace tienda_backend.Migrations
                     b.Property<Guid>("ClienteId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CodigoConsulta")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime?>("ConsultaBloqueadaHasta")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone");
 
@@ -350,12 +357,18 @@ namespace tienda_backend.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("EntregaEditada")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("FechaRecogida")
                         .HasColumnType("text");
+
+                    b.Property<int>("IntentosConsulta")
+                        .HasColumnType("integer");
 
                     b.Property<double?>("Latitud")
                         .HasColumnType("double precision");
@@ -386,6 +399,10 @@ namespace tienda_backend.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClienteId");
+
+                    b.HasIndex("CodigoConsulta")
+                        .IsUnique()
+                        .HasFilter("\"CodigoConsulta\" IS NOT NULL");
 
                     b.HasIndex("OpcionEntregaId");
 
@@ -551,6 +568,9 @@ namespace tienda_backend.Migrations
 
                     b.Property<decimal?>("PedidoMinimo")
                         .HasColumnType("decimal(10,2)");
+
+                    b.Property<int?>("RadioEntregaKm")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Rol")
                         .IsRequired()

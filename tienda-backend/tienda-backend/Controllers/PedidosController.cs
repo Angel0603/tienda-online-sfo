@@ -94,6 +94,52 @@ namespace tienda_backend.Controllers
             return Ok(pedido);
         }
 
+        /// <summary>
+        /// El cliente corrige sus datos de entrega desde la consulta pública.
+        ///
+        /// Exige el código del enlace que el bot le mandó por WhatsApp, no el
+        /// número de pedido con los cuatro dígitos: eso son diez mil
+        /// combinaciones, y aquí lo que está en juego es desviar una entrega.
+        ///
+        /// El vendedor se entera siempre: por WhatsApp si tiene número de
+        /// avisos, y en su panel en todo caso.
+        /// </summary>
+        [HttpPut("consulta/{codigo}/entrega")]
+        [EnableRateLimiting("consulta-pedido")]
+        public async Task<IActionResult> CambiarEntrega(
+            string codigo,
+            [FromBody] CambiarEntregaRequest request)
+        {
+            var (pedido, vendedorId, error) = await _pedidoService.CambiarEntregaPublicoAsync(
+                codigo, request);
+
+            if (pedido == null) return BadRequest(new { message = error });
+
+            // El panel se entera sin recargar. Va después de guardar: si el
+            // guardado fallara, el vendedor habría visto un cambio que no existe.
+            await _hubContext.Clients
+                .Group(vendedorId.ToString())
+                .SendAsync("PedidoActualizado", pedido);
+
+            return Ok(pedido);
+        }
+
+        /// <summary>
+        /// El pedido por el código de su enlace. Es el camino normal: el
+        /// cliente toca el enlace de WhatsApp y no teclea nada.
+        /// </summary>
+        [HttpGet("consulta/{codigo}")]
+        [EnableRateLimiting("consulta-pedido")]
+        public async Task<IActionResult> ConsultarPorCodigo(string codigo)
+        {
+            var pedido = await _pedidoService.ConsultarPorCodigoAsync(codigo);
+
+            if (pedido == null)
+                return NotFound(new { message = "Ese enlace no corresponde a ningún pedido." });
+
+            return Ok(pedido);
+        }
+
         [HttpPost("{id}/avisos")]
         [Authorize]
         public async Task<IActionResult> CrearAviso(Guid id, [FromBody] CrearAvisoRequest request)

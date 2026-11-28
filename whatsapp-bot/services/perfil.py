@@ -7,6 +7,7 @@ funciones de texto devuelven None y quien llama decide qué hacer (normalmente
 pasarle el chat al vendedor, que es mejor que inventar un horario).
 """
 
+import math
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -304,6 +305,10 @@ def texto_entregas(perfil: dict | None, url_tienda: str = "") -> str | None:
     if perfil.get("zonaEntrega"):
         lineas.append(f"• Zona: {perfil['zonaEntrega']}")
 
+    radio = radio_entrega_km(perfil)
+    if radio:
+        lineas.append(f"• Hasta {radio} km a la redonda")
+
     if perfil.get("costoEntrega"):
         lineas.append(f"• Costo: {perfil['costoEntrega']}")
 
@@ -511,3 +516,85 @@ def dias_abiertos_desde(horarios: list | None, desde, cuantos: int = 3) -> list[
             break
 
     return encontrados
+
+
+# ── Radio de reparto ──────────────────────────────────────────────────────────
+
+
+def radio_entrega_km(perfil: dict | None) -> int | None:
+    """Los kilómetros que reparte este vendedor, o None si no puso límite."""
+    if not perfil:
+        return None
+
+    try:
+        radio = int(perfil.get("radioEntregaKm") or 0)
+    except (TypeError, ValueError):
+        return None
+
+    return radio if radio > 0 else None
+
+
+def centro_reparto(perfil: dict | None) -> tuple[float, float] | None:
+    """
+    Desde dónde se mide el radio: el primer local con punto en el mapa.
+
+    Es el local principal, de donde sale el repartidor. El backend ya manda
+    solo los activos y en el orden que el vendedor acomodó, así que basta con
+    tomar el primero que traiga coordenadas.
+    """
+    if not perfil:
+        return None
+
+    for local in (perfil.get("locales") or []):
+        if not isinstance(local, dict):
+            continue
+        punto = punto_de_local(local)
+        if punto:
+            return punto
+
+    return None
+
+
+def distancia_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Distancia en línea recta entre dos puntos, en kilómetros (haversine)."""
+    radio_tierra = 6371.0
+
+    d_lat = math.radians(lat2 - lat1)
+    d_lng = math.radians(lng2 - lng1)
+
+    a = (math.sin(d_lat / 2) ** 2
+         + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2))
+         * math.sin(d_lng / 2) ** 2)
+
+    return radio_tierra * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+async def fuera_de_radio(lat, lng) -> float | None:
+    """
+    Los kilómetros a los que está ese punto si queda fuera del radio de reparto
+    del vendedor de este chat. None cuando sí entra.
+
+    También devuelve None en todos los casos en que no hay nada que medir: sin
+    radio configurado, sin coordenadas, o sin un local con punto en el mapa.
+    Un dato que falta no es motivo para rechazarle el pedido a un cliente; el
+    vendedor ve la dirección en su panel y decide.
+    """
+    if lat is None or lng is None:
+        return None
+
+    perfil = await perfil_actual()
+
+    radio = radio_entrega_km(perfil)
+    if not radio:
+        return None
+
+    centro = centro_reparto(perfil)
+    if not centro:
+        return None
+
+    try:
+        distancia = distancia_km(centro[0], centro[1], float(lat), float(lng))
+    except (TypeError, ValueError):
+        return None
+
+    return distancia if distancia > radio else None

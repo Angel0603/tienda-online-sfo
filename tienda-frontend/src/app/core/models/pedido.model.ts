@@ -34,6 +34,19 @@ export interface Pedido {
   total: number;
   creadoEn: Date;
   nombreOpcionEntrega?: string;
+
+  /** 'Domicilio' | 'RecogerEnTienda'. Vacío en pedidos viejos sin opción. */
+  tipoEntrega?: string;
+
+  /** True si el cliente ya usó su único cambio de datos de entrega. */
+  entregaEditada?: boolean;
+
+  /**
+   * El código del enlace. Solo llega si se entró por él: quien consulta con
+   * número y dígitos no lo recibe, y por eso no puede cambiar nada.
+   */
+  codigoConsulta?: string | null;
+
   fechaRecogida?: string;
   numeroAlterno?: string;
   avisos?: Aviso[];

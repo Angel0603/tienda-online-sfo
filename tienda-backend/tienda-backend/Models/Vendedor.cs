@@ -57,6 +57,19 @@ namespace tienda_backend.Models
         public string ZonaEntrega { get; set; } = string.Empty;
 
         /// <summary>
+        /// Distancia máxima de reparto en kilómetros, medida en línea recta
+        /// desde el local principal. Null = sin límite.
+        ///
+        /// Es el hermano comprobable de ZonaEntrega: "todo el municipio" le
+        /// sirve al cliente que lee la página, pero no hay forma de contrastarlo
+        /// con un punto del mapa, y el vendedor se enteraba de que el pedido
+        /// estaba a 85 km cuando ya lo tenía confirmado. El número vive aquí y
+        /// no en la configuración del bot porque cada vendedor llega hasta donde
+        /// llega: uno reparte en todo el municipio y otro solo en el centro.
+        /// </summary>
+        public int? RadioEntregaKm { get; set; }
+
+        /// <summary>
         /// Texto y no un número: lo más común es "depende de la zona" o "gratis
         /// arriba de $300", y un decimal obligaría a mentir.
         /// </summary>

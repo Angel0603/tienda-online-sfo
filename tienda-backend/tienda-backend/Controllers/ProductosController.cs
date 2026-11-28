@@ -47,10 +47,15 @@ namespace tienda_backend.Controllers
             pagina = Math.Max(1, pagina);
             porPagina = Math.Clamp(porPagina, 1, 100);
 
+            // "Se puede vender" son dos cosas: el interruptor del vendedor y
+            // que quede algo. Antes el inventario apagaba el interruptor al
+            // llegar a cero, y al reponer existencias el producto no volvía
+            // solo porque nadie se acordaba de encenderlo.
             var query = _context.Productos
                 .Include(p => p.ProductoCategorias)
                     .ThenInclude(pc => pc.Categoria)
-                .Where(p => p.Disponible && p.Vendedor.Activo)
+                .Where(p => p.Disponible && p.Vendedor.Activo
+                         && (p.Existencias == null || p.Existencias > 0))
                 .AsQueryable();
 
             if (vendedorId.HasValue)
@@ -142,7 +147,8 @@ namespace tienda_backend.Controllers
             limite = Math.Clamp(limite, 1, 12);
 
             var baseQuery = _context.Productos
-                .Where(p => p.Disponible && p.Vendedor.Activo);
+                .Where(p => p.Disponible && p.Vendedor.Activo
+                         && (p.Existencias == null || p.Existencias > 0));
 
             if (vendedorId.HasValue)
                 baseQuery = baseQuery.Where(p => p.VendedorId == vendedorId.Value);
@@ -215,7 +221,8 @@ namespace tienda_backend.Controllers
         private async Task<string?> QuizasQuisisteDecirAsync(string texto, Guid? vendedorId)
         {
             var nombres = _context.Productos
-                .Where(p => p.Disponible && p.Vendedor.Activo);
+                .Where(p => p.Disponible && p.Vendedor.Activo
+                         && (p.Existencias == null || p.Existencias > 0));
 
             if (vendedorId.HasValue)
                 nombres = nombres.Where(p => p.VendedorId == vendedorId.Value);
@@ -283,6 +290,8 @@ namespace tienda_backend.Controllers
             var hermanos = await _context.Productos
                 .Include(p => p.ProductoCategorias)
                     .ThenInclude(pc => pc.Categoria)
+                // Los agotados sí entran, tachados: ocultarlos haría creer que
+                // ese color no existe, y el cliente puede querer preguntarlo
                 .Where(p => p.GrupoId == producto.GrupoId
                          && (p.Disponible || p.Id == producto.Id))
                 .OrderBy(p => p.OrdenEnGrupo)

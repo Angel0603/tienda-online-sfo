@@ -82,8 +82,18 @@ namespace tienda_backend.Controllers
             vendedor.AnioInicio = req.AnioInicio;
             vendedor.LogoUrl = (req.LogoUrl ?? string.Empty).Trim();
 
+            var (aviso, errorAviso) = LeerNumeroAviso(req.NumeroAviso);
+            if (errorAviso != null) return BadRequest(new { error = errorAviso });
+
+            vendedor.NumeroAviso = aviso;
+
             vendedor.HaceEntregas = req.HaceEntregas;
             vendedor.ZonaEntrega = (req.ZonaEntrega ?? string.Empty).Trim();
+
+            // 0 o negativo es "sin límite", igual que vacío: así el vendedor
+            // puede quitar el radio borrando el campo sin tener que entender
+            // la diferencia entre cero y nada.
+            vendedor.RadioEntregaKm = req.RadioEntregaKm > 0 ? req.RadioEntregaKm : null;
             vendedor.CostoEntrega = (req.CostoEntrega ?? string.Empty).Trim();
             vendedor.PedidoMinimo = req.PedidoMinimo;
             vendedor.HorariosEntregaJson = SerializarHorarios(req.HorariosEntrega);
@@ -265,6 +275,36 @@ namespace tienda_backend.Controllers
             local.Longitud = null;
 
             return (true, string.Empty);
+        }
+
+        /// <summary>
+        /// Deja el número de avisos en diez dígitos, o null si viene vacío.
+        ///
+        /// Vacío es una respuesta válida y frecuente: quien atiende desde el
+        /// mismo WhatsApp del negocio no necesita segundo número, y ahí los
+        /// avisos no se mandan porque el bot se los estaría enviando a sí mismo.
+        /// </summary>
+        private static (string? numero, string? error) LeerNumeroAviso(string? crudo)
+        {
+            var digitos = new string((crudo ?? string.Empty).Where(char.IsDigit).ToArray());
+
+            if (digitos.Length == 0) return (null, null);
+
+            // Las mismas formas que acepta el resto del sistema: +52, el 1 de
+            // móvil y los prefijos viejos
+            if (digitos.Length > 10 && (digitos.StartsWith("044") || digitos.StartsWith("045")))
+                digitos = digitos[3..];
+            else if (digitos.Length > 10 && digitos.StartsWith("01"))
+                digitos = digitos[2..];
+
+            if (digitos.Length == 13 && digitos.StartsWith("521")) digitos = digitos[3..];
+            else if (digitos.Length == 12 && digitos.StartsWith("52")) digitos = digitos[2..];
+            else if (digitos.Length == 11 && digitos.StartsWith("1")) digitos = digitos[1..];
+
+            if (digitos.Length != 10)
+                return (null, "El número para avisos debe tener 10 dígitos.");
+
+            return (digitos, null);
         }
 
         private static string SerializarHorarios(List<HorarioDiaDto>? dtos)

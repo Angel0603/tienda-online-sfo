@@ -92,6 +92,23 @@ export class ListaPedidosComponent implements OnInit, OnDestroy {
       this.signalr.conectado$.subscribe(c => this.enVivo = c)
     );
 
+    // El cliente corrigió su entrega: se reemplaza en su sitio, sin moverlo de
+    // la lista ni volver a cargar. Que el aviso salte importa: el vendedor pudo
+    // tener ese pedido ya anotado para salir a repartir.
+    this.subs.push(
+      this.signalr.pedidoActualizado$.subscribe(pedido => {
+        const i = this.pedidos.findIndex(p => p.id === pedido.id);
+        if (i < 0) return;
+
+        this.pedidos[i] = this.aVista(pedido);
+        this.pedidos = [...this.pedidos];
+
+        this.notificaciones.advertencia(
+          `El pedido #${pedido.numeroPedido} cambió sus datos de entrega.`
+        );
+      })
+    );
+
     this.subs.push(
       this.signalr.nuevoPedido$.subscribe(pedido => {
         // Puede llegar repetido tras una reconexión: se comprueba antes de
