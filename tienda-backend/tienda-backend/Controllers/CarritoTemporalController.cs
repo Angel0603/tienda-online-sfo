@@ -291,7 +291,9 @@ namespace tienda_backend.Controllers
                         Nombre = producto.Nombre,
                         Cantidad = cantidad,
                         Precio = precio,
-                        Disponible = producto.Disponible
+                        // Agotado cuenta como no disponible: el carrito guardado
+                        // puede tener horas y el inventario se mueve
+                        Disponible = producto.Disponible && !producto.Agotado
                     });
 
                     grupo.Subtotal += precio * cantidad;

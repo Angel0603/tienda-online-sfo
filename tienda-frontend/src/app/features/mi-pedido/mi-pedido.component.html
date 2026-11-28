@@ -91,6 +91,10 @@
           <strong>Fecha de recogida:</strong> {{ fechaRecogida }}
         </p>
 
+        <p class="editar-ok" *ngIf="avisoGuardado">
+          ✅ Listo, le avisamos al vendedor.
+        </p>
+
         <!-- Para que el cliente llegue sin tener que buscar el chat de
              WhatsApp donde el bot le mandó la ubicación -->
         <div class="mapa-acciones" *ngIf="mapaUrl">
@@ -101,6 +105,116 @@
              [href]="comoLlegarUrl" target="_blank" rel="noopener">
             🧭 Cómo llegar
           </a>
+
+          <button type="button" class="btn-editar"
+                  *ngIf="puedeEditar && !editando"
+                  (click)="abrirEdicion()">
+            ✏️ Cambiar mis datos
+          </button>
+        </div>
+
+        <!-- Con el pedido en camino ya no se cambia solo: el repartidor salió
+             con la dirección anterior -->
+        <p class="editar-nota" *ngIf="yaCambio">
+          Ya hiciste tu cambio en este pedido. Si necesitas corregir algo más,
+          escríbele al vendedor por WhatsApp.
+        </p>
+
+        <p class="editar-nota" *ngIf="sinEnlace">
+          Para cambiar tus datos de entrega, abre el enlace que te mandamos por
+          WhatsApp al confirmar tu pedido. Desde aquí solo puedes consultarlo.
+        </p>
+
+        <p class="editar-nota" *ngIf="!puedeEditar && !yaCambio && !sinEnlace">
+          Tu pedido ya va en camino. Si necesitas cambiar algo, escríbele al
+          vendedor por WhatsApp.
+        </p>
+
+        <div class="editar" *ngIf="editando">
+          <h4>Cambiar mis datos de entrega</h4>
+
+          <!-- La dirección solo se cambia con un punto en el mapa. Un texto
+               escrito a mano no se puede comprobar, y es el destino de una
+               entrega: lo que el cliente quiera decir con palabras va en la
+               referencia, que acompaña al punto. -->
+          <p class="editar-aviso">
+            ⚠️ Solo puedes hacer esto <strong>una vez</strong>. Revisa bien antes
+            de guardar.
+          </p>
+
+          <p class="editar-ayuda" *ngIf="esDomicilio">
+            Para cambiar a dónde te lo llevamos, comparte tu ubicación o pega tu
+            enlace del mapa. Si solo quieres dar más señas, usa la referencia.
+          </p>
+
+          <!-- Lo más preciso primero: en un municipio sin nomenclatura, el
+               punto en el mapa vale más que cualquier dirección escrita -->
+          <div class="ubicar" *ngIf="esDomicilio">
+            <button type="button" class="btn-ubicar"
+                    (click)="usarMiUbicacion()" [disabled]="ubicando">
+              {{ ubicando ? 'Buscando tu ubicación...' : '📍 Usar mi ubicación actual' }}
+            </button>
+            <small *ngIf="avisoUbicacion"
+                   [class.ubicar__alerta]="precisionUbicacion !== null
+                                           && precisionUbicacion > PRECISION_ACEPTABLE">
+              {{ avisoUbicacion }}
+            </small>
+
+          </div>
+
+          <!-- El mapa es lo que cierra el hueco: el GPS del navegador se
+               equivoca por decenas de metros y el cliente solo puede cambiar
+               esto una vez, así que tiene que poder verlo y corregirlo -->
+          <app-mapa-punto *ngIf="esDomicilio && mapaLat != null && mapaLng != null"
+                          [lat]="mapaLat" [lng]="mapaLng"
+                          (movido)="alMoverPin($event)">
+          </app-mapa-punto>
+
+          <p class="editar-ayuda" *ngIf="esDomicilio && mapaLat == null">
+            Toca <strong>Usar mi ubicación actual</strong> o pega tu enlace para
+            ver el mapa y ajustar el punto.
+          </p>
+
+          <label *ngIf="esDomicilio">
+            <span>O pega tu enlace de Google Maps</span>
+            <input type="url" inputmode="url" [(ngModel)]="formEnlace"
+                   placeholder="https://maps.app.goo.gl/...">
+            <small>
+              Abre Google Maps, deja el punto justo en tu casa, toca
+              <strong>Compartir</strong> y pega aquí el enlace.
+            </small>
+          </label>
+
+          <label *ngIf="esDomicilio">
+            <span>Referencia</span>
+            <input type="text" [(ngModel)]="formReferencia"
+                   placeholder="Casa azul con portón negro">
+          </label>
+
+          <label>
+            <span>Número alterno</span>
+            <input type="tel" inputmode="tel" maxlength="20"
+                   [ngModel]="formAlterno"
+                   (input)="alEscribirAlterno($event)"
+                   placeholder="Déjalo vacío para no cambiarlo">
+          </label>
+
+          <p class="editar-error" *ngIf="errorEdicion">{{ errorEdicion }}</p>
+
+          <div class="editar-acciones">
+            <button type="button" class="btn-cancelar-edicion"
+                    (click)="cerrarEdicion()" [disabled]="guardando">
+              Cancelar
+            </button>
+            <button type="button" class="btn-quitar-alterno"
+                    (click)="quitarAlterno()" [disabled]="guardando">
+              Quitar mi número alterno
+            </button>
+            <button type="button" class="btn-guardar-edicion"
+                    (click)="guardarEntrega()" [disabled]="guardando">
+              {{ guardando ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
         </div>
       </div>
 

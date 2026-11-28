@@ -1,0 +1,9 @@
+<div class="mapa">
+  <p class="mapa__ayuda" *ngIf="ayuda">{{ ayuda }}</p>
+
+  <div #lienzo class="mapa__lienzo" [style.height.px]="alto"></div>
+
+  <p class="mapa__coords" *ngIf="lat != null && lng != null">
+    Punto elegido: {{ lat | number: '1.5-5' }}, {{ lng | number: '1.5-5' }}
+  </p>
+</div>

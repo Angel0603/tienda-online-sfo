@@ -12,11 +12,13 @@ namespace tienda_backend.Services
     {
         private readonly AppDbContext _context;
         private readonly BotService _bot;
+        private readonly EnlacesMapaService _mapas;
 
-        public PedidoService(AppDbContext context, BotService bot)
+        public PedidoService(AppDbContext context, BotService bot, EnlacesMapaService mapas)
         {
             _context = context;
             _bot = bot;
+            _mapas = mapas;
         }
 
         public async Task<List<PedidoResponse>> GetByVendedorAsync(Guid vendedorId)
@@ -67,7 +69,10 @@ namespace tienda_backend.Services
         /// </summary>
         public async Task<(PedidoResponse? pedido, string? error)> CrearAsync(CrearPedidoRequest request)
         {
+            // Con los locales: de ahí sale el centro desde donde se mide el
+            // radio de reparto.
             var vendedor = await _context.Vendedores
+                .Include(v => v.Locales)
                 .FirstOrDefaultAsync(v => v.Id == request.VendedorId);
 
             if (vendedor == null || !vendedor.Activo)
@@ -88,6 +93,9 @@ namespace tienda_backend.Services
                     return (null, "El pedido tiene productos que no son de este vendedor.");
                 if (!producto.Disponible)
                     return (null, $"«{producto.Nombre}» ya no está disponible.");
+
+                if (producto.Agotado)
+                    return (null, $"«{producto.Nombre}» se acaba de agotar.");
             }
 
             // Las existencias se revisan por producto y no por renglón: el mismo
@@ -108,16 +116,35 @@ namespace tienda_backend.Services
                     : $"De «{producto.Nombre}» solo quedan {quedan}.");
             }
 
-            // La opción de entrega también tiene que ser de este vendedor
+            // La opción de entrega también tiene que ser de este vendedor.
+            // Se trae la entidad y no un Any() porque hace falta su tipo para
+            // saber si este pedido se reparte, y solo entonces medir el radio.
+            OpcionEntrega? opcion = null;
+
             if (request.OpcionEntregaId.HasValue)
             {
-                var opcionValida = await _context.OpcionesEntrega.AnyAsync(o =>
+                opcion = await _context.OpcionesEntrega.FirstOrDefaultAsync(o =>
                     o.Id == request.OpcionEntregaId.Value &&
                     o.VendedorId == request.VendedorId &&
                     o.Activa);
 
-                if (!opcionValida)
+                if (opcion == null)
                     return (null, "La opción de entrega no es válida para este vendedor.");
+            }
+
+            // Sin opción se asume domicilio: es lo que pasa cuando el vendedor
+            // no configuró puntos de recogida y el bot va directo a pedir la
+            // dirección.
+            var aDomicilio = opcion == null || opcion.Tipo == TipoEntrega.Domicilio;
+
+            // El límite de reparto, otra vez. El bot ya lo revisa cuando llega
+            // el pin, para poder decirlo en el momento, pero el bot no es la
+            // única puerta: también entra por aquí el carrito de la página.
+            if (aDomicilio &&
+                Geo.FueraDeRadio(vendedor, request.Latitud, request.Longitud, out var distancia))
+            {
+                return (null, $"Esa ubicación está a unos {distancia:0} km de la tienda, "
+                            + $"y las entregas llegan hasta {vendedor.RadioEntregaKm} km.");
             }
 
             // Buscar o crear cliente
@@ -196,6 +223,8 @@ namespace tienda_backend.Services
                 Total = total
             };
 
+            pedido.CodigoConsulta = await GenerarCodigoConsultaAsync();
+
             _context.Pedidos.Add(pedido);
 
             // Se descuenta en el mismo SaveChanges que crea el pedido: así, o
@@ -266,29 +295,31 @@ namespace tienda_backend.Services
             }
         }
 
+        // Ni Descontar ni Devolver tocan Disponible, a propósito.
+        //
+        // Antes, al llegar a cero se apagaba el producto. Parecía cómodo, pero
+        // mezclaba dos cosas en un mismo campo: "el vendedor lo apagó" y "se
+        // acabó". Al reponer existencias el producto seguía apagado, porque
+        // nadie se acordaba de encenderlo, y desaparecía del catálogo con
+        // ocho piezas en bodega.
+        //
+        // Ahora Disponible es solo el interruptor del vendedor, Existencias es
+        // la cuenta, y "se puede vender" son las dos cosas juntas. Cada dato
+        // dice una cosa y el catálogo decide.
+
         private static void Descontar(Producto producto, int cantidad)
         {
             if (producto.Existencias is null) return;
 
             // Nunca por debajo de cero, aunque dos pedidos se crucen
             producto.Existencias = Math.Max(0, producto.Existencias.Value - cantidad);
-
-            // Al agotarse deja de ofrecerse solo, sin que el vendedor tenga que
-            // acordarse de apagarlo
-            if (producto.Existencias == 0) producto.Disponible = false;
         }
 
         private static void Devolver(Producto producto, int cantidad)
         {
             if (producto.Existencias is null) return;
 
-            var antes = producto.Existencias.Value;
-            producto.Existencias = antes + cantidad;
-
-            // Si se había agotado y vuelve a haber, se ofrece de nuevo. Si el
-            // vendedor lo apagó por otra razón, esto lo reactivaría; se acepta
-            // porque lo contrario deja producto en bodega sin vender.
-            if (antes == 0 && producto.Existencias > 0) producto.Disponible = true;
+            producto.Existencias += cantidad;
         }
 
         // ── Operaciones del vendedor: solo sobre SUS pedidos ──────────────────
@@ -349,6 +380,8 @@ namespace tienda_backend.Services
                 ClienteTelefono = pedido.Cliente?.WhatsappNumero ?? string.Empty,
                 DireccionEntrega = pedido.DireccionEntrega,
                 Referencia = pedido.Referencia,
+                EntregaEditada = pedido.EntregaEditada,
+                CodigoConsulta = pedido.CodigoConsulta,
                 Latitud = pedido.Latitud,
                 Longitud = pedido.Longitud,
                 Estado = EstadoToString(pedido.Estado),
@@ -356,6 +389,7 @@ namespace tienda_backend.Services
                 CreadoEn = pedido.CreadoEn,
                 OpcionEntregaId = pedido.OpcionEntregaId,
                 NombreOpcionEntrega = pedido.OpcionEntrega?.Nombre,
+                TipoEntrega = pedido.OpcionEntrega?.Tipo.ToString() ?? string.Empty,
                 FechaRecogida = pedido.FechaRecogida,
                 NumeroPedido = pedido.NumeroPedido,
                 NumeroAlterno = pedido.NumeroAlterno,
@@ -403,23 +437,107 @@ namespace tienda_backend.Services
         /// Si el pedido no existe o los dígitos no coinciden devuelve null (misma respuesta en ambos casos,
         /// para que nadie pueda averiguar qué números de pedido existen).
         /// </summary>
+        /// <summary>Cuántos intentos fallidos antes de cerrar un pedido un rato.</summary>
+        private const int MaxIntentosConsulta = 10;
+
+        private static readonly TimeSpan BloqueoConsulta = TimeSpan.FromHours(1);
+
+        /// <summary>
+        /// Consulta con número de pedido y los últimos cuatro dígitos.
+        ///
+        /// Es el camino para quien perdió el enlace, y es de solo lectura: con
+        /// diez mil combinaciones posibles no da para autorizar un cambio de
+        /// domicilio. Cada fallo se cuenta en el propio pedido, así que probar
+        /// desde otra red no reinicia nada.
+        /// </summary>
         public async Task<PedidoResponse?> ConsultarPublicoAsync(int numeroPedido, string? ultimosDigitos)
         {
-            var pedido = await GetByNumeroAsync(numeroPedido);
+            var pedido = await _context.Pedidos
+                .Include(p => p.Cliente)
+                .FirstOrDefaultAsync(p => p.NumeroPedido == numeroPedido);
+
             if (pedido == null) return null;
 
-            var esperados = SoloDigitos(pedido.ClienteTelefono);
-            var recibidos = SoloDigitos(ultimosDigitos);
-            if (recibidos.Length != 4 || esperados.Length < 4) return null;
+            if (pedido.ConsultaBloqueadaHasta > DateTime.UtcNow) return null;
 
-            var reales = esperados[^4..];
-            var coincide = CryptographicOperations.FixedTimeEquals(
-                Encoding.ASCII.GetBytes(reales), Encoding.ASCII.GetBytes(recibidos));
+            if (!CoincidenUltimos4(pedido.Cliente?.WhatsappNumero, ultimosDigitos))
+            {
+                pedido.IntentosConsulta++;
 
-            if (!coincide) return null;
+                if (pedido.IntentosConsulta >= MaxIntentosConsulta)
+                {
+                    pedido.ConsultaBloqueadaHasta = DateTime.UtcNow.Add(BloqueoConsulta);
+                    pedido.IntentosConsulta = 0;
+                }
 
-            pedido.NumeroAlterno = null; // el número alterno solo lo ve el vendedor
-            return pedido;
+                await _context.SaveChangesAsync();
+                return null;
+            }
+
+            if (pedido.IntentosConsulta != 0 || pedido.ConsultaBloqueadaHasta != null)
+            {
+                // Acertó: el contador vuelve a cero, o unos cuantos dedazos
+                // acabarían bloqueando al dueño del pedido
+                pedido.IntentosConsulta = 0;
+                pedido.ConsultaBloqueadaHasta = null;
+                await _context.SaveChangesAsync();
+            }
+
+            var respuesta = await GetByNumeroAsync(numeroPedido);
+            if (respuesta == null) return null;
+
+            respuesta.NumeroAlterno = null;    // solo lo ve el vendedor
+
+            // Entrar adivinando cuatro dígitos no puede entregar el código del
+            // enlace: valdría por tenerlo, y con él se cambia la entrega
+            respuesta.CodigoConsulta = null;
+
+            return respuesta;
+        }
+
+        /// <summary>
+        /// Consulta con el código del enlace que el bot le mandó al cliente.
+        ///
+        /// Diez caracteres al azar: no se adivina, así que este sí sirve para
+        /// autorizar el cambio de entrega.
+        /// </summary>
+        public async Task<PedidoResponse?> ConsultarPorCodigoAsync(string? codigo)
+        {
+            var limpio = (codigo ?? string.Empty).Trim().ToUpperInvariant();
+            if (limpio.Length is < 8 or > 16) return null;
+
+            var pedido = await _context.Pedidos
+                .Include(p => p.Cliente)
+                .Include(p => p.Items)
+                    .ThenInclude(i => i.Producto)
+                .Include(p => p.OpcionEntrega)
+                .Include(p => p.Avisos)
+                .FirstOrDefaultAsync(p => p.CodigoConsulta == limpio);
+
+            if (pedido == null) return null;
+
+            var respuesta = MapearPedido(pedido);
+            await CompletarPuntosAsync(new[] { pedido }, new[] { respuesta });
+
+            respuesta.NumeroAlterno = null;    // tampoco aquí: es dato del vendedor
+
+            return respuesta;
+        }
+
+        /// <summary>
+        /// Si los cuatro dígitos recibidos son los últimos del teléfono del
+        /// cliente. Comparación en tiempo fijo: con un rate limit de por medio,
+        /// medir cuánto tarda la respuesta sería la forma de ir adivinándolos.
+        /// </summary>
+        private static bool CoincidenUltimos4(string? telefono, string? recibidos)
+        {
+            var esperados = SoloDigitos(telefono);
+            var dados = SoloDigitos(recibidos);
+
+            if (dados.Length != 4 || esperados.Length < 4) return false;
+
+            return CryptographicOperations.FixedTimeEquals(
+                Encoding.ASCII.GetBytes(esperados[^4..]), Encoding.ASCII.GetBytes(dados));
         }
 
         /// <summary>
@@ -585,6 +703,255 @@ namespace tienda_backend.Services
                 respuesta.Latitud = punto.Latitud;
                 respuesta.Longitud = punto.Longitud;
             }
+        }
+
+        /// <summary>
+        /// El cliente corrige sus propios datos de entrega desde la consulta
+        /// pública: dirección, referencia y número alterno.
+        ///
+        /// Solo mientras el pedido no haya salido. Una vez en camino, el
+        /// repartidor ya va con la dirección vieja y cambiarla por debajo es
+        /// peor que no dejar cambiarla: ahí hay que hablar con el vendedor.
+        ///
+        /// En un pedido de recoger en tienda la dirección es la del local, así
+        /// que ahí solo se acepta el número alterno.
+        ///
+        /// Devuelve el pedido ya actualizado, o el motivo en palabras.
+        /// </summary>
+        public async Task<(PedidoResponse? pedido, Guid vendedorId, string? error)>
+            CambiarEntregaPublicoAsync(string? codigo, CambiarEntregaRequest cambios)
+        {
+            var limpio = (codigo ?? string.Empty).Trim().ToUpperInvariant();
+
+            var pedido = limpio.Length is >= 8 and <= 16
+                ? await _context.Pedidos
+                    .Include(p => p.Cliente)
+                    .Include(p => p.Vendedor)
+                        .ThenInclude(v => v.Locales)
+                    .Include(p => p.OpcionEntrega)
+                    .Include(p => p.Items)
+                        .ThenInclude(i => i.Producto)
+                    .Include(p => p.Avisos)
+                    .FirstOrDefaultAsync(p => p.CodigoConsulta == limpio)
+                : null;
+
+            if (pedido == null)
+                return (null, Guid.Empty,
+                        "Para cambiar tus datos, abre el enlace que te mandamos por WhatsApp.");
+
+            if (pedido.Estado is not (EstadoPedido.Pendiente or EstadoPedido.Confirmado))
+                return (null, Guid.Empty, "Este pedido ya no se puede cambiar desde aquí. "
+                                        + "Escríbele al vendedor por WhatsApp.");
+
+            if (pedido.EntregaEditada)
+                return (null, Guid.Empty, "Ya hiciste un cambio en este pedido. "
+                                        + "Si necesitas corregir algo más, escríbele al "
+                                        + "vendedor por WhatsApp.");
+
+            var aDomicilio = pedido.OpcionEntrega == null
+                          || pedido.OpcionEntrega.Tipo == TipoEntrega.Domicilio;
+
+            var hechos = new List<string>();
+
+            var enlace = (cambios.EnlaceMapa ?? string.Empty).Trim();
+
+            if (aDomicilio && (enlace.Length > 0 || cambios.Latitud != null))
+            {
+                var (lat, lng) = PuntoRecibido(cambios);
+
+                // El enlace se resuelve en el servidor: los cortos de
+                // maps.app.goo.gl —los que salen del botón Compartir del
+                // celular— no traen coordenadas, y el navegador no puede
+                // seguirlos por el bloqueo entre dominios.
+                if (lat == null && enlace.Length > 0)
+                {
+                    if (enlace.Length > 500)
+                        return (null, Guid.Empty, "Ese enlace es demasiado largo.");
+
+                    var punto = await _mapas.ResolverAsync(enlace);
+
+                    if (punto is null)
+                        return (null, Guid.Empty,
+                                "No pudimos leer la ubicación de ese enlace. Abre Google Maps, "
+                                + "marca el punto exacto, toca Compartir y pega el enlace aquí.");
+
+                    lat = punto.Value.Lat;
+                    lng = punto.Value.Lng;
+                }
+
+                if (lat == null)
+                    return (null, Guid.Empty, "No recibimos una ubicación válida.");
+
+                // El radio de reparto se mide aquí también. Este formulario es
+                // la otra puerta por la que entra una ubicación de entrega, y
+                // sin esta revisión bastaría con confirmar el pedido cerca y
+                // mover el pin después para saltarse el límite.
+                if (Geo.FueraDeRadio(pedido.Vendedor, lat, lng, out var distancia))
+                {
+                    return (null, Guid.Empty,
+                            $"Esa ubicación está a unos {distancia:0} km de la tienda, y las "
+                            + $"entregas llegan hasta {pedido.Vendedor!.RadioEntregaKm} km. "
+                            + "Marca un punto más cercano, o escríbele al vendedor por WhatsApp.");
+                }
+
+                if (lat != pedido.Latitud || lng != pedido.Longitud)
+                {
+                    pedido.Latitud = lat;
+                    pedido.Longitud = lng;
+
+                    // El texto deja de describir el lugar: el punto lo hace
+                    // mejor, y conservar la calle anterior junto a un pin nuevo
+                    // sería mostrar dos destinos distintos en la misma línea
+                    pedido.DireccionEntrega = "Ubicación ya compartida";
+
+                    hechos.Add("Dirección: cambió su ubicación en el mapa");
+                }
+            }
+
+            if (aDomicilio && cambios.Referencia != null)
+            {
+                var referencia = Recortar(cambios.Referencia);
+
+                if ((referencia ?? "").Length > 500)
+                    return (null, Guid.Empty, "Esa referencia es demasiado larga.");
+
+                if (referencia != pedido.Referencia)
+                {
+                    pedido.Referencia = referencia;
+                    hechos.Add(referencia == null ? "Referencia: (la quitó)" : $"Referencia: {referencia}");
+                }
+            }
+
+            if (cambios.NumeroAlterno != null)
+            {
+                var vacio = string.IsNullOrWhiteSpace(cambios.NumeroAlterno);
+                var alterno = vacio ? null : NormalizarAlterno(cambios.NumeroAlterno);
+
+                if (!vacio && alterno == null)
+                    return (null, Guid.Empty, "Ese número no parece válido. Escríbelo con 10 dígitos.");
+
+                if (alterno != pedido.NumeroAlterno)
+                {
+                    pedido.NumeroAlterno = alterno;
+                    hechos.Add(alterno == null ? "Número alterno: (lo quitó)" : $"Número alterno: {alterno}");
+                }
+            }
+
+            if (hechos.Count == 0)
+                return (null, Guid.Empty, "No cambiaste nada.");
+
+            pedido.EntregaEditada = true;
+            pedido.ActualizadoEn = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            await AvisarCambioAsync(pedido, hechos);
+
+            var respuesta = MapearPedido(pedido);
+            await CompletarPuntosAsync(new[] { pedido }, new[] { respuesta });
+
+            respuesta.NumeroAlterno = null; // igual que en la consulta: no se devuelve
+
+            return (respuesta, pedido.VendedorId, null);
+        }
+
+        /// <summary>
+        /// Un código de consulta libre.
+        ///
+        /// Diez caracteres de un alfabeto sin las letras que se confunden al
+        /// leerlas (I, O, 0, 1): son más de mil billones de combinaciones, así
+        /// que adivinar uno deja de ser una posibilidad. Se comprueba contra la
+        /// base de datos por si acaso, y el índice único es la última palabra.
+        /// </summary>
+        private async Task<string> GenerarCodigoConsultaAsync()
+        {
+            const string letras = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+            while (true)
+            {
+                var codigo = new string(Enumerable.Range(0, 10)
+                    .Select(_ => letras[Random.Shared.Next(letras.Length)])
+                    .ToArray());
+
+                if (!await _context.Pedidos.AnyAsync(p => p.CodigoConsulta == codigo))
+                    return codigo;
+            }
+        }
+
+        /// <summary>
+        /// El número listo para Evolution, con lada de país.
+        ///
+        /// Los teléfonos del vendedor se guardan a 10 dígitos, que es como se
+        /// escriben aquí, pero WhatsApp identifica a cada quien por su número
+        /// internacional. Sin el 52, Evolution no sabe a quién mandárselo y el
+        /// aviso se pierde sin ruido. El del cliente no tenía este problema
+        /// porque llega del propio WhatsApp ya con lada.
+        /// </summary>
+        private static string? ConLada(string? numero)
+        {
+            var digitos = new string((numero ?? string.Empty).Where(char.IsDigit).ToArray());
+
+            if (digitos.Length == 0) return null;
+
+            return digitos.Length == 10 ? "52" + digitos : digitos;
+        }
+
+        /// <summary>
+        /// El punto que mandó el cliente, si es un punto de verdad.
+        ///
+        /// Se comprueba el rango: unas coordenadas fuera de la Tierra no son un
+        /// error del cliente sino un campo mal llenado, y guardarlas pondría un
+        /// alfiler en medio del océano en el panel del vendedor.
+        /// </summary>
+        private static (double? lat, double? lng) PuntoRecibido(CambiarEntregaRequest cambios)
+        {
+            if (cambios.Latitud is not double lat || cambios.Longitud is not double lng)
+                return (null, null);
+
+            if (double.IsNaN(lat) || double.IsNaN(lng)) return (null, null);
+            if (Math.Abs(lat) > 90 || Math.Abs(lng) > 180) return (null, null);
+
+            // 0,0 es el punto nulo de medio mundo: casi siempre un campo vacío
+            if (lat == 0 && lng == 0) return (null, null);
+
+            return (lat, lng);
+        }
+
+        /// <summary>
+        /// Le avisa al vendedor por WhatsApp que el cliente cambió su entrega.
+        ///
+        /// Va a su número de avisos, no al del negocio: el del negocio es donde
+        /// corre el bot y mandarle un mensaje sería escribirse a sí mismo. Si
+        /// no tiene número aparte no se manda nada, y el aviso queda en el
+        /// panel, que es el que siempre llega.
+        /// </summary>
+        private async Task AvisarCambioAsync(Pedido pedido, List<string> hechos)
+        {
+            var numero = ConLada(pedido.Vendedor?.NumeroAvisoEfectivo);
+
+            if (string.IsNullOrWhiteSpace(numero))
+            {
+                // Sin número de avisos aparte no hay a dónde mandarlo: el del
+                // negocio es donde corre el bot. Queda en el log para que no
+                // parezca que el aviso se perdió.
+                Console.WriteLine(
+                    $"AVISO: el pedido #{pedido.NumeroPedido} cambió, pero el vendedor "
+                    + "no tiene número de avisos; solo se notificó en el panel.");
+                return;
+            }
+
+            var texto = $"📝 *Cambio en el pedido #{pedido.NumeroPedido}*\n\n"
+                      + $"{pedido.Cliente?.Nombre ?? "El cliente"} actualizó sus datos de entrega:\n"
+                      + string.Join("\n", hechos.Select(h => $"• {h}"))
+                      + "\n\nRevísalo en tu panel antes de salir a entregar.";
+
+            var enviado = await _bot.EnviarAvisoAsync(
+                numero, texto, pedido.Vendedor?.EvolutionInstance);
+
+            if (!enviado)
+                Console.WriteLine(
+                    $"AVISO: no se pudo mandar por WhatsApp el cambio del pedido "
+                    + $"#{pedido.NumeroPedido} a {numero} "
+                    + $"(instancia: {pedido.Vendedor?.EvolutionInstance ?? "sin instancia"}).");
         }
 
         private static string SoloDigitos(string? texto) =>

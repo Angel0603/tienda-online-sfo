@@ -89,6 +89,29 @@
                placeholder="2015">
       </label>
 
+      <!-- Los dos números juntos: sin ver cuál es cuál, nadie entiende por qué
+           poner el mismo no sirve de nada -->
+      <div class="campo">
+        <span class="campo__etiqueta">¿Dónde quieres recibir los avisos de pedidos?</span>
+        <span class="campo__ayuda">
+          El WhatsApp de tu negocio es <strong>{{ perfil.whatsappNumero || 'el que registraste' }}</strong>.
+          Ahí es donde te escriben los clientes y donde trabaja el chatbot, así que
+          no te puede mandar avisos a sí mismo. Si quieres que te lleguen a tu
+          teléfono personal, ponlo aquí.
+        </span>
+
+        <input type="tel" inputmode="tel" maxlength="20"
+               [ngModel]="form.numeroAviso"
+               (input)="alEscribirAviso($event)"
+               name="numeroAviso"
+               placeholder="771 341 1218 — déjalo vacío si atiendes desde el mismo número">
+
+        <span class="campo__ayuda campo__ayuda--alerta" *ngIf="avisoEsElDelNegocio">
+          Ese es el mismo número de tu negocio, así que no se te mandará ningún
+          aviso. Pon otro teléfono o déjalo vacío.
+        </span>
+      </div>
+
       <div class="campo">
         <span class="campo__etiqueta">Foto o logo</span>
         <span class="campo__ayuda">
@@ -203,6 +226,27 @@
           <input type="text" maxlength="300"
                  [(ngModel)]="form.zonaEntrega" name="zonaEntrega"
                  placeholder="Todo el municipio, o: centro y colonias cercanas">
+        </label>
+
+        <label class="campo campo--corto">
+          <span class="campo__etiqueta">Radio máximo de entrega</span>
+          <span class="campo__ayuda">
+            Kilómetros en línea recta desde tu local principal. Si el cliente comparte
+            una ubicación más lejos, el bot se lo dice en ese momento y le ofrece
+            recoger en tienda. Déjalo vacío si no quieres poner límite.
+          </span>
+          <span class="campo__unidad">
+            <input type="number" min="1" max="500" step="5"
+                   [(ngModel)]="form.radioEntregaKm" name="radioEntregaKm"
+                   placeholder="70">
+            <em>km</em>
+          </span>
+
+          <span class="campo__ayuda campo__ayuda--alerta"
+                *ngIf="form.radioEntregaKm && perfil && !perfil.radioAplicable">
+            Ninguno de tus locales tiene punto en el mapa, así que no hay desde dónde
+            medir y el límite no se está aplicando. Márcalo en Locales para que funcione.
+          </span>
         </label>
 
         <label class="campo">

@@ -236,6 +236,13 @@ namespace tienda_backend.Data
                  .HasForeignKey(p => p.ClienteId)
                  .OnDelete(DeleteBehavior.Restrict);
                 e.Property(p => p.NumeroPedido).ValueGeneratedOnAdd();
+
+                // Único entre los que lo tienen. El índice filtrado deja que
+                // los pedidos viejos sigan en null.
+                e.Property(p => p.CodigoConsulta).HasMaxLength(16);
+                e.HasIndex(p => p.CodigoConsulta)
+                 .IsUnique()
+                 .HasFilter("\"CodigoConsulta\" IS NOT NULL");
             });
 
             modelBuilder.HasSequence<int>("pedido_numero_seq")

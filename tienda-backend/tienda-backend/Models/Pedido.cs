@@ -39,6 +39,42 @@ namespace tienda_backend.Models
         public double? Latitud { get; set; }
         public double? Longitud { get; set; }
 
+        /// <summary>
+        /// True si el cliente ya corrigió sus datos de entrega desde la
+        /// consulta pública.
+        ///
+        /// Se permite una vez y no más: cada cambio obliga al vendedor a
+        /// revisar un pedido que ya tenía anotado, y un domicilio que se mueve
+        /// tres veces deja de ser un dato y pasa a ser un problema. A partir de
+        /// la segunda, la conversación va por WhatsApp, donde hay alguien que
+        /// puede preguntar por qué.
+        /// </summary>
+        public bool EntregaEditada { get; set; }
+
+        /// <summary>
+        /// Código de 10 caracteres que abre este pedido en la consulta pública,
+        /// sin teclear nada. Va en el enlace que el bot le manda al cliente.
+        ///
+        /// Existe porque el número de pedido es correlativo y los últimos
+        /// cuatro dígitos del teléfono son diez mil combinaciones: adivinar un
+        /// pedido ajeno era cuestión de tiempo, y desde que se puede cambiar la
+        /// dirección de entrega, eso significa poder desviar una entrega.
+        ///
+        /// Null en los pedidos anteriores a este campo: esos siguen abriéndose
+        /// con número y dígitos, que es solo de lectura.
+        /// </summary>
+        public string? CodigoConsulta { get; set; }
+
+        /// <summary>
+        /// Intentos fallidos de abrir este pedido con número y dígitos, y hasta
+        /// cuándo está bloqueado.
+        ///
+        /// El límite por IP se rodea cambiando de red; este cuenta por pedido,
+        /// así que pone un techo a los intentos totales venga de donde venga.
+        /// </summary>
+        public int IntentosConsulta { get; set; }
+        public DateTime? ConsultaBloqueadaHasta { get; set; }
+
         public string? NumeroAlterno { get; set; } // teléfono alterno (10 dígitos), opcional
         public decimal Total { get; set; }
         public DateTime CreadoEn { get; set; } = DateTime.UtcNow;

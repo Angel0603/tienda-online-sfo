@@ -122,8 +122,36 @@ namespace tienda_backend.DTOs
         public int? AnioInicio { get; set; }
         public string LogoUrl { get; set; } = string.Empty;
 
+        /// <summary>
+        /// El número del negocio, donde corre el bot. Solo para mostrarlo: no se
+        /// edita desde aquí porque cambiarlo implica rehacer la instancia de
+        /// WhatsApp, y eso lo hace el administrador.
+        /// </summary>
+        public string WhatsappNumero { get; set; } = string.Empty;
+
+        /// <summary>
+        /// A dónde le llegan al vendedor los avisos de pedidos, si quiere que
+        /// sea un teléfono distinto del negocio.
+        ///
+        /// Vacío significa que no se mandan: el del negocio es donde vive el
+        /// bot, y escribirle ahí sería que se mande mensajes a sí mismo.
+        /// </summary>
+        public string NumeroAviso { get; set; } = string.Empty;
+
         public bool HaceEntregas { get; set; }
         public string ZonaEntrega { get; set; } = string.Empty;
+
+        /// <summary>Kilómetros máximos de reparto, o null si no puso límite.</summary>
+        public int? RadioEntregaKm { get; set; }
+
+        /// <summary>
+        /// False cuando hay radio configurado pero ningún local activo con
+        /// punto en el mapa: no hay desde dónde medir, así que el límite no se
+        /// está aplicando. La pantalla lo dice en lugar de dejar al vendedor
+        /// creyendo que está protegido.
+        /// </summary>
+        public bool RadioAplicable { get; set; }
+
         public string CostoEntrega { get; set; } = string.Empty;
         public decimal? PedidoMinimo { get; set; }
         public List<HorarioDiaDto> HorariosEntrega { get; set; } = new();
@@ -150,8 +178,12 @@ namespace tienda_backend.DTOs
             Descripcion = v.Descripcion,
             AnioInicio = v.AnioInicio,
             LogoUrl = v.LogoUrl,
+            WhatsappNumero = v.WhatsappNumero ?? string.Empty,
+            NumeroAviso = v.NumeroAviso ?? string.Empty,
             HaceEntregas = v.HaceEntregas,
             ZonaEntrega = v.ZonaEntrega,
+            RadioEntregaKm = v.RadioEntregaKm,
+            RadioAplicable = Models.Geo.CentroReparto(v) != null,
             CostoEntrega = v.CostoEntrega,
             PedidoMinimo = v.PedidoMinimo,
             HorariosEntrega = Models.Horarios.Leer(v.HorariosEntregaJson)
@@ -186,6 +218,11 @@ namespace tienda_backend.DTOs
             if (v.Locales.Any(l => l.Activo && !l.TieneUbicacion))
                 faltan.Add("Alguno de tus locales no tiene punto en el mapa.");
 
+            if (v.RadioEntregaKm > 0 && Models.Geo.CentroReparto(v) == null)
+                faltan.Add("Pusiste un radio de entrega, pero ninguno de tus locales tiene " +
+                           "punto en el mapa: sin eso no hay desde dónde medir y el límite " +
+                           "no se aplica.");
+
             if (string.IsNullOrWhiteSpace(v.LogoUrl) && !v.Locales.Any(l => !string.IsNullOrWhiteSpace(l.FotoUrl)))
                 faltan.Add("Sube una foto o tu logo.");
 
@@ -207,10 +244,25 @@ namespace tienda_backend.DTOs
         [MaxLength(500)]
         public string LogoUrl { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Teléfono personal para los avisos, o vacío para no recibirlos por
+        /// WhatsApp. El servidor guarda solo los diez dígitos.
+        /// </summary>
+        [MaxLength(25)]
+        public string NumeroAviso { get; set; } = string.Empty;
+
         public bool HaceEntregas { get; set; }
 
         [MaxLength(300)]
         public string ZonaEntrega { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Radio de reparto en kilómetros, o null para no poner límite. El
+        /// tope de 500 no es una regla del negocio: es para que un dedazo
+        /// («700» por «70») no quede guardado como un número imposible.
+        /// </summary>
+        [Range(1, 500, ErrorMessage = "El radio de entrega debe estar entre 1 y 500 km.")]
+        public int? RadioEntregaKm { get; set; }
 
         [MaxLength(200)]
         public string CostoEntrega { get; set; } = string.Empty;
@@ -248,6 +300,7 @@ namespace tienda_backend.DTOs
 
         public bool HaceEntregas { get; set; }
         public string ZonaEntrega { get; set; } = string.Empty;
+        public int? RadioEntregaKm { get; set; }
         public string CostoEntrega { get; set; } = string.Empty;
         public decimal? PedidoMinimo { get; set; }
         public List<HorarioDiaDto> HorariosEntrega { get; set; } = new();
@@ -275,6 +328,7 @@ namespace tienda_backend.DTOs
 
         public bool HaceEntregas { get; set; }
         public string ZonaEntrega { get; set; } = string.Empty;
+        public int? RadioEntregaKm { get; set; }
         public string CostoEntrega { get; set; } = string.Empty;
         public decimal? PedidoMinimo { get; set; }
         public List<HorarioDiaDto> HorariosEntrega { get; set; } = new();

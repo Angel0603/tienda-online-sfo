@@ -7,6 +7,16 @@ namespace tienda_backend.DTOs
         public string ClienteTelefono { get; set; } = string.Empty;
         public Guid? OpcionEntregaId { get; set; }
         public string? NombreOpcionEntrega { get; set; }
+
+        /// <summary>
+        /// "Domicilio" o "RecogerEnTienda". Vacío en pedidos viejos sin opción.
+        ///
+        /// Va explícito y no se deduce de si hay fecha de recogida: esa
+        /// correlación se cumple hoy, pero es una coincidencia del flujo, no
+        /// una regla, y el día que alguien agende una entrega a domicilio
+        /// dejaría de valer sin que nada avise.
+        /// </summary>
+        public string TipoEntrega { get; set; } = string.Empty;
         public string? FechaRecogida { get; set; }
         public string DireccionEntrega { get; set; } = string.Empty;
 
@@ -16,6 +26,16 @@ namespace tienda_backend.DTOs
         /// <summary>El punto exacto, si el cliente lo compartió. Null si no.</summary>
         public double? Latitud { get; set; }
         public double? Longitud { get; set; }
+
+        /// <summary>True si el cliente ya usó su único cambio de entrega.</summary>
+        public bool EntregaEditada { get; set; }
+
+        /// <summary>
+        /// El código del enlace de consulta. Solo se devuelve a quien ya lo
+        /// tenía: entrar con número y dígitos no lo entrega, o adivinar cuatro
+        /// dígitos valdría por conocer el código.
+        /// </summary>
+        public string? CodigoConsulta { get; set; }
 
         public string Estado { get; set; } = string.Empty;
         public decimal Total { get; set; }
@@ -75,6 +95,41 @@ namespace tienda_backend.DTOs
         /// la dirección, sirve igual si la vez pasada pasó a recoger.
         /// </summary>
         public string? NumeroAlterno { get; set; }
+    }
+
+    /// <summary>
+    /// Lo que el cliente puede corregir de su propia entrega desde la consulta
+    /// pública, mientras el pedido no haya salido.
+    ///
+    /// Un campo en null es "no lo toques"; uno en cadena vacía es "bórralo".
+    /// Hacen falta los dos: el formulario manda solo lo que aplica según el
+    /// tipo de entrega, y un alterno vacío tiene que poder quitarse.
+    /// </summary>
+    public class CambiarEntregaRequest
+    {
+        /// <summary>
+        /// Un enlace de Google Maps, Apple Maps o Waze con el punto marcado.
+        ///
+        /// Aquí no se acepta una dirección escrita a mano: es el destino de una
+        /// entrega, y un texto que nadie puede comprobar manda al repartidor a
+        /// buscar una calle que quizá no existe. Lo que el cliente quiera decir
+        /// con palabras va en la referencia, que acompaña al punto en vez de
+        /// sustituirlo.
+        /// </summary>
+        public string? EnlaceMapa { get; set; }
+
+        public string? Referencia { get; set; }
+        public string? NumeroAlterno { get; set; }
+
+        /// <summary>
+        /// El punto que dio el navegador al tocar "usar mi ubicación actual".
+        ///
+        /// Es lo más preciso que puede mandar el cliente, y en un municipio sin
+        /// nomenclatura vale más que cualquier texto. Si no viene, y la
+        /// dirección trae un enlace de mapa, el backend lo resuelve.
+        /// </summary>
+        public double? Latitud { get; set; }
+        public double? Longitud { get; set; }
     }
 
     public class ActualizarEstadoRequest

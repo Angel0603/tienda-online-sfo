@@ -49,6 +49,16 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
   guardando = false;
 
   /**
+   * Qué presentaciones están desplegadas.
+   *
+   * Con cinco colores abiertos, el botón de guardar queda a tres pantallas de
+   * distancia. Plegadas, el producto entero se ve de un vistazo y se abre solo
+   * la que se va a tocar. Se permiten varias abiertas a la vez: comparar dos
+   * precios es justo lo que uno hace aquí.
+   */
+  abiertas = new Set<number>();
+
+  /**
    * El estado de CADA foto de cada presentación.
    *
    * Es una lista por presentación porque ahora puede tener varias. De cada una
@@ -126,6 +136,10 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
           );
 
           this.fotos = this.variantes.map(() => []);
+
+          // Al editar, todas plegadas: se viene a cambiar una cosa concreta
+          this.abiertas.clear();
+
           this.categoriaIdsCargados = g.categoriaIds ?? [];
           this.resolverCategorias();
           this.cargando = false;
@@ -202,6 +216,10 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
     this.valores.push(this.atributos.map(() => ''));
     this.fotos.push([]);
 
+    // La recién agregada se abre sola: se acaba de crear vacía y hay que
+    // llenarla ahora mismo
+    this.abiertas.add(this.variantes.length - 1);
+
     if (this.atributos.length === 0) this.agregarAtributo();
   }
 
@@ -214,6 +232,63 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
     this.variantes.splice(indice, 1);
     this.valores.splice(indice, 1);
     this.fotos.splice(indice, 1);
+
+    // Las abiertas se identifican por posición, así que al quitar una de en
+    // medio las de abajo se recorren: sin esto quedaría abierta la vecina
+    const movidas = new Set<number>();
+    this.abiertas.forEach(i => {
+      if (i < indice) movidas.add(i);
+      else if (i > indice) movidas.add(i - 1);
+    });
+    this.abiertas = movidas;
+  }
+
+  // ── Acordeón ──────────────────────────────────
+
+  estaAbierta(indice: number): boolean {
+    return this.abiertas.has(indice);
+  }
+
+  alternar(indice: number): void {
+    if (!this.abiertas.delete(indice)) this.abiertas.add(indice);
+  }
+
+  /**
+   * Lo que se ve de una presentación plegada.
+   *
+   * Tiene que bastar para saber si está lista sin abrirla: qué es, a cuánto y
+   * cuántas quedan. Si falta algo, lo dice en su lugar.
+   */
+  resumen(indice: number): string {
+    const v = this.variantes[indice];
+    if (!v) return '';
+
+    const partes: string[] = [];
+
+    const precio = Number(v.precioMenudeo) || 0;
+    partes.push(precio > 0 ? `$${precio}` : 'sin precio');
+
+    const fotos = this.fotosDe(indice).length;
+    partes.push(fotos === 0 ? 'sin fotos' : `${fotos} foto${fotos === 1 ? '' : 's'}`);
+
+    if (v.existencias != null) partes.push(`${v.existencias} en existencia`);
+    if (!v.disponible) partes.push('no se pide');
+
+    return partes.join(' · ');
+  }
+
+  /** True si a esta presentación le falta algo para poder guardarse. */
+  leFalta(indice: number): boolean {
+    const v = this.variantes[indice];
+    if (!v) return false;
+
+    if (!v.precioMenudeo || v.precioMenudeo <= 0) return true;
+
+    if (this.tieneVariantes) {
+      return this.atributos.some((_, j) => !(this.valores[indice]?.[j] ?? '').trim());
+    }
+
+    return false;
   }
 
   /** Lo que el cliente va a ver como nombre de esa presentación. */
@@ -433,6 +508,12 @@ export class ProductoVariantesComponent implements OnInit, OnDestroy {
 
     const problema = this.revisar();
     if (problema) {
+      // Se abren las que están incompletas: el aviso dice "a la presentación 2
+      // le falta el color", y plegada no se ve dónde escribirlo
+      this.variantes.forEach((_, i) => {
+        if (this.leFalta(i)) this.abiertas.add(i);
+      });
+
       this.notificaciones.advertencia(problema);
       return;
     }

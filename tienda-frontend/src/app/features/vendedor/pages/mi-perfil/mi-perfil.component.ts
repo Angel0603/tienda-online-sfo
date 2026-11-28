@@ -4,6 +4,7 @@ import { PerfilService } from '../../../../core/services/perfil.service';
 import { CloudinaryService } from '../../../../core/services/cloudinary.service';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
 import { Miga } from '../../../../shared/components/migas/migas.component';
+import { filtrarTelefono, normalizarTelefonoMx } from '../../../../core/utils/validaciones';
 import {
   GuardarPerfil,
   HorarioDia,
@@ -34,8 +35,10 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
     descripcion: '',
     anioInicio: null,
     logoUrl: '',
+    numeroAviso: '',
     haceEntregas: false,
     zonaEntrega: '',
+    radioEntregaKm: null,
     costoEntrega: '',
     pedidoMinimo: null,
     horariosEntrega: horariosVacios(),
@@ -147,8 +150,10 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
       descripcion: p.descripcion || '',
       anioInicio: p.anioInicio,
       logoUrl: p.logoUrl || '',
+      numeroAviso: p.numeroAviso || '',
       haceEntregas: p.haceEntregas,
       zonaEntrega: p.zonaEntrega || '',
+      radioEntregaKm: p.radioEntregaKm,
       costoEntrega: p.costoEntrega || '',
       pedidoMinimo: p.pedidoMinimo,
       horariosEntrega: p.horariosEntrega?.length
@@ -197,8 +202,20 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
       }
     }
 
+    const aviso = (this.form.numeroAviso || '').trim();
+    if (aviso && !normalizarTelefonoMx(aviso)) {
+      return 'El número para avisos no parece válido. Escríbelo con 10 dígitos, '
+           + 'o déjalo vacío si atiendes desde el mismo WhatsApp del negocio.';
+    }
+
     if (this.form.pedidoMinimo != null && Number(this.form.pedidoMinimo) < 0) {
       return 'El pedido mínimo no puede ser negativo.';
+    }
+
+    const radio = this.form.radioEntregaKm;
+    if (radio != null && (!Number.isInteger(Number(radio)) || Number(radio) < 1 || Number(radio) > 500)) {
+      return 'El radio de entrega debe ser un número entero de kilómetros, entre 1 y 500. '
+           + 'Déjalo vacío si no quieres poner un límite.';
     }
 
     if (this.form.haceEntregas && !this.hayDiaDeReparto) {
@@ -231,8 +248,10 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
     return (f.descripcion || '') !== (p.descripcion || '')
       || (f.anioInicio ?? null) !== (p.anioInicio ?? null)
       || (f.logoUrl || '') !== (p.logoUrl || '')
+      || (f.numeroAviso || '') !== (p.numeroAviso || '')
       || f.haceEntregas !== p.haceEntregas
       || (f.zonaEntrega || '') !== (p.zonaEntrega || '')
+      || (f.radioEntregaKm ?? null) !== (p.radioEntregaKm ?? null)
       || (f.costoEntrega || '') !== (p.costoEntrega || '')
       || (f.pedidoMinimo ?? null) !== (p.pedidoMinimo ?? null)
       || f.aceptaEfectivo !== p.aceptaEfectivo
@@ -269,6 +288,40 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
 
   get hayDiaDeReparto(): boolean {
     return (this.form.horariosEntrega || []).some(d => d.abierto);
+  }
+
+  /**
+   * Filtra el teléfono mientras se escribe, igual que en el alta de vendedores.
+   *
+   * Se escribe sobre el input y no solo sobre el modelo: con `[(ngModel)]` la
+   * letra se queda viéndose aunque la variable esté limpia.
+   */
+  alEscribirAviso(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const limpio = filtrarTelefono(input.value);
+
+    if (limpio !== input.value) {
+      const posicion = Math.max(0, (input.selectionStart ?? limpio.length)
+                                   - (input.value.length - limpio.length));
+      input.value = limpio;
+      input.setSelectionRange(posicion, posicion);
+    }
+
+    this.form.numeroAviso = limpio;
+  }
+
+  /**
+   * True si el número de avisos es el mismo del negocio.
+   *
+   * No es un error que impida guardar, pero sí hay que decirlo: el sistema lo
+   * trata como "sin número de avisos", porque el bot vive en ese número y
+   * mandarle un mensaje sería escribirse a sí mismo.
+   */
+  get avisoEsElDelNegocio(): boolean {
+    const aviso = normalizarTelefonoMx(this.form.numeroAviso);
+    const negocio = normalizarTelefonoMx(this.perfil?.whatsappNumero);
+
+    return !!aviso && aviso === negocio;
   }
 
   horariosEntregaCambiaron(dias: HorarioDia[]): void {

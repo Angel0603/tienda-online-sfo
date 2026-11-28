@@ -76,12 +76,29 @@
       <article class="variante"
                *ngFor="let v of variantes; let i = index; trackBy: porIndice">
 
-        <div class="variante__cabecera" *ngIf="tieneVariantes">
-          <strong>{{ nombreFinal(i) }}</strong>
+        <!-- Plegada se ve de un vistazo si está lista; abierta se edita. Con
+             cinco colores desplegados el botón de guardar queda a tres
+             pantallas de distancia. -->
+        <div class="variante__cabecera">
+          <button type="button" class="variante__abrir" (click)="alternar(i)"
+                  [attr.aria-expanded]="estaAbierta(i)">
+            <span class="variante__flecha" [class.variante__flecha--abierta]="estaAbierta(i)">›</span>
+
+            <span class="variante__titulo">
+              <strong>{{ nombreFinal(i) }}</strong>
+              <span class="variante__resumen">{{ resumen(i) }}</span>
+            </span>
+
+            <span class="variante__falta" *ngIf="leFalta(i) && !estaAbierta(i)"
+                  title="Le falta algo para poder guardarse">Falta algo</span>
+          </button>
+
           <button type="button" class="btn btn--texto btn--peligro"
                   *ngIf="variantes.length > 1"
                   (click)="quitarVariante(i)">Quitar</button>
         </div>
+
+        <ng-container *ngIf="estaAbierta(i)">
 
         <!-- Valores de los atributos -->
         <div class="variante__atributos" *ngIf="tieneVariantes">
@@ -190,6 +207,8 @@
             </label>
           </div>
         </div>
+
+        </ng-container>
       </article>
 
       <button type="button" class="btn btn--suave" (click)="agregarVariante()">
@@ -197,7 +216,12 @@
       </button>
     </section>
 
-    <div class="acciones">
+    <!-- Fija abajo: con varias presentaciones, el botón quedaba fuera de la
+         pantalla y había que desplazarse hasta el final para guardar -->
+    <div class="acciones acciones--fija">
+      <span class="acciones__cuenta">
+        {{ variantes.length }} presentaci{{ variantes.length === 1 ? 'ón' : 'ones' }}
+      </span>
       <button type="button" class="btn btn--texto" (click)="cancelar()">Cancelar</button>
       <button type="button" class="btn btn--principal"
               [disabled]="guardando" (click)="guardar()">

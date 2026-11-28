@@ -85,15 +85,31 @@
             </div>
 
             <!-- Vacío = sin inventario, que es lo normal. Con un número, el
-                 sistema descuenta solo y marca agotado al llegar a cero. -->
+                 sistema descuenta solo con cada pedido. -->
             <div class="form-group">
                 <label>Piezas en existencia</label>
                 <input type="number" min="0" [(ngModel)]="form.existencias"
                     placeholder="Déjalo vacío si no llevas la cuenta">
                 <small>
-                    Si pones un número, se descuenta solo con cada pedido y el
-                    producto se marca agotado al llegar a cero. Déjalo vacío y tú
-                    decides cuándo marcarlo agotado.
+                    Si pones un número, se descuenta solo con cada pedido. Al
+                    llegar a cero el producto desaparece del catálogo, y vuelve
+                    solo en cuanto repongas: no tienes que acordarte de nada.
+                </small>
+            </div>
+
+            <!-- El interruptor del vendedor, aparte del inventario. Sin él, un
+                 producto apagado no se podía volver a encender desde aquí. -->
+            <div class="form-group">
+                <label>¿Se puede pedir?</label>
+
+                <label class="interruptor-linea">
+                    <input type="checkbox" [(ngModel)]="form.disponible">
+                    <span>Mostrar este producto en el catálogo</span>
+                </label>
+
+                <small>
+                    Apágalo si dejaste de venderlo o no quieres recibir pedidos
+                    de él por ahora. El inventario no toca este interruptor.
                 </small>
             </div>
 
@@ -136,8 +152,16 @@
                 <img
                     [src]="(producto.imagenUrl | imagen:'miniatura') || 'assets/images/placeholder.png'"
                     [alt]="producto.nombre">
+                <!-- Agotado es quedarse sin piezas; apagado es decisión del
+                     vendedor. Antes las dos decían "Agotado" y no se podía
+                     saber por qué el producto no estaba en el catálogo. -->
                 <span class="producto-item__badge"
-                    *ngIf="!producto.disponible">Agotado</span>
+                    *ngIf="producto.existencias === 0">Agotado</span>
+
+                <span class="producto-item__badge producto-item__badge--gris"
+                    *ngIf="!producto.disponible && producto.existencias !== 0">
+                    No se ofrece
+                </span>
             </div>
             <div class="producto-item__info">
                 <h3>{{ producto.nombre }}</h3>

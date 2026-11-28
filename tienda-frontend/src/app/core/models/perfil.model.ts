@@ -32,8 +32,24 @@ export interface Perfil {
   anioInicio: number | null;
   logoUrl: string;
 
+  /** El del negocio, donde corre el bot. Solo para mostrarlo; no se edita aquí. */
+  whatsappNumero: string;
+
+  /** A dónde le llegan los avisos al vendedor. Vacío = no se mandan. */
+  numeroAviso: string;
+
   haceEntregas: boolean;
   zonaEntrega: string;
+
+  /** Kilómetros máximos de reparto, o null si no hay límite. */
+  radioEntregaKm: number | null;
+
+  /**
+   * False cuando hay radio pero ningún local con punto en el mapa: no hay
+   * desde dónde medir, así que el límite no se está aplicando.
+   */
+  radioAplicable: boolean;
+
   costoEntrega: string;
   pedidoMinimo: number | null;
   horariosEntrega: HorarioDia[];
@@ -55,8 +71,10 @@ export interface GuardarPerfil {
   descripcion: string;
   anioInicio: number | null;
   logoUrl: string;
+  numeroAviso: string;
   haceEntregas: boolean;
   zonaEntrega: string;
+  radioEntregaKm: number | null;
   costoEntrega: string;
   pedidoMinimo: number | null;
   horariosEntrega: HorarioDia[];
