@@ -14,6 +14,9 @@ export interface Pedido {
   numeroPedido: number;
   clienteNombre: string;
   clienteTelefono: string;
+
+  /** True si este vendedor dejó de atender a ese número. */
+  clienteBloqueado: boolean;
   direccionEntrega: string;
 
   /** Cómo encontrar el domicilio. Vacío si el cliente no dio ninguna. */
@@ -57,4 +60,12 @@ export interface Aviso {
   mensaje: string;
   enviadoWhatsapp: boolean;
   creadoEn: Date;
+}
+
+/** Un número al que el vendedor dejó de atender. */
+export interface ClienteBloqueado {
+  telefono: string;
+  nombre: string | null;
+  motivo: string | null;
+  creadoEn: string;
 }

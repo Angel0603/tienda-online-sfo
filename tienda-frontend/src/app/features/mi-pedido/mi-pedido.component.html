@@ -154,9 +154,7 @@
                     (click)="usarMiUbicacion()" [disabled]="ubicando">
               {{ ubicando ? 'Buscando tu ubicación...' : '📍 Usar mi ubicación actual' }}
             </button>
-            <small *ngIf="avisoUbicacion"
-                   [class.ubicar__alerta]="precisionUbicacion !== null
-                                           && precisionUbicacion > PRECISION_ACEPTABLE">
+            <small *ngIf="avisoUbicacion" [class.ubicar__alerta]="precisionMala">
               {{ avisoUbicacion }}
             </small>
 

@@ -14,6 +14,7 @@ from services.registro import registrar_no_entendido
 from services.evolution_client import enviar_mensaje
 from services.backend_client import get_carrito_de_vendedor
 from services.vendedores import vendedor_actual, numero_aviso
+from services.bloqueos import esta_bloqueado
 
 # Lo que vuelve a un mensaje un carrito de la tienda es el CÓDIGO, no la frase.
 # Antes se miraba la frase "quiero hacer un pedido", y eso traía dos problemas:
@@ -233,6 +234,14 @@ async def _iniciar_pedido(telefono: str, mensaje: str, push_name: str, sesion: d
 async def manejar_mensaje(telefono: str, mensaje: str, push_name: str,
                           ubicacion: dict | None = None, multimedia: str | None = None):
     mensaje = mensaje or ""
+
+    # 0. Números que el vendedor dejó de atender
+    #
+    # Antes que nada, y sin contestar nada: una respuesta —aunque fuera "no te
+    # puedo atender"— le confirma que hay alguien del otro lado y lo invita a
+    # volver con otro número. El silencio es lo único que no da información.
+    if await esta_bloqueado(telefono):
+        return
 
     # Un pedido de la tienda trae su código. Solo eso cuenta como pedido nuevo,
     # y solo eso justifica saltarse la pausa del traspaso.

@@ -1,7 +1,7 @@
 .carrito {
-  max-width: var(--ancho-contenido);
+  max-width: 1100px;
   margin: 0 auto;
-  padding: 2rem var(--margen-lateral) 2rem;
+  padding: 2rem 1.5rem;
 
   &__header {
     display: flex;
@@ -17,12 +17,6 @@
     }
   }
 
-  &__revisando {
-    font-size: 0.85rem;
-    color: #888;
-    margin: 0 0 1rem;
-  }
-
   &__vacio {
     text-align: center;
     padding: 4rem;
@@ -36,7 +30,7 @@
     grid-template-columns: 1fr 300px;
     gap: 2rem;
 
-    @media (max-width: 860px) {
+    @media (max-width: 768px) {
       grid-template-columns: 1fr;
     }
   }
@@ -81,13 +75,6 @@
       color: #666;
       margin: 0;
     }
-  }
-
-  // Aviso de que ya no hay más piezas de ese producto
-  &__tope {
-    color: #b45309 !important;
-    font-size: 0.78rem !important;
-    margin-top: 2px !important;
   }
 
   &__item-subtotal {
@@ -165,6 +152,27 @@
     border-color: #25d366;
   }
 
+  // Cuánto falta para que este vendedor lo lleve a domicilio. Va dentro del
+  // grupo y no en el resumen general: el mínimo es de cada vendedor, y un
+  // aviso suelto al final no diría de quién habla.
+  &__minimo {
+    margin: 0;
+    padding: 0.7rem 1.2rem;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: #92400e;
+    background: #fffbeb;
+    border-top: 1px solid #fde68a;
+
+    strong { white-space: nowrap; }
+
+    &--listo {
+      color: #166534;
+      background: #f0fdf4;
+      border-top-color: #bbf7d0;
+    }
+  }
+
   &__header {
     display: flex;
     justify-content: space-between;
@@ -209,7 +217,7 @@
     align-items: center;
     gap: 1rem;
 
-    @media (max-width: 640px) {
+    @media (max-width: 600px) {
       flex-direction: column;
       align-items: stretch;
     }
@@ -260,14 +268,9 @@
 // ── Botones ─────────────────────────────────────────────────────────────────
 
 .btn-seguir {
-  background: none;
-  border: none;
-  padding: 0;
   color: #1a1a2e;
   text-decoration: none;
   font-size: 0.9rem;
-  font-family: inherit;
-  cursor: pointer;
   &:hover { color: #e94560; }
 }
 
@@ -349,12 +352,7 @@
     font-size: 1.1rem;
     cursor: pointer;
     color: #1a1a2e;
-    &:hover:not(:disabled) { color: #e94560; }
-
-    &:disabled {
-      color: #ccc;
-      cursor: not-allowed;
-    }
+    &:hover { color: #e94560; }
   }
 
   span {

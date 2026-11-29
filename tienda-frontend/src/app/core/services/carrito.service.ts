@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
+import { DatosVendedor } from './vendedores.service';
 
 export interface ProductoCarrito {
   id: string;
@@ -39,6 +40,15 @@ export interface GrupoCarrito {
   whatsappNumero: string;
   items: ProductoCarrito[];
   subtotal: number;
+
+  /** Monto mínimo de este vendedor para llevarlo a domicilio, o null. */
+  pedidoMinimo: number | null;
+
+  /**
+   * Lo que falta para alcanzar ese mínimo. 0 cuando ya se alcanzó o cuando no
+   * hay mínimo que alcanzar.
+   */
+  faltaParaMinimo: number;
 }
 
 /** Lo que se necesita saber de un producto para revisar si el carrito sigue al día. */
@@ -261,7 +271,7 @@ export class CarritoService {
    * se pasa (lo trae VendedoresService); si un vendedor no está en el mapa, su
    * grupo queda sin número y la tienda no muestra su botón de WhatsApp.
    */
-  agrupar(vendedores: Map<string, { nombre: string; whatsappNumero: string }>): GrupoCarrito[] {
+  agrupar(vendedores: Map<string, DatosVendedor>): GrupoCarrito[] {
     const grupos = new Map<string, GrupoCarrito>();
 
     for (const item of this.items.getValue()) {
@@ -273,7 +283,11 @@ export class CarritoService {
           nombre: datos?.nombre ?? 'Vendedor',
           whatsappNumero: datos?.whatsappNumero ?? '',
           items: [],
-          subtotal: 0
+          subtotal: 0,
+          // El mínimo solo cuenta si el vendedor reparte: al que solo entrega
+          // en su local no le falta nada para nada
+          pedidoMinimo: datos?.haceEntregas ? (datos.pedidoMinimo ?? null) : null,
+          faltaParaMinimo: 0
         };
         grupos.set(item.vendedorId, grupo);
       }
@@ -281,7 +295,26 @@ export class CarritoService {
       grupo.subtotal += item.precio * item.cantidad;
     }
 
+    // Lo que falta se calcula al final, cuando el subtotal ya está completo
+    for (const grupo of grupos.values()) {
+      grupo.faltaParaMinimo = grupo.pedidoMinimo
+        ? Math.max(0, grupo.pedidoMinimo - grupo.subtotal)
+        : 0;
+    }
+
     return [...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }
+
+  /**
+   * Lo que el cliente lleva de un vendedor, sin agrupar todo el carrito.
+   *
+   * Lo usa el detalle de un producto para decir cuánto falta para el mínimo de
+   * ese vendedor: ahí no hay grupos, solo un producto y su tienda.
+   */
+  subtotalDe(vendedorId: string): number {
+    return this.items.getValue()
+      .filter(i => i.vendedorId === vendedorId)
+      .reduce((suma, i) => suma + i.precio * i.cantidad, 0);
   }
 
   /**

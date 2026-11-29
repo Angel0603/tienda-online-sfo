@@ -206,6 +206,70 @@ namespace tienda_backend.Controllers
             return Ok(ultima ?? new UltimaEntregaResponse());
         }
 
+        // ── Clientes bloqueados ───────────────────────────────────────────────
+
+        /// <summary>
+        /// Deja de atender al cliente de este pedido.
+        ///
+        /// Es la salida manual de los límites automáticos: ninguna regla le
+        /// atina a todo, y el vendedor sí sabe quién lo está molestando.
+        /// </summary>
+        [HttpPost("{id}/bloquear-cliente")]
+        [Authorize]
+        public async Task<IActionResult> BloquearCliente(
+            Guid id, [FromBody] BloquearClienteRequest? request)
+        {
+            var vendedorId = VendedorActual();
+            if (vendedorId == null) return Unauthorized();
+
+            var hecho = await _pedidoService.BloquearClienteDePedidoAsync(
+                id, vendedorId.Value, request?.Motivo);
+
+            if (hecho == null) return NotFound();
+
+            return Ok(new { message = "No volveremos a tomarle pedidos a ese número." });
+        }
+
+        /// <summary>Los números que este vendedor dejó de atender.</summary>
+        [HttpGet("bloqueados")]
+        [Authorize]
+        public async Task<IActionResult> Bloqueados()
+        {
+            var vendedorId = VendedorActual();
+            if (vendedorId == null) return Unauthorized();
+
+            return Ok(await _pedidoService.BloqueadosAsync(vendedorId.Value));
+        }
+
+        /// <summary>Vuelve a atender a ese número.</summary>
+        [HttpDelete("bloqueados/{telefono}")]
+        [Authorize]
+        public async Task<IActionResult> Desbloquear(string telefono)
+        {
+            var vendedorId = VendedorActual();
+            if (vendedorId == null) return Unauthorized();
+
+            var habia = await _pedidoService.DesbloquearAsync(vendedorId.Value, telefono);
+            if (!habia) return NotFound();
+
+            return Ok(new { message = "Ese número vuelve a poder hacer pedidos." });
+        }
+
+        /// <summary>
+        /// La lista de bloqueados de un vendedor, para el bot.
+        ///
+        /// Devuelve la lista entera y no un sí/no por número para que el bot la
+        /// pida cada tanto y la tenga en memoria, en vez de hacer una llamada
+        /// por cada mensaje que entra.
+        /// </summary>
+        [HttpGet("bloqueados/{vendedorId:guid}")]
+        public async Task<IActionResult> BloqueadosDelBot(Guid vendedorId)
+        {
+            if (!BotAuth.EsBot(Request, _config)) return Unauthorized();
+
+            return Ok(await _pedidoService.TelefonosBloqueadosAsync(vendedorId));
+        }
+
         // ── Ayudas ────────────────────────────────────────────────────────────
 
         /// <summary>Id del vendedor que inició sesión (claim del token), o null.</summary>

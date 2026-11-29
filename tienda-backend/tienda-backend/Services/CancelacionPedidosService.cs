@@ -5,9 +5,14 @@ using tienda_backend.Models;
 namespace tienda_backend.Services
 {
     /// <summary>
-    /// Tareas que corren solas cada medianoche: cancelar los pedidos de recoger
-    /// en tienda que nadie pasó a recoger, y borrar los carritos temporales que
-    /// ya caducaron.
+    /// Tareas que corren solas cada hora: caducar los pedidos que el vendedor
+    /// nunca atendió, cancelar los de recoger en tienda que nadie pasó a
+    /// recoger, y borrar los carritos temporales vencidos.
+    ///
+    /// Cada hora y no cada medianoche por la primera tarea: mientras un pedido
+    /// pendiente sigue vivo, su stock está apartado, y revisar una vez al día
+    /// le daría a quien quiera molestar un día entero de inventario bloqueado.
+    /// Las otras dos son idempotentes, así que correrlas más seguido no cuesta.
     /// </summary>
     public class CancelacionPedidosService : BackgroundService
     {
@@ -23,6 +28,23 @@ namespace tienda_backend.Services
         /// </summary>
         private static readonly TimeSpan MargenCarritos = TimeSpan.FromDays(1);
 
+        /// <summary>
+        /// Cuánto vive un pedido que el vendedor nunca tocó.
+        ///
+        /// Pasado ese plazo se cancela solo y el stock vuelve al catálogo. Son
+        /// dos cosas a la vez: el pedido que el cliente hizo y luego dejó, y el
+        /// montón de pedidos falsos con que alguien podría vaciar el inventario
+        /// de una tienda. Contra lo segundo es la defensa de fondo, porque el
+        /// daño se repara solo y habría que estar rellenándolo para siempre.
+        ///
+        /// Treinta y seis horas, no veinticuatro: un pedido de la noche del
+        /// sábado tiene que seguir ahí el domingo por la tarde.
+        /// </summary>
+        private static readonly TimeSpan VidaDePendiente = TimeSpan.FromHours(36);
+
+        /// <summary>Cada cuánto se repasa todo.</summary>
+        private static readonly TimeSpan Intervalo = TimeSpan.FromHours(1);
+
         public CancelacionPedidosService(
             IServiceScopeFactory scopeFactory,
             ILogger<CancelacionPedidosService> logger)
@@ -33,39 +55,49 @@ namespace tienda_backend.Services
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            // Un repaso al arrancar: si el servidor estuvo caído, hay pedidos
+            // que ya debían haber caducado y stock apartado de más
+            try
+            {
+                await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
             while (!stoppingToken.IsCancellationRequested)
             {
-                var ahoraUtc = DateTime.UtcNow;
-                var ahoraCDMX = TimeZoneInfo.ConvertTimeFromUtc(ahoraUtc, ZonaCDMX);
-
-                // Calcular siguiente medianoche en CDMX
-                var proximaMedianoche = ahoraCDMX.Date.AddDays(1);
-                var proximaMedianocheUtc = TimeZoneInfo.ConvertTimeToUtc(proximaMedianoche, ZonaCDMX);
-                var espera = proximaMedianocheUtc - ahoraUtc;
-
-                _logger.LogInformation("Próximo mantenimiento automático en: {espera}", espera);
+                await EjecutarMantenimiento(stoppingToken);
 
                 try
                 {
-                    await Task.Delay(espera, stoppingToken);
+                    await Task.Delay(Intervalo, stoppingToken);
                 }
                 catch (OperationCanceledException)
                 {
                     return;   // se está apagando la aplicación
                 }
-
-                await EjecutarMantenimiento(stoppingToken);
             }
         }
 
         /// <summary>
-        /// Las dos tareas comparten un mismo scope, para no abrir dos conexiones.
+        /// Las tareas comparten un mismo scope, para no abrir dos conexiones.
         /// Si una falla, la otra se intenta igual: son independientes.
         /// </summary>
         private async Task EjecutarMantenimiento(CancellationToken ct)
         {
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            try
+            {
+                await CaducarPendientes(context, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Falló la caducidad de pedidos pendientes.");
+            }
 
             try
             {
@@ -112,11 +144,7 @@ namespace tienda_backend.Services
 
             foreach (var pedido in pedidosVencidos)
             {
-                pedido.Estado = EstadoPedido.Cancelado;
-                pedido.ActualizadoEn = DateTime.UtcNow;
-
-                DevolverExistencias(pedido);
-
+                Cancelar(pedido);
                 _logger.LogInformation("Pedido {id} cancelado por no recoger en fecha.", pedido.Id);
             }
 
@@ -125,27 +153,52 @@ namespace tienda_backend.Services
         }
 
         /// <summary>
-        /// Regresa al inventario lo que llevaba un pedido que se cancela solo.
+        /// Cancela los pedidos que siguen en Pendiente pasado su plazo.
         ///
-        /// Los productos sin inventario (Existencias en null) se saltan. Se
-        /// agrupa por producto porque el mismo puede venir en varios renglones.
-        ///
-        /// No guarda: lo hace quien llama, junto con el cambio de estado, para
-        /// que o queden las dos cosas o no quede ninguna.
+        /// Solo los pendientes: en cuanto el vendedor confirma uno, es asunto
+        /// suyo y el reloj deja de correr, por lento que vaya la entrega.
         /// </summary>
-        private static void DevolverExistencias(Pedido pedido)
+        private async Task CaducarPendientes(AppDbContext context, CancellationToken ct)
         {
-            foreach (var grupo in pedido.Items.GroupBy(i => i.ProductoId))
+            var limite = DateTime.UtcNow - VidaDePendiente;
+
+            var olvidados = await context.Pedidos
+                .Include(p => p.Items)
+                    .ThenInclude(i => i.Producto)
+                .Where(p => p.Estado == EstadoPedido.Pendiente && p.CreadoEn < limite)
+                .ToListAsync(ct);
+
+            if (olvidados.Count == 0) return;
+
+            foreach (var pedido in olvidados)
             {
-                // El producto pudo borrarse desde que se hizo el pedido
-                var producto = grupo.First().Producto;
-                if (producto?.Existencias is null) continue;
+                Cancelar(pedido);
+                _logger.LogInformation(
+                    "Pedido {id} caducado: nadie lo atendió en {horas} horas.",
+                    pedido.Id, VidaDePendiente.TotalHours);
+            }
 
-                var antes = producto.Existencias.Value;
-                producto.Existencias = antes + grupo.Sum(i => i.Cantidad);
+            await context.SaveChangesAsync(ct);
+            _logger.LogInformation("{count} pedidos caducados.", olvidados.Count);
+        }
 
-                // Si se había agotado y vuelve a haber, se ofrece de nuevo
-                if (antes == 0 && producto.Existencias > 0) producto.Disponible = true;
+        /// <summary>
+        /// Cancela el pedido y le devuelve sus productos al catálogo.
+        ///
+        /// El stock se aparta al crear el pedido, así que cancelarlo sin
+        /// devolverlo deja mercancía existiendo en la bodega y no en la tienda.
+        /// Necesita Items e Items.Producto cargados.
+        /// </summary>
+        private static void Cancelar(Pedido pedido)
+        {
+            pedido.Estado = EstadoPedido.Cancelado;
+            pedido.ActualizadoEn = DateTime.UtcNow;
+
+            foreach (var item in pedido.Items)
+            {
+                // Null en Existencias significa "no lo llevo por piezas"
+                if (item.Producto?.Existencias is not null)
+                    item.Producto.Existencias += item.Cantidad;
             }
         }
 

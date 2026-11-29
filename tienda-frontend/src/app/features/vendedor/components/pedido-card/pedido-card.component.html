@@ -11,7 +11,10 @@
 
   <div class="pedido-card__cliente">
     <p><strong>{{ pedido.clienteNombre }}</strong></p>
-    <p>📞 {{ pedido.clienteTelefono }}</p>
+    <p>
+      📞 {{ pedido.clienteTelefono }}
+      <span class="pedido-card__bloqueado" *ngIf="pedido.clienteBloqueado">bloqueado</span>
+    </p>
     <p>📍 {{ pedido.direccionEntrega }}</p>
 
     <!-- Cómo dar con la casa. Va aparte de la dirección porque es lo que de
@@ -38,6 +41,20 @@
               [disabled]="reactivando"
               title="El bot volverá a responderle a este cliente">
         {{ reactivando ? 'Devolviendo...' : '🤖 Devolver al bot' }}
+      </button>
+
+      <!-- La salida manual cuando alguien está molestando: los límites
+           automáticos frenan el daño, pero no al que insiste -->
+      <button type="button" class="btn-bloquear"
+              [class.btn-bloquear--deshacer]="pedido.clienteBloqueado"
+              (click)="alternarBloqueo()"
+              [disabled]="bloqueando"
+              [title]="pedido.clienteBloqueado
+                       ? 'Volver a atender a este número'
+                       : 'Dejar de atender a este número'">
+        {{ bloqueando
+            ? 'Un momento...'
+            : (pedido.clienteBloqueado ? '✅ Volver a atender' : '🚫 Bloquear') }}
       </button>
 
       <select (change)="cambiarEstado($event)">

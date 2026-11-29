@@ -154,6 +154,53 @@
   font-size: 0.9rem;
 }
 
+// Bloquear al cliente. Discreto, con borde y sin relleno: es una acción
+// ocasional y no debe competir con el cambio de estado, que es lo que el
+// vendedor usa en cada pedido. En rojo, porque esta sí le quita algo a alguien.
+.btn-bloquear {
+  background: none;
+  color: #b91c1c;
+  border: 1px solid #f1c9c9;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-family: inherit;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    border-color: #b91c1c;
+    background: #fef2f2;
+  }
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  // Ya bloqueado: el mismo botón deshace, en verde, porque devuelve algo en
+  // vez de quitarlo
+  &--deshacer {
+    color: #166534;
+    border-color: #bbf7d0;
+
+    &:hover:not(:disabled) {
+      border-color: #166534;
+      background: #f0fdf4;
+    }
+  }
+}
+
+// El bloqueo es del número, así que se marca junto al número
+.pedido__bloqueado {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: #f8d7da;
+  color: #842029;
+  font-size: 11px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
 .select-estado {
   padding: 8px;
   border: 1px solid #d0d5dd;

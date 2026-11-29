@@ -1,16 +1,8 @@
 <div class="carrito">
-  <app-migas [migas]="migas"></app-migas>
-
   <div class="carrito__header">
     <h1>Tu carrito</h1>
-    <button type="button" class="btn-seguir" (click)="seguirComprando()">
-      ← Seguir comprando
-    </button>
+    <a routerLink="/catalogo" class="btn-seguir">← Seguir comprando</a>
   </div>
-
-  <p class="carrito__revisando" *ngIf="revisando && !vacio">
-    Revisando precios y existencias…
-  </p>
 
   <div class="carrito__vacio" *ngIf="vacio">
     <p>Tu carrito está vacío.</p>
@@ -44,27 +36,37 @@
         </header>
 
         <div class="carrito__item" *ngFor="let item of grupo.items">
-          <img [src]="(item.imagenUrl | imagen:'miniatura') || 'assets/images/placeholder.png'"
+          <img [src]="item.imagenUrl || 'assets/images/placeholder.png'"
             [alt]="item.nombre">
           <div class="carrito__item-info">
             <h3>{{ item.nombre }}</h3>
             <p>${{ item.precio }} c/u</p>
-            <!-- Explica por qué el + dejó de funcionar -->
-            <p class="carrito__tope" *ngIf="enElTope(item)">
-              Es todo lo que queda
-            </p>
           </div>
           <div class="cantidad-control">
             <button (click)="decrementar(item)" aria-label="Quitar uno">−</button>
             <span>{{ item.cantidad }}</span>
-            <button (click)="incrementar(item)"
-              [disabled]="enElTope(item)"
-              aria-label="Agregar uno">+</button>
+            <button (click)="incrementar(item)" aria-label="Agregar uno">+</button>
           </div>
           <span class="carrito__item-subtotal">${{ item.precio * item.cantidad }}</span>
           <button class="btn-eliminar" (click)="eliminar(item.id)"
             aria-label="Quitar del carrito">✕</button>
         </div>
+
+        <!-- El mínimo a domicilio, mientras todavía se puede hacer algo al
+             respecto. Enterarse de él cerrando el pedido por WhatsApp es de
+             las cosas que hacen abandonar un carrito. -->
+        <p class="grupo__minimo" *ngIf="grupo.faltaParaMinimo > 0">
+          🛵 {{ grupo.nombre }} lleva a domicilio desde
+          <strong>${{ grupo.pedidoMinimo }}</strong>. Te faltan
+          <strong>${{ grupo.faltaParaMinimo.toFixed(2) }}</strong>, o puedes pasar
+          a recogerlo.
+        </p>
+
+        <p class="grupo__minimo grupo__minimo--listo"
+           *ngIf="grupo.pedidoMinimo && grupo.faltaParaMinimo === 0">
+          ✅ Ya llegas al mínimo de ${{ grupo.pedidoMinimo }} para que
+          {{ grupo.nombre }} te lo lleve a domicilio.
+        </p>
 
         <footer class="grupo__footer">
           <div class="grupo__subtotal">

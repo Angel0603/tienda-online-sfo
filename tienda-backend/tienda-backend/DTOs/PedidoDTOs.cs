@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace tienda_backend.DTOs
 {
     public class PedidoResponse
@@ -5,6 +7,15 @@ namespace tienda_backend.DTOs
         public Guid Id { get; set; }
         public string ClienteNombre { get; set; } = string.Empty;
         public string ClienteTelefono { get; set; } = string.Empty;
+
+        /// <summary>
+        /// True si este vendedor dejó de atender a ese número.
+        ///
+        /// Viaja en cada pedido y no en una lista aparte para que el panel no
+        /// tenga que cruzar dos respuestas: así todas las tarjetas del mismo
+        /// cliente se ven bloqueadas, no solo aquella donde se hizo clic.
+        /// </summary>
+        public bool ClienteBloqueado { get; set; }
         public Guid? OpcionEntregaId { get; set; }
         public string? NombreOpcionEntrega { get; set; }
 
@@ -148,5 +159,21 @@ namespace tienda_backend.DTOs
         public string Mensaje { get; set; } = string.Empty;
         public bool EnviadoWhatsapp { get; set; }
         public DateTime CreadoEn { get; set; }
+    }
+
+    /// <summary>Un número que este vendedor dejó de atender.</summary>
+    public class ClienteBloqueadoResponse
+    {
+        public string Telefono { get; set; } = string.Empty;
+        public string? Nombre { get; set; }
+        public string? Motivo { get; set; }
+        public DateTime CreadoEn { get; set; }
+    }
+
+    public class BloquearClienteRequest
+    {
+        /// <summary>Para qué lo bloqueó, en sus palabras. Opcional.</summary>
+        [MaxLength(300)]
+        public string? Motivo { get; set; }
     }
 }

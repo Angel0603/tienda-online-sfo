@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { Pedido, EstadoPedido, Aviso } from '../models/pedido.model';
+import { Observable, Subject } from 'rxjs';
+import { tap } from 'rxjs/operators';
+import { Pedido, EstadoPedido, Aviso, ClienteBloqueado } from '../models/pedido.model';
 import { environment } from '../../../environments/environment';
 
 @Injectable({
@@ -9,6 +10,19 @@ import { environment } from '../../../environments/environment';
 })
 export class PedidosService {
   private apiUrl = `${environment.apiUrl}/pedidos`;
+
+  private bloqueos = new Subject<{ telefono: string; bloqueado: boolean }>();
+
+  /**
+   * Avisa cada vez que un número se bloquea o se desbloquea.
+   *
+   * El bloqueo es del número y no de un pedido: el mismo cliente puede estar en
+   * cinco tarjetas de la pantalla, y verlas discrepar hace dudar de si la
+   * acción funcionó. Se avisa desde aquí y no de hijo a padre porque esas
+   * tarjetas pueden estar en pantallas distintas, y encadenar @Output hasta
+   * cada una las ata al componente que las contiene.
+   */
+  readonly bloqueoCambiado$ = this.bloqueos.asObservable();
 
   constructor(private http: HttpClient) { }
 
@@ -74,6 +88,45 @@ export class PedidosService {
     return this.http.post<{ message: string }>(
       `${this.apiUrl}/${id}/reactivar-bot`,
       {}
+    );
+  }
+
+  /**
+   * Deja de atender al cliente de este pedido.
+   *
+   * Se bloquea desde el pedido y no escribiendo un teléfono porque así es como
+   * el vendedor se topa con el problema: tiene enfrente la tarjeta del pedido
+   * que no debió existir. Teclear un número es otra oportunidad de equivocarse
+   * y bloquear a un cliente bueno.
+   */
+  bloquearCliente(id: string, motivo?: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(
+      `${this.apiUrl}/${id}/bloquear-cliente`,
+      { motivo: motivo || null }
+    );
+  }
+
+  /**
+   * Bloquea y avisa a quien esté mostrando a ese cliente.
+   *
+   * El teléfono se pasa aparte porque el endpoint recibe el pedido: el
+   * servicio no sabría a quién bloqueó sin volver a preguntar.
+   */
+  bloquearYAvisar(id: string, telefono: string, motivo?: string): Observable<{ message: string }> {
+    return this.bloquearCliente(id, motivo).pipe(
+      tap(() => this.bloqueos.next({ telefono, bloqueado: true }))
+    );
+  }
+
+  bloqueados(): Observable<ClienteBloqueado[]> {
+    return this.http.get<ClienteBloqueado[]>(`${this.apiUrl}/bloqueados`);
+  }
+
+  desbloquear(telefono: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(
+      `${this.apiUrl}/bloqueados/${encodeURIComponent(telefono)}`
+    ).pipe(
+      tap(() => this.bloqueos.next({ telefono, bloqueado: false }))
     );
   }
 }

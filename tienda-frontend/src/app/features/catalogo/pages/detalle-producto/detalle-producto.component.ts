@@ -5,7 +5,7 @@ import { Producto } from '../../../../core/models/producto.model';
 import { DetalleProducto, OpcionGrupo } from '../../../../core/models/detalle-producto.model';
 import { ProductosService } from '../../../../core/services/productos.service';
 import { CarritoService } from '../../../../core/services/carrito.service';
-import { VendedoresService } from '../../../../core/services/vendedores.service';
+import { VendedoresService, DatosVendedor } from '../../../../core/services/vendedores.service';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
 import { Miga } from '../../../../shared/components/migas/migas.component';
 
@@ -23,6 +23,9 @@ export class DetalleProductoComponent implements OnInit, OnDestroy {
 
   cantidad = 1;
   nombreVendedor = '';
+
+  /** El vendedor de este producto: su nombre, si reparte y su mínimo. */
+  vendedor: DatosVendedor | null = null;
 
   /** Qué foto de la presentación actual se está viendo en grande. */
   fotoActual = 0;
@@ -70,7 +73,7 @@ export class DetalleProductoComponent implements OnInit, OnDestroy {
     this.subs.push(
       this.vendedoresService.getMapa().subscribe({
         next: (mapa) => this.resolverVendedor(mapa),
-        error: () => this.nombreVendedor = ''
+        error: () => { this.vendedor = null; this.nombreVendedor = ''; }
       })
     );
   }
@@ -106,10 +109,12 @@ export class DetalleProductoComponent implements OnInit, OnDestroy {
     );
   }
 
-  private resolverVendedor(mapa: Map<string, { nombre: string }>): void {
-    this.nombreVendedor = this.producto
-      ? mapa.get(this.producto.vendedorId)?.nombre ?? ''
-      : '';
+  private resolverVendedor(mapa: Map<string, DatosVendedor>): void {
+    this.vendedor = this.producto
+      ? mapa.get(this.producto.vendedorId) ?? null
+      : null;
+
+    this.nombreVendedor = this.vendedor?.nombre ?? '';
   }
 
   /**
@@ -269,6 +274,54 @@ export class DetalleProductoComponent implements OnInit, OnDestroy {
 
   get todoEnCarrito(): boolean {
     return this.restante === 0;
+  }
+
+  // ── Lo que queda y lo que falta ───────────────
+
+  /**
+   * Las piezas de esta presentación que el cliente todavía puede pedir.
+   *
+   * Null cuando el producto no lleva inventario, que es lo normal en una
+   * tienda chica: el vendedor marca a mano lo que se le acabó.
+   */
+  get disponibles(): number | null {
+    return this.restante;
+  }
+
+  /** Cuántas de estas ya se llevó al carrito. Sirve para explicar la resta. */
+  get enCarrito(): number {
+    return this.producto ? this.carritoService.cantidadDe(this.producto.id) : 0;
+  }
+
+  /**
+   * Lo que el cliente lleva de este vendedor, de todos sus productos.
+   *
+   * Es por vendedor y no por producto porque el mínimo lo es: cada vendedor
+   * entrega por su cuenta, y un carrito con dos tiendas son dos pedidos.
+   */
+  get llevaDeEsteVendedor(): number {
+    return this.producto
+      ? this.carritoService.subtotalDe(this.producto.vendedorId)
+      : 0;
+  }
+
+  /**
+   * El mínimo a domicilio de este vendedor, o null si no aplica.
+   *
+   * Null también cuando el vendedor no reparte: a quien solo entrega en su
+   * local no le falta nada para nada.
+   */
+  get minimoDomicilio(): number | null {
+    if (!this.vendedor?.haceEntregas) return null;
+    return this.vendedor.pedidoMinimo ?? null;
+  }
+
+  /** Lo que falta para alcanzarlo. 0 si ya se alcanzó o no hay mínimo. */
+  get faltaParaMinimo(): number {
+    const minimo = this.minimoDomicilio;
+    if (!minimo) return 0;
+
+    return Math.max(0, minimo - this.llevaDeEsteVendedor);
   }
 
   incrementar(): void {

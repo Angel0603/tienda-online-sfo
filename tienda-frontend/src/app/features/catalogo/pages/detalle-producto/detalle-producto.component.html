@@ -82,6 +82,23 @@
           {{ producto.descripcion }}
         </p>
 
+        <!-- Cuántas quedan. En una tienda chica el inventario es opcional, así
+             que solo se dice cuando el vendedor lo lleva. -->
+        <p class="existencias" *ngIf="producto.disponible && disponibles != null"
+           [class.existencias--pocas]="disponibles <= 5">
+          <ng-container *ngIf="disponibles! > 0">
+            Quedan <strong>{{ disponibles }}</strong>
+            {{ disponibles === 1 ? 'pieza' : 'piezas' }}
+            <span class="existencias__carrito" *ngIf="enCarrito > 0">
+              · ya llevas {{ enCarrito }} en tu carrito
+            </span>
+          </ng-container>
+
+          <ng-container *ngIf="disponibles === 0">
+            Ya tienes en tu carrito todo lo que queda de esta presentación.
+          </ng-container>
+        </p>
+
         <!-- ── Comprar ──────────────────────────────────── -->
         <div class="comprar">
           <div class="cantidad">
@@ -97,6 +114,25 @@
             {{ todoEnCarrito ? 'Ya está todo en tu carrito' : 'Agregar al carrito' }}
           </button>
         </div>
+
+        <!-- El mínimo a domicilio, mientras todavía se puede hacer algo al
+             respecto. Enterarse de él cerrando el pedido por WhatsApp es de
+             las cosas que hacen abandonar un carrito. -->
+        <p class="minimo" *ngIf="minimoDomicilio && faltaParaMinimo > 0">
+          🛵 {{ nombreVendedor }} lleva a domicilio desde
+          <strong>${{ minimoDomicilio }}</strong>.
+          <ng-container *ngIf="llevaDeEsteVendedor > 0">
+            Llevas ${{ llevaDeEsteVendedor.toFixed(2) }}, te faltan
+            <strong>${{ faltaParaMinimo.toFixed(2) }}</strong>.
+          </ng-container>
+          Abajo de eso, puedes pasar a recogerlo.
+        </p>
+
+        <p class="minimo minimo--listo"
+           *ngIf="minimoDomicilio && faltaParaMinimo === 0">
+          ✅ Ya llegas al mínimo de ${{ minimoDomicilio }} para que
+          {{ nombreVendedor }} te lo lleve a domicilio.
+        </p>
 
         <p class="comprar__nota">
           Tu pedido se cierra por WhatsApp con el vendedor.

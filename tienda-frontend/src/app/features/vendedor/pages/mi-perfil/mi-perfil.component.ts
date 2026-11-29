@@ -3,6 +3,9 @@ import { Subscription } from 'rxjs';
 import { PerfilService } from '../../../../core/services/perfil.service';
 import { CloudinaryService } from '../../../../core/services/cloudinary.service';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
+import { UbicacionService } from '../../../../core/services/ubicacion.service';
+import { PedidosService } from '../../../../core/services/pedidos.service';
+import { ClienteBloqueado } from '../../../../core/models/pedido.model';
 import { Miga } from '../../../../shared/components/migas/migas.component';
 import { filtrarTelefono, normalizarTelefonoMx } from '../../../../core/utils/validaciones';
 import {
@@ -16,7 +19,7 @@ import {
   localVacio
 } from '../../../../core/models/perfil.model';
 
-type Seccion = 'negocio' | 'locales' | 'entregas' | 'pagos';
+type Seccion = 'negocio' | 'locales' | 'entregas' | 'pagos' | 'bloqueados';
 
 @Component({
   selector: 'app-mi-perfil',
@@ -51,8 +54,28 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
   local: Local | null = null;
   localEditandoId: string | null = null;
   guardandoLocal = false;
+
+  /** Mientras se espera al GPS. */
+  ubicando = false;
+  avisoUbicacion = '';
+  precisionUbicacion: number | null = null;
+
+  /**
+   * True cuando el vendedor pidió pegar un enlace aunque el local ya tenga
+   * punto. Sin esto, cambiar la ubicación de un local obligaba primero a
+   * borrarla, y quedaba un momento en que el local no tenía ninguna.
+   */
+  pegandoEnlace = false;
   subiendoFoto = false;
   subiendoLogo = false;
+
+  // ── Números bloqueados ────────────────────────
+  bloqueados: ClienteBloqueado[] = [];
+  cargandoBloqueados = false;
+  desbloqueando = '';
+
+  /** True cuando ya se preguntó alguna vez, aunque la lista haya salido vacía. */
+  private bloqueadosPedidos = false;
 
   readonly anioActual = new Date().getFullYear();
   readonly diasCortos = NOMBRES_DIA_CORTO;
@@ -79,7 +102,9 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
   constructor(
     private perfilService: PerfilService,
     private cloudinary: CloudinaryService,
-    private notificaciones: NotificacionesService
+    private notificaciones: NotificacionesService,
+    private ubicacion: UbicacionService,
+    private pedidosService: PedidosService
   ) { }
 
   ngOnInit(): void {
@@ -386,6 +411,7 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
   nuevoLocal(): void {
     this.localEditandoId = null;
     this.local = localVacio(this.perfil?.locales?.length || 0);
+    this.limpiarAvisoUbicacion();
   }
 
   editarLocal(l: Local): void {
@@ -396,6 +422,7 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
       horarios: (l.horarios || horariosVacios()).map(h => ({ ...h })),
       mapaUrl: ''
     };
+    this.limpiarAvisoUbicacion();
   }
 
   cerrarLocal(): void {
@@ -404,6 +431,7 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
     this.descartarSubida('foto');
     this.local = null;
     this.localEditandoId = null;
+    this.limpiarAvisoUbicacion();
   }
 
   horariosLocalCambiaron(dias: HorarioDia[]): void {
@@ -442,11 +470,85 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
     return `${latitud.toFixed(5)}, ${longitud.toFixed(5)}`;
   }
 
+  get hayPuntoDelLocal(): boolean {
+    return this.local?.latitud != null && this.local?.longitud != null;
+  }
+
+  /** True cuando hay que mostrar los pasos y el campo del enlace. */
+  get pidiendoEnlace(): boolean {
+    return !this.hayPuntoDelLocal || this.pegandoEnlace;
+  }
+
+  get precisionMala(): boolean {
+    return this.precisionUbicacion !== null
+        && this.precisionUbicacion > this.ubicacion.PRECISION_ACEPTABLE;
+  }
+
+  private limpiarAvisoUbicacion(): void {
+    this.ubicando = false;
+    this.avisoUbicacion = '';
+    this.precisionUbicacion = null;
+    this.pegandoEnlace = false;
+  }
+
+  /**
+   * Toma el punto del dispositivo.
+   *
+   * Es el camino corto y el más común: el vendedor captura su local estando
+   * en el local. Pegar un enlace de Maps sigue ahí para cuando lo llena desde
+   * su casa.
+   */
+  async usarMiUbicacion(): Promise<void> {
+    if (!this.local || this.ubicando) return;
+
+    this.ubicando = true;
+    this.avisoUbicacion = 'Buscando tu ubicación...';
+    this.precisionUbicacion = null;
+
+    try {
+      const lectura = await this.ubicacion.mejorLectura();
+
+      this.local.latitud = lectura.lat;
+      this.local.longitud = lectura.lng;
+      // El punto manda sobre el enlace: si quedaba uno escrito, ya no aplica
+      this.local.mapaUrl = '';
+      this.pegandoEnlace = false;
+
+      this.precisionUbicacion = lectura.precision;
+      this.avisoUbicacion = this.ubicacion.avisoDe(lectura.precision, 'en otro predio');
+    } catch (mensaje) {
+      this.avisoUbicacion = String(mensaje);
+    } finally {
+      this.ubicando = false;
+    }
+  }
+
+  /** El vendedor arrastró el pin o tocó el mapa. */
+  alMoverPin(punto: { lat: number; lng: number }): void {
+    if (!this.local) return;
+
+    this.local.latitud = punto.lat;
+    this.local.longitud = punto.lng;
+    this.local.mapaUrl = '';
+
+    this.pegandoEnlace = false;
+    this.precisionUbicacion = null;
+    this.avisoUbicacion = '📍 Punto ajustado a mano.';
+  }
+
+  /** Abre el campo del enlace sin perder el punto que ya tenía. */
+  pegarOtroEnlace(): void {
+    this.pegandoEnlace = true;
+    this.avisoUbicacion = '';
+    this.precisionUbicacion = null;
+  }
+
   quitarUbicacion(): void {
     if (!this.local) return;
     this.local.latitud = null;
     this.local.longitud = null;
     this.local.mapaUrl = '';
+    this.limpiarAvisoUbicacion();
   }
 
   guardarLocal(): void {
@@ -511,6 +613,69 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
           this.cargar(false);
         },
         error: () => this.notificaciones.error('No se pudo eliminar el local.')
+      })
+    );
+  }
+
+  // ── Números bloqueados ────────────────────────
+
+  /**
+   * Abre una pestaña, y la de bloqueados trae su lista la primera vez.
+   *
+   * Se pide al entrar y no al cargar el perfil porque es la pestaña que casi
+   * nadie abre: la mayoría de los vendedores no va a bloquear a nadie nunca, y
+   * no tiene por qué pagar esa consulta cada vez que entra a su perfil.
+   */
+  verSeccion(seccion: Seccion): void {
+    this.seccion = seccion;
+
+    if (seccion === 'bloqueados' && !this.bloqueadosPedidos) {
+      this.cargarBloqueados();
+    }
+  }
+
+  cargarBloqueados(): void {
+    this.cargandoBloqueados = true;
+    this.bloqueadosPedidos = true;
+
+    this.subs.push(
+      this.pedidosService.bloqueados().subscribe({
+        next: (lista) => {
+          this.bloqueados = lista;
+          this.cargandoBloqueados = false;
+        },
+        error: () => {
+          this.cargandoBloqueados = false;
+          this.notificaciones.error('No se pudo cargar la lista de números bloqueados.');
+        }
+      })
+    );
+  }
+
+  /**
+   * Vuelve a atender a ese número.
+   *
+   * Desbloquear no pide confirmación, al revés que bloquear: deshacer algo que
+   * le quitaba servicio a alguien no necesita que se lo piensen dos veces, y
+   * si fue un descuido se vuelve a bloquear.
+   */
+  desbloquear(b: ClienteBloqueado): void {
+    if (this.desbloqueando) return;
+
+    this.desbloqueando = b.telefono;
+
+    this.subs.push(
+      this.pedidosService.desbloquear(b.telefono).subscribe({
+        next: () => {
+          this.desbloqueando = '';
+          this.bloqueados = this.bloqueados.filter(x => x.telefono !== b.telefono);
+          this.notificaciones.exito(
+            `${b.nombre || 'Ese número'} vuelve a poder hacer pedidos.`);
+        },
+        error: () => {
+          this.desbloqueando = '';
+          this.notificaciones.error('No se pudo desbloquear ese número.');
+        }
       })
     );
   }

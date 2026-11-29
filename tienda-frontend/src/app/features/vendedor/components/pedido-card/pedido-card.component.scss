@@ -70,6 +70,20 @@
     flex-wrap: wrap;
   }
 
+  // Una etiqueta junto al teléfono: el bloqueo es del número, así que se
+  // marca donde está el número y no en una esquina de la tarjeta
+  &__bloqueado {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 20px;
+    background: #f8d7da;
+    color: #842029;
+    font-size: 11px;
+    font-weight: 500;
+    vertical-align: middle;
+  }
+
   &__total {
     font-size: 1rem;
     color: #1a1a2e;
@@ -123,5 +137,42 @@ select {
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+  }
+}
+
+// Bloquear al cliente. Comparte la forma discreta del botón del bot —es igual
+// de ocasional— pero en rojo, porque esta sí le quita algo a alguien.
+.btn-bloquear {
+  background: none;
+  border: 1px solid #f1c9c9;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: #b91c1c;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+
+  &:hover:not(:disabled) {
+    border-color: #b91c1c;
+    background: #fef2f2;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+// Cuando ya está bloqueado, el mismo botón deshace: en verde, porque devuelve
+// algo en vez de quitarlo.
+.btn-bloquear--deshacer {
+  border-color: #bbf7d0;
+  color: #166534;
+
+  &:hover:not(:disabled) {
+    border-color: #166534;
+    background: #f0fdf4;
   }
 }
