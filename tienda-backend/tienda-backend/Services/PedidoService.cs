@@ -36,6 +36,7 @@ namespace tienda_backend.Services
 
             var respuestas = pedidos.Select(MapearPedido).ToList();
             await CompletarPuntosAsync(pedidos, respuestas);
+            await MarcarBloqueadosAsync(pedidos, respuestas, vendedorId);
 
             return respuestas;
         }
@@ -57,6 +58,33 @@ namespace tienda_backend.Services
 
             return respuesta;
         }
+
+        /// <summary>
+        /// Pedidos sin entregar que un mismo número puede tener abiertos con un
+        /// mismo vendedor.
+        ///
+        /// Es un tope por pedidos abiertos y no por día: un cliente honesto casi
+        /// nunca tiene más de uno pendiente, mientras que pedir dos veces en una
+        /// tarde sí es normal y un límite diario lo castigaría. Lo que frena es
+        /// justo lo que hace daño, que es acumular pedidos que nadie va a
+        /// recibir mientras el stock se queda apartado.
+        ///
+        /// No es configurable por vendedor a propósito: es una defensa, no una
+        /// preferencia, y nadie debería tener que pensar en este número para que
+        /// su tienda esté protegida.
+        /// </summary>
+        private const int MaxPedidosAbiertos = 3;
+
+        /// <summary>
+        /// A partir de cuántos pedidos en un día se le avisa al vendedor de un
+        /// cliente que no conoce.
+        ///
+        /// Tres es el número que ya no parece un día ajetreado. El aviso sale
+        /// una sola vez, justo en el tercero: repetirlo en el cuarto y el
+        /// quinto convertiría la advertencia en ruido, y el vendedor dejaría
+        /// de leerla.
+        /// </summary>
+        private const int PedidosParaSospechar = 3;
 
         /// <summary>
         /// Crea el pedido a nombre de un vendedor. Devuelve un mensaje de error en
@@ -147,9 +175,42 @@ namespace tienda_backend.Services
                             + $"y las entregas llegan hasta {vendedor.RadioEntregaKm} km.");
             }
 
+            // ── Defensas contra el abuso ──────────────────────────────────
+            //
+            // Van aquí y no en el bot porque el bot es una de las puertas, no la
+            // única, y porque es este el punto en que se aparta el stock.
+
+            var bloqueado = await _context.ClientesBloqueados.AnyAsync(b =>
+                b.VendedorId == request.VendedorId &&
+                b.Telefono == request.ClienteTelefono);
+
+            if (bloqueado)
+            {
+                // Sin decirle que está bloqueado: saberlo solo le sirve para
+                // volver con otro número
+                return (null, "Ahora mismo no podemos tomar tu pedido. "
+                            + "Comunícate directamente con la tienda.");
+            }
+
             // Buscar o crear cliente
             var cliente = await _context.Clientes
                 .FirstOrDefaultAsync(c => c.WhatsappNumero == request.ClienteTelefono);
+
+            if (cliente != null)
+            {
+                var abiertos = await _context.Pedidos.CountAsync(p =>
+                    p.ClienteId == cliente.Id &&
+                    p.VendedorId == request.VendedorId &&
+                    p.Estado != EstadoPedido.Entregado &&
+                    p.Estado != EstadoPedido.Cancelado);
+
+                if (abiertos >= MaxPedidosAbiertos)
+                {
+                    return (null, $"Ya tienes {abiertos} pedidos pendientes con nosotros. "
+                                + "En cuanto te entreguemos alguno puedes hacer otro, o "
+                                + "escríbele directo a la tienda. 🙂");
+                }
+            }
 
             if (cliente == null)
             {
@@ -234,7 +295,71 @@ namespace tienda_backend.Services
 
             await _context.SaveChangesAsync();
 
+            // Después de guardar: el aviso habla de un pedido que ya existe, y
+            // que no se pueda mandar no debe tumbar la venta
+            await AvisarSiSospechosoAsync(pedido, vendedor, cliente);
+
             return (await GetByIdAsync(pedido.Id) ?? MapearPedido(pedido), null);
+        }
+
+        /// <summary>
+        /// Le avisa al vendedor cuando alguien a quien no conoce acumula
+        /// pedidos en un mismo día.
+        ///
+        /// Es la parte que no se puede automatizar: tres pedidos de un número
+        /// nuevo pueden ser una fiesta familiar o alguien jugando, y desde el
+        /// servidor no hay forma de distinguirlo. El vendedor sí puede —le
+        /// escribe, o reconoce el nombre—, y tiene a mano el botón de bloquear.
+        ///
+        /// "Que no conoce" es no haberle entregado nunca nada. Quien ya recibió
+        /// un pedido suyo es un cliente, por mucho que pida.
+        /// </summary>
+        private async Task AvisarSiSospechosoAsync(Pedido pedido, Vendedor vendedor, Cliente cliente)
+        {
+            try
+            {
+                var desde = DateTime.UtcNow.AddHours(-24);
+
+                var hoy = await _context.Pedidos.CountAsync(p =>
+                    p.ClienteId == cliente.Id &&
+                    p.VendedorId == vendedor.Id &&
+                    p.CreadoEn >= desde);
+
+                // Solo en el tercero, no del tercero en adelante
+                if (hoy != PedidosParaSospechar) return;
+
+                var conocido = await _context.Pedidos.AnyAsync(p =>
+                    p.ClienteId == cliente.Id &&
+                    p.VendedorId == vendedor.Id &&
+                    p.Estado == EstadoPedido.Entregado);
+
+                if (conocido) return;
+
+                var numero = ConLada(vendedor.NumeroAvisoEfectivo);
+                if (string.IsNullOrWhiteSpace(numero))
+                {
+                    Console.WriteLine(
+                        $"AVISO: {cliente.WhatsappNumero} lleva {hoy} pedidos sin haber "
+                        + "recibido ninguno, pero el vendedor no tiene número de avisos.");
+                    return;
+                }
+
+                var texto =
+                    $"⚠️ *Revisa estos pedidos*\n\n"
+                    + $"{cliente.Nombre ?? "Alguien"} ({cliente.WhatsappNumero}) lleva "
+                    + $"*{hoy} pedidos* hoy y nunca le has entregado nada.\n\n"
+                    + "Puede ser un cliente nuevo que está pidiendo mucho, o alguien "
+                    + "jugando. Si no lo reconoces, escríbele antes de salir; en tu panel "
+                    + "puedes dejar de atenderlo con el botón *Bloquear*.";
+
+                await _bot.EnviarAvisoAsync(numero, texto, vendedor.EvolutionInstance);
+            }
+            catch (Exception ex)
+            {
+                // Un aviso que falla no cancela un pedido que ya está guardado
+                Console.WriteLine($"AVISO: no se pudo revisar al cliente del pedido "
+                                + $"#{pedido.NumeroPedido}: {ex.Message}");
+            }
         }
 
         public async Task<PedidoResponse?> ActualizarEstadoAsync(Guid id, string estado)
@@ -322,6 +447,123 @@ namespace tienda_backend.Services
             producto.Existencias += cantidad;
         }
 
+        // ── Clientes bloqueados ───────────────────────────────────────────────
+
+        /// <summary>
+        /// Deja de atender al cliente de ese pedido.
+        ///
+        /// Se bloquea desde un pedido y no escribiendo un número a mano porque
+        /// así es como el vendedor se topa con el problema: tiene enfrente la
+        /// tarjeta del pedido que no debió existir. Teclear un teléfono es otra
+        /// oportunidad de equivocarse y bloquear a un cliente bueno.
+        ///
+        /// Devuelve null si el pedido no es suyo, y true tanto si lo bloqueó
+        /// ahora como si ya estaba: en los dos casos el resultado es el que el
+        /// vendedor quería.
+        /// </summary>
+        public async Task<bool?> BloquearClienteDePedidoAsync(
+            Guid pedidoId, Guid vendedorId, string? motivo)
+        {
+            var pedido = await _context.Pedidos
+                .Include(p => p.Cliente)
+                .FirstOrDefaultAsync(p => p.Id == pedidoId && p.VendedorId == vendedorId);
+
+            if (pedido?.Cliente == null) return null;
+
+            var telefono = pedido.Cliente.WhatsappNumero;
+
+            var yaEsta = await _context.ClientesBloqueados.AnyAsync(b =>
+                b.VendedorId == vendedorId && b.Telefono == telefono);
+
+            if (yaEsta) return true;
+
+            _context.ClientesBloqueados.Add(new ClienteBloqueado
+            {
+                VendedorId = vendedorId,
+                Telefono = telefono,
+                Nombre = Recortar(pedido.Cliente.Nombre),
+                Motivo = Recortar(motivo)
+            });
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        /// <summary>
+        /// Marca en las respuestas qué clientes están bloqueados.
+        ///
+        /// Se hace en una sola consulta con los teléfonos de la página, y no
+        /// uno por pedido: una lista de cuarenta pedidos haría cuarenta
+        /// consultas para responder algo que casi siempre es "ninguno".
+        /// </summary>
+        private async Task MarcarBloqueadosAsync(
+            IReadOnlyList<Pedido> pedidos, IReadOnlyList<PedidoResponse> respuestas, Guid vendedorId)
+        {
+            var telefonos = pedidos
+                .Select(p => p.Cliente?.WhatsappNumero)
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .Distinct()
+                .ToList();
+
+            if (telefonos.Count == 0) return;
+
+            var bloqueados = (await _context.ClientesBloqueados
+                .Where(b => b.VendedorId == vendedorId && telefonos.Contains(b.Telefono))
+                .Select(b => b.Telefono)
+                .ToListAsync())
+                .ToHashSet();
+
+            if (bloqueados.Count == 0) return;
+
+            for (var i = 0; i < pedidos.Count && i < respuestas.Count; i++)
+            {
+                var telefono = pedidos[i].Cliente?.WhatsappNumero;
+                respuestas[i].ClienteBloqueado = telefono != null && bloqueados.Contains(telefono);
+            }
+        }
+
+        /// <summary>Los números que este vendedor dejó de atender, del más reciente al más viejo.</summary>
+        public async Task<List<ClienteBloqueadoResponse>> BloqueadosAsync(Guid vendedorId)
+        {
+            return await _context.ClientesBloqueados
+                .Where(b => b.VendedorId == vendedorId)
+                .OrderByDescending(b => b.CreadoEn)
+                .Select(b => new ClienteBloqueadoResponse
+                {
+                    Telefono = b.Telefono,
+                    Nombre = b.Nombre,
+                    Motivo = b.Motivo,
+                    CreadoEn = b.CreadoEn
+                })
+                .ToListAsync();
+        }
+
+        /// <summary>
+        /// Vuelve a atender a ese número. True si había algo que desbloquear.
+        /// </summary>
+        public async Task<bool> DesbloquearAsync(Guid vendedorId, string telefono)
+        {
+            var borrados = await _context.ClientesBloqueados
+                .Where(b => b.VendedorId == vendedorId && b.Telefono == telefono)
+                .ExecuteDeleteAsync();
+
+            return borrados > 0;
+        }
+
+        /// <summary>
+        /// Los teléfonos bloqueados de un vendedor, pelados. Es lo que consulta
+        /// el bot para no contestarles, y por eso devuelve la lista completa en
+        /// vez de responder uno por uno: así el bot la pide cada tanto y no en
+        /// cada mensaje que entra.
+        /// </summary>
+        public async Task<List<string>> TelefonosBloqueadosAsync(Guid vendedorId)
+        {
+            return await _context.ClientesBloqueados
+                .Where(b => b.VendedorId == vendedorId)
+                .Select(b => b.Telefono)
+                .ToListAsync();
+        }
+
         // ── Operaciones del vendedor: solo sobre SUS pedidos ──────────────────
         // Si el pedido no existe o es de otro vendedor, devuelven null (sin revelar cuál de los dos).
 
@@ -331,7 +573,14 @@ namespace tienda_backend.Services
         public async Task<PedidoResponse?> GetByIdDeVendedorAsync(Guid id, Guid vendedorId)
         {
             if (!await EsDelVendedorAsync(id, vendedorId)) return null;
-            return await GetByIdAsync(id);
+
+            var pedido = await GetByIdAsync(id);
+            if (pedido == null) return null;
+
+            pedido.ClienteBloqueado = await _context.ClientesBloqueados.AnyAsync(b =>
+                b.VendedorId == vendedorId && b.Telefono == pedido.ClienteTelefono);
+
+            return pedido;
         }
 
         public async Task<PedidoResponse?> ActualizarEstadoDeVendedorAsync(Guid id, string estado, Guid vendedorId)

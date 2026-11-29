@@ -10,6 +10,7 @@ import { SelectorCategoriasComponent } from './components/selector-categorias/se
 import { MiPerfilComponent } from './pages/mi-perfil/mi-perfil.component';
 import { HorarioSemanaComponent } from './components/horario-semana/horario-semana.component';
 import { ProductoVariantesComponent } from './pages/producto-variantes/producto-variantes.component';
+import { MapaPuntoModule } from '../../shared/components/mapa-punto/mapa-punto.module';
 
 // La gestión de categorías del vendedor se quitó: el catálogo es del sistema y
 // lo administra el dueño de la tienda. El vendedor ahora busca y elige entre las
@@ -44,6 +45,7 @@ const routes: Routes = [
   imports: [
     SharedModule,
     FormsModule,
+    MapaPuntoModule,
     RouterModule.forChild(routes)
   ]
 })

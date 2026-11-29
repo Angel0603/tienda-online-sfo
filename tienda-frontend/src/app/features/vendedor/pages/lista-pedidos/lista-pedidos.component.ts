@@ -33,6 +33,9 @@ export class ListaPedidosComponent implements OnInit, OnDestroy {
   limite = 20;
   actualizandoId = '';
 
+  /** Teléfono que se está bloqueando o desbloqueando ahora mismo. */
+  bloqueandoTelefono = '';
+
   pedidoAviso: PedidoVista | null = null;
   textoAviso = '';
   enviandoAviso = false;
@@ -158,6 +161,63 @@ export class ListaPedidosComponent implements OnInit, OnDestroy {
    * nomenclatura acierta a medias. Por eso el botón dice "Buscar" y no "Abrir":
    * el vendedor tiene que saber que ese resultado puede estar equivocado.
    */
+  /**
+   * Deja de atender a ese número, o vuelve a atenderlo.
+   *
+   * El bloqueo es del número y no del pedido, así que al terminar se marcan de
+   * una vez todas sus tarjetas: ver una bloqueada junto a otra del mismo señor
+   * que no lo está sería desconcertante, y haría dudar de si funcionó.
+   */
+  async alternarBloqueo(p: PedidoVista): Promise<void> {
+    if (this.bloqueandoTelefono) return;
+
+    const quien = p.clienteNombre || 'este cliente';
+    const telefono = p.clienteTelefono;
+
+    const confirmado = p.clienteBloqueado
+      ? await this.notificaciones.confirmarAccion(
+          `¿Volver a atender a ${quien}?`,
+          'El bot le responderá otra vez y podrá hacerte pedidos. ' +
+          'Tarda hasta un minuto en surtir efecto.')
+      : await this.notificaciones.confirmarAccion(
+          `¿Dejar de atender a ${quien}?`,
+          `El bot no volverá a contestarle al ${telefono} y no podrá hacerte ` +
+          'más pedidos. Solo afecta a tu tienda, y se puede deshacer desde aquí mismo.');
+
+    if (!confirmado) return;
+
+    const bloqueando = !p.clienteBloqueado;
+
+    const peticion = bloqueando
+      ? this.pedidosService.bloquearYAvisar(p.id, telefono)
+      : this.pedidosService.desbloquear(telefono);
+
+    this.bloqueandoTelefono = telefono;
+
+    peticion.subscribe({
+      next: () => {
+        this.bloqueandoTelefono = '';
+
+        for (const otro of this.pedidos) {
+          if (otro.clienteTelefono === telefono) otro.clienteBloqueado = bloqueando;
+        }
+        this.pedidos = [...this.pedidos];
+
+        this.notificaciones.exito(bloqueando
+          ? `Ya no le tomaremos pedidos a ${quien}.`
+          : `${quien} vuelve a poder hacer pedidos.`);
+      },
+      error: (err) => {
+        this.bloqueandoTelefono = '';
+        this.notificaciones.error(
+          err?.error?.message ??
+          (bloqueando ? 'No se pudo bloquear a este cliente.'
+                      : 'No se pudo desbloquear a este cliente.')
+        );
+      }
+    });
+  }
+
   private aVista(p: Pedido): PedidoVista {
     const original = (p.direccionEntrega ?? '').trim();
     const enlace = original.match(/https?:\/\/[^\s<>"]+/i);

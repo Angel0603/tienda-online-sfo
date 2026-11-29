@@ -48,19 +48,24 @@
     <!-- Secciones -->
     <nav class="pestanas">
       <button type="button" [class.pestanas__activa]="seccion === 'negocio'"
-              (click)="seccion = 'negocio'">
+              (click)="verSeccion('negocio')">
         Mi negocio
         <span class="pestanas__punto" *ngIf="hayCambiosSinGuardar" title="Sin guardar"></span>
       </button>
       <button type="button" [class.pestanas__activa]="seccion === 'locales'"
-              (click)="seccion = 'locales'">
+              (click)="verSeccion('locales')">
         Locales y horarios
         <span class="pestanas__cuenta" *ngIf="perfil.locales.length">{{ perfil.locales.length }}</span>
       </button>
       <button type="button" [class.pestanas__activa]="seccion === 'entregas'"
-              (click)="seccion = 'entregas'">Entregas</button>
+              (click)="verSeccion('entregas')">Entregas</button>
       <button type="button" [class.pestanas__activa]="seccion === 'pagos'"
-              (click)="seccion = 'pagos'">Pagos</button>
+              (click)="verSeccion('pagos')">Pagos</button>
+      <button type="button" [class.pestanas__activa]="seccion === 'bloqueados'"
+              (click)="verSeccion('bloqueados')">
+        Bloqueados
+        <span class="pestanas__cuenta" *ngIf="bloqueados.length">{{ bloqueados.length }}</span>
+      </button>
     </nav>
 
     <!-- ── Mi negocio ────────────────────────────────────────── -->
@@ -104,7 +109,7 @@
                [ngModel]="form.numeroAviso"
                (input)="alEscribirAviso($event)"
                name="numeroAviso"
-               placeholder="771 341 1218 — déjalo vacío si atiendes desde el mismo número">
+               placeholder="771 635 7443 — déjalo vacío si atiendes desde el mismo número">
 
         <span class="campo__ayuda campo__ayuda--alerta" *ngIf="avisoEsElDelNegocio">
           Ese es el mismo número de tu negocio, así que no se te mandará ningún
@@ -340,6 +345,46 @@
       </div>
     </section>
 
+    <!-- ── Bloqueados ────────────────────────────────────────── -->
+    <section class="tarjeta" *ngIf="seccion === 'bloqueados'">
+
+      <p class="tarjeta__nota">
+        Números a los que dejaste de atender. El chatbot no les contesta y no
+        pueden hacerte pedidos. Solo afecta a tu tienda: con los demás
+        vendedores siguen igual.
+      </p>
+
+      <p class="perfil__cargando" *ngIf="cargandoBloqueados">Cargando…</p>
+
+      <div class="bloqueados" *ngIf="!cargandoBloqueados && bloqueados.length">
+        <article class="bloqueado" *ngFor="let b of bloqueados">
+          <div class="bloqueado__datos">
+            <h3 class="bloqueado__nombre">{{ b.nombre || 'Sin nombre' }}</h3>
+            <p class="bloqueado__linea">📞 {{ b.telefono }}</p>
+            <p class="bloqueado__linea" *ngIf="b.motivo">{{ b.motivo }}</p>
+            <p class="bloqueado__linea bloqueado__linea--tenue">
+              Desde el {{ b.creadoEn | date:'dd-MM-yyyy' }}
+            </p>
+          </div>
+
+          <button type="button" class="btn btn--suave"
+                  (click)="desbloquear(b)"
+                  [disabled]="desbloqueando === b.telefono">
+            {{ desbloqueando === b.telefono ? 'Un momento…' : 'Volver a atender' }}
+          </button>
+        </article>
+      </div>
+
+      <p class="vacio" *ngIf="!cargandoBloqueados && !bloqueados.length">
+        No has bloqueado a nadie. 🙂
+      </p>
+
+      <p class="vista-previa__pie" *ngIf="!cargandoBloqueados">
+        Para bloquear a alguien, usa el botón de su pedido en la pantalla de
+        Pedidos: así no hay que teclear un número y equivocarse de cliente.
+      </p>
+    </section>
+
   </ng-container>
 
   <!-- ── Formulario de local ─────────────────────────────────── -->
@@ -388,15 +433,45 @@
         <!-- Ubicación -->
         <div class="campo">
           <span class="campo__etiqueta">Punto en el mapa</span>
+          <span class="campo__ayuda">
+            Es lo que el chatbot le manda al cliente para llegar, y el centro
+            desde donde se mide tu radio de entrega.
+          </span>
 
-          <div class="mapa-ok" *ngIf="ubicacionDelLocal && !local.mapaUrl">
-            ✅ Ubicación guardada ({{ ubicacionDelLocal }})
-            <button type="button" class="btn btn--texto" (click)="quitarUbicacion()">
-              Cambiar
+          <!-- El camino corto: lo más común es capturar el local estando en
+               el local. El enlace queda para quien lo llena desde su casa. -->
+          <div class="ubicar">
+            <button type="button" class="btn btn--suave"
+                    (click)="usarMiUbicacion()" [disabled]="ubicando">
+              {{ ubicando ? 'Buscando…' : '📍 Estoy en el local' }}
+            </button>
+
+            <button type="button" class="btn btn--texto"
+                    *ngIf="hayPuntoDelLocal && !pegandoEnlace"
+                    (click)="pegarOtroEnlace()">
+              Pegar un enlace
+            </button>
+
+            <button type="button" class="btn btn--texto btn--peligro"
+                    *ngIf="hayPuntoDelLocal" (click)="quitarUbicacion()">
+              Quitar
             </button>
           </div>
 
-          <ng-container *ngIf="!ubicacionDelLocal || local.mapaUrl">
+          <span class="campo__ayuda" *ngIf="avisoUbicacion"
+                [class.campo__ayuda--alerta]="precisionMala">
+            {{ avisoUbicacion }}
+          </span>
+
+          <!-- Verlo es lo único que atrapa un punto mal tomado, y de este
+               punto dependen las entregas y el límite de kilómetros -->
+          <app-mapa-punto *ngIf="hayPuntoDelLocal"
+                          [lat]="local.latitud!" [lng]="local.longitud!"
+                          ayuda="Arrastra el pin hasta la puerta del local, o toca el punto exacto."
+                          (movido)="alMoverPin($event)">
+          </app-mapa-punto>
+
+          <ng-container *ngIf="pidiendoEnlace">
             <ol class="pasos">
               <li>Abre Google Maps o Mapas en tu teléfono.</li>
               <li>Mantén presionado el punto donde está tu local.</li>
@@ -411,7 +486,8 @@
             <span class="campo__ayuda">
               Funciona el enlace corto que comparte el teléfono
               (maps.app.goo.gl) y también el largo del navegador. Si prefieres,
-              escribe las coordenadas separadas por coma.
+              escribe las coordenadas separadas por coma. El mapa aparecerá al
+              guardar, cuando el servidor resuelva el enlace.
             </span>
           </ng-container>
         </div>

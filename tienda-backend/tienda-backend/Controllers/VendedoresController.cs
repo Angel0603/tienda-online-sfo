@@ -35,7 +35,9 @@ namespace tienda_backend.Controllers
                 {
                     Id = v.Id,
                     Nombre = v.Nombre,
-                    WhatsappNumero = v.WhatsappNumero
+                    WhatsappNumero = v.WhatsappNumero,
+                    HaceEntregas = v.HaceEntregas,
+                    PedidoMinimo = v.PedidoMinimo
                 })
                 .ToListAsync();
 

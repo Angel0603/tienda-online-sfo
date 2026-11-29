@@ -4,6 +4,7 @@ import { Pedido, EstadoPedido } from '../../core/models/pedido.model';
 import { filtrarTelefono, normalizarTelefonoMx } from '../../core/utils/validaciones';
 import { PedidosService } from '../../core/services/pedidos.service';
 import { NotificacionesService } from '../../core/services/notificaciones.service';
+import { UbicacionService } from '../../core/services/ubicacion.service';
 
 @Component({
   selector: 'app-mi-pedido',
@@ -45,6 +46,7 @@ export class MiPedidoComponent implements OnInit {
   constructor(
     private pedidosService: PedidosService,
     private notificaciones: NotificacionesService,
+    private ubicacion: UbicacionService,
     private ruta: ActivatedRoute
   ) { }
 
@@ -171,11 +173,12 @@ export class MiPedidoComponent implements OnInit {
   /** Metros de error que reportó el navegador en la última lectura. */
   precisionUbicacion: number | null = null;
 
-  /**
-   * Arriba de esto la lectura no sirve para dejar un paquete en una puerta.
-   * Una casa de pueblo mide menos que eso de frente.
-   */
-  readonly PRECISION_ACEPTABLE = 50;
+  /** True cuando esa lectura no alcanza para dejar un paquete en una puerta. */
+  get precisionMala(): boolean {
+    return this.precisionUbicacion !== null
+        && this.precisionUbicacion > this.ubicacion.PRECISION_ACEPTABLE;
+  }
+
 
   /**
    * Solo mientras el pedido no haya salido.
@@ -257,79 +260,32 @@ export class MiPedidoComponent implements OnInit {
   }
 
   /**
-   * Pide el punto al navegador, y se queda con la mejor lectura.
+   * Toma el punto del dispositivo.
    *
-   * No se toma la primera: el GPS arranca con la posición de la red —que en
-   * una casa puede caer a cien metros— y se va corrigiendo en los primeros
-   * segundos. Se escucha unos segundos, se guarda la lectura más precisa y se
-   * corta en cuanto llega una lo bastante buena.
-   *
-   * En una computadora de escritorio no hay GPS y no hay nada que esperar: el
-   * navegador ubica por wifi y el error es de cientos de metros. Por eso lo
-   * que importa no es solo el punto, sino decirle al cliente con cuánta
-   * precisión se obtuvo, y que lo vea en el mapa antes de guardar.
+   * El trabajo fino —quedarse con la mejor lectura y no con la primera— está
+   * en UbicacionService, porque la pantalla del vendedor hace exactamente lo
+   * mismo cuando marca su local.
    */
-  usarMiUbicacion(): void {
+  async usarMiUbicacion(): Promise<void> {
     if (this.ubicando) return;
-
-    if (!navigator.geolocation) {
-      this.avisoUbicacion = 'Tu navegador no puede compartir la ubicación. '
-        + 'Escribe tu dirección o pega tu enlace de Google Maps.';
-      return;
-    }
 
     this.ubicando = true;
     this.avisoUbicacion = 'Buscando tu ubicación...';
     this.precisionUbicacion = null;
     this.puntoAjustado = false;
 
-    let mejor: GeolocationPosition | null = null;
-    let reloj: ReturnType<typeof setTimeout> | null = null;
+    try {
+      const lectura = await this.ubicacion.mejorLectura();
 
-    const terminar = (vigilancia: number) => {
-      if (!this.ubicando) return;
-
-      navigator.geolocation.clearWatch(vigilancia);
-      if (reloj) clearTimeout(reloj);
+      this.formLat = lectura.lat;
+      this.formLng = lectura.lng;
+      this.precisionUbicacion = lectura.precision;
+      this.avisoUbicacion = this.ubicacion.avisoDe(lectura.precision, 'en otra casa');
+    } catch (mensaje) {
+      this.avisoUbicacion = String(mensaje);
+    } finally {
       this.ubicando = false;
-
-      if (!mejor) {
-        this.avisoUbicacion = 'No pudimos obtener tu ubicación. Revisa el permiso '
-          + 'del navegador, o pega tu enlace de Google Maps.';
-        return;
-      }
-
-      this.formLat = mejor.coords.latitude;
-      this.formLng = mejor.coords.longitude;
-      this.precisionUbicacion = Math.round(mejor.coords.accuracy);
-
-      this.avisoUbicacion = this.precisionUbicacion <= this.PRECISION_ACEPTABLE
-        ? `📍 Ubicación lista (precisión de ${this.precisionUbicacion} m). `
-          + 'Revísala en el mapa y muévela si hace falta.'
-        : `⚠️ Tu dispositivo ubicó el punto con un error de hasta `
-          + `${this.precisionUbicacion} m, así que puede caer en otra casa. `
-          + 'Arrastra el pin del mapa hasta tu puerta antes de guardar.';
-    };
-
-    const vigilancia = navigator.geolocation.watchPosition(
-      (posicion) => {
-        if (!mejor || posicion.coords.accuracy < mejor.coords.accuracy) {
-          mejor = posicion;
-        }
-
-        // Ya es suficientemente buena: no tiene caso seguir esperando
-        if (posicion.coords.accuracy <= 20) terminar(vigilancia);
-      },
-      () => {
-        // Un error no cancela: puede llegar una lectura buena después. Si no
-        // llega ninguna, el reloj cierra con el aviso de que no se pudo.
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
-
-    // Lo que se le puede pedir a alguien que está esperando con el dedo en la
-    // pantalla. El GPS mejora mucho en estos segundos; después, poco.
-    reloj = setTimeout(() => terminar(vigilancia), 8000);
+    }
   }
 
   /**

@@ -10,6 +10,19 @@ namespace tienda_backend.DTOs
         public Guid Id { get; set; }
         public string Nombre { get; set; } = string.Empty;
         public string WhatsappNumero { get; set; } = string.Empty;
+
+        /// <summary>Si lleva pedidos a domicilio. Sin esto, el mínimo no significa nada.</summary>
+        public bool HaceEntregas { get; set; }
+
+        /// <summary>
+        /// Monto mínimo para que lleve el pedido a domicilio, o null si no tiene.
+        ///
+        /// Viaja en la lista pública para que la tienda pueda decirle al
+        /// cliente cuánto le falta mientras compra, y no cuando ya está
+        /// cerrando el pedido por WhatsApp. Enterarse tarde de un mínimo es de
+        /// las cosas que hacen abandonar un carrito.
+        /// </summary>
+        public decimal? PedidoMinimo { get; set; }
     }
 
     // ── Bot ───────────────────────────────────────────────────────────────────

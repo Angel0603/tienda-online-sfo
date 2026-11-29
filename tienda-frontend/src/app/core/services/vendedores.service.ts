@@ -8,6 +8,20 @@ export interface VendedorPublico {
   id: string;
   nombre: string;
   whatsappNumero: string;
+
+  /** Si lleva pedidos a domicilio. Sin esto, el mínimo no significa nada. */
+  haceEntregas: boolean;
+
+  /** Monto mínimo para que lo lleve a domicilio, o null si no tiene. */
+  pedidoMinimo: number | null;
+}
+
+/** Lo que el carrito y el detalle necesitan saber de un vendedor. */
+export interface DatosVendedor {
+  nombre: string;
+  whatsappNumero: string;
+  haceEntregas: boolean;
+  pedidoMinimo: number | null;
 }
 
 @Injectable({
@@ -37,11 +51,21 @@ export class VendedoresService {
   }
 
   /** La misma lista como mapa por id, que es como la usa el carrito al agrupar. */
-  getMapa(): Observable<Map<string, { nombre: string; whatsappNumero: string }>> {
+  getMapa(): Observable<Map<string, DatosVendedor>> {
     return this.getActivos().pipe(
       map(vendedores => new Map(
-        vendedores.map(v => [v.id, { nombre: v.nombre, whatsappNumero: v.whatsappNumero }])
+        vendedores.map(v => [v.id, {
+          nombre: v.nombre,
+          whatsappNumero: v.whatsappNumero,
+          haceEntregas: v.haceEntregas,
+          pedidoMinimo: v.pedidoMinimo
+        }])
       ))
     );
+  }
+
+  /** Los datos de un vendedor suelto, para el detalle de un producto. */
+  getUno(vendedorId: string): Observable<DatosVendedor | undefined> {
+    return this.getMapa().pipe(map(mapa => mapa.get(vendedorId)));
   }
 }

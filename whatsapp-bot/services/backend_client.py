@@ -166,3 +166,33 @@ async def marcar_carrito_usado(codigo: str, vendedor_id: str):
             await client.patch(url, headers=_CABECERA_BOT)
         except httpx.HTTPError as e:
             print(f"ERROR marcar_carrito_usado ({codigo}): {e}")
+
+
+async def get_bloqueados(vendedor_id: str | None) -> list[str] | None:
+    """
+    Los números que este vendedor dejó de atender.
+
+    Devuelve None cuando no se pudo preguntar, que es distinto de una lista
+    vacía: ante la duda el bot atiende. Dejar de contestarle a todo el mundo
+    porque el backend no responde sería mucho peor que atender una vez a
+    alguien bloqueado.
+    """
+    if not vendedor_id:
+        return None
+
+    url = f"{config.BACKEND_URL}/api/pedidos/bloqueados/{vendedor_id}"
+    async with httpx.AsyncClient(timeout=10) as client:
+        try:
+            response = await client.get(url, headers=_CABECERA_BOT)
+        except httpx.HTTPError as e:
+            print(f"ERROR get_bloqueados: {e}")
+            return None
+
+        if response.status_code != 200:
+            print(f"ERROR get_bloqueados: {response.status_code} {response.text[:200]}")
+            return None
+
+        try:
+            return [str(t) for t in (response.json() or [])]
+        except ValueError:
+            return None

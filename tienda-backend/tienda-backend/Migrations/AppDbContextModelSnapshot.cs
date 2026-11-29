@@ -169,6 +169,39 @@ namespace tienda_backend.Migrations
                     b.ToTable("Clientes");
                 });
 
+            modelBuilder.Entity("tienda_backend.Models.ClienteBloqueado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Nombre")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Telefono")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("character varying(25)");
+
+                    b.Property<Guid>("VendedorId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VendedorId", "Telefono")
+                        .IsUnique();
+
+                    b.ToTable("ClientesBloqueados");
+                });
+
             modelBuilder.Entity("tienda_backend.Models.GrupoProducto", b =>
                 {
                     b.Property<Guid>("Id")
@@ -628,6 +661,17 @@ namespace tienda_backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CategoriaPadre");
+                });
+
+            modelBuilder.Entity("tienda_backend.Models.ClienteBloqueado", b =>
+                {
+                    b.HasOne("tienda_backend.Models.Vendedor", "Vendedor")
+                        .WithMany()
+                        .HasForeignKey("VendedorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Vendedor");
                 });
 
             modelBuilder.Entity("tienda_backend.Models.GrupoProducto", b =>

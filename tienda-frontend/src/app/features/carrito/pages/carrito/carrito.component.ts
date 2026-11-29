@@ -8,7 +8,7 @@ import {
 } from '../../../../core/services/carrito.service';
 import { CarritoTemporalService } from '../../../../core/services/carrito-temporal.service';
 import { ProductosService } from '../../../../core/services/productos.service';
-import { VendedoresService } from '../../../../core/services/vendedores.service';
+import { VendedoresService, DatosVendedor  } from '../../../../core/services/vendedores.service';
 import { NotificacionesService } from '../../../../core/services/notificaciones.service';
 import { Miga } from '../../../../shared/components/migas/migas.component';
 
@@ -47,7 +47,7 @@ export class CarritoComponent implements OnInit, OnDestroy {
   /** Vendedores a los que ya se les abrió el chat con este código. */
   pedidos = new Set<string>();
 
-  private vendedores = new Map<string, { nombre: string; whatsappNumero: string }>();
+  private vendedores = new Map<string, DatosVendedor>();
   private subs: Subscription[] = [];
 
   /** True mientras se comprueba contra el catálogo al entrar. */

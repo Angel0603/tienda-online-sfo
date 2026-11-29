@@ -64,6 +64,7 @@
       {{ p.clienteNombre }}
       <a [href]="whatsappUrl(p)" target="_blank" rel="noopener">{{
         p.clienteTelefono }}</a>
+      <span class="pedido__bloqueado" *ngIf="p.clienteBloqueado">bloqueado</span>
     </p>
 
     <p class="pedido__cliente" *ngIf="p.numeroAlterno as alterno">
@@ -117,6 +118,21 @@
           (click)="comoLlegar(p)"
           title="Abrir la navegación hasta este domicilio">
           🧭 Cómo llegar
+        </button>
+
+        <!-- La salida manual cuando alguien está molestando: los límites
+             automáticos frenan el daño, pero no al que insiste -->
+        <button
+          class="btn-bloquear"
+          [class.btn-bloquear--deshacer]="p.clienteBloqueado"
+          (click)="alternarBloqueo(p)"
+          [disabled]="bloqueandoTelefono === p.clienteTelefono"
+          [title]="p.clienteBloqueado
+                   ? 'Volver a atender a este número'
+                   : 'Dejar de atender a este número'">
+          {{ bloqueandoTelefono === p.clienteTelefono
+              ? 'Un momento...'
+              : (p.clienteBloqueado ? '✅ Volver a atender' : '🚫 Bloquear') }}
         </button>
 
         <select

@@ -19,10 +19,29 @@ namespace tienda_backend.Data
         public DbSet<LocalVendedor> LocalesVendedor { get; set; }
         public DbSet<CarritoTemporal> CarritosTemporales { get; set; }
         public DbSet<AvisoPedido> Avisos => Set<AvisoPedido>();
+        public DbSet<ClienteBloqueado> ClientesBloqueados => Set<ClienteBloqueado>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Clientes bloqueados
+            modelBuilder.Entity<ClienteBloqueado>(e =>
+            {
+                e.HasKey(c => c.Id);
+                e.Property(c => c.Telefono).IsRequired().HasMaxLength(25);
+                e.Property(c => c.Motivo).HasMaxLength(300);
+                e.Property(c => c.Nombre).HasMaxLength(100);
+
+                // Un número bloqueado una sola vez por vendedor: bloquear dos
+                // veces al mismo es la misma intención, no dos
+                e.HasIndex(c => new { c.VendedorId, c.Telefono }).IsUnique();
+
+                e.HasOne(c => c.Vendedor)
+                 .WithMany()
+                 .HasForeignKey(c => c.VendedorId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
 
             // Vendedor
             modelBuilder.Entity<Vendedor>(e =>
