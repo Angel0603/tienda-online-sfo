@@ -10,17 +10,25 @@
   </div>
 
   <div class="pedido-card__cliente">
-    <p><strong>{{ pedido.clienteNombre }}</strong></p>
     <p>
-      📞 {{ pedido.clienteTelefono }}
+      <app-icono nombre="user" [tamano]="15"></app-icono>
+      <strong> {{ pedido.clienteNombre }}</strong>
+    </p>
+    <p class="pedido-card__dato">
+      📞
+      <span>{{ pedido.clienteTelefono }}</span>
       <span class="pedido-card__bloqueado" *ngIf="pedido.clienteBloqueado">bloqueado</span>
     </p>
-    <p>📍 {{ pedido.direccionEntrega }}</p>
+    <p class="pedido-card__dato">
+      📍
+      <span>{{ pedido.direccionEntrega }}</span>
+    </p>
 
     <!-- Cómo dar con la casa. Va aparte de la dirección porque es lo que de
          verdad sirve para entregar en un pueblo sin números visibles. -->
-    <p class="pedido-card__referencia" *ngIf="pedido.referencia">
-      📌 {{ pedido.referencia }}
+    <p class="pedido-card__referencia pedido-card__dato" *ngIf="pedido.referencia">
+      📌
+      <span>{{ pedido.referencia }}</span>
     </p>
   </div>
 
@@ -40,7 +48,8 @@
               (click)="devolverAlBot()"
               [disabled]="reactivando"
               title="El bot volverá a responderle a este cliente">
-        {{ reactivando ? 'Devolviendo...' : '🤖 Devolver al bot' }}
+        <app-icono nombre="bot" [tamano]="15"></app-icono>
+        <span>{{ reactivando ? 'Devolviendo...' : 'Devolver al bot' }}</span>
       </button>
 
       <!-- La salida manual cuando alguien está molestando: los límites
@@ -52,9 +61,11 @@
               [title]="pedido.clienteBloqueado
                        ? 'Volver a atender a este número'
                        : 'Dejar de atender a este número'">
-        {{ bloqueando
+        <app-icono [nombre]="pedido.clienteBloqueado ? 'check-circulo' : 'prohibido'"
+                   [tamano]="15"></app-icono>
+        <span>{{ bloqueando
             ? 'Un momento...'
-            : (pedido.clienteBloqueado ? '✅ Volver a atender' : '🚫 Bloquear') }}
+            : (pedido.clienteBloqueado ? 'Volver a atender' : 'Bloquear') }}</span>
       </button>
 
       <select (change)="cambiarEstado($event)">

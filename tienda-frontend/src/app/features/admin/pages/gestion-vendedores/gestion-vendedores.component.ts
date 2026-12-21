@@ -92,6 +92,20 @@ export class GestionVendedoresComponent implements OnInit, OnDestroy {
     );
   }
 
+  /**
+   * Cuál de los vendedores tiene el detalle abierto. Vacío, ninguno.
+   *
+   * Se guarda el id y no un booleano por vendedor para que solo pueda haber
+   * uno abierto a la vez: con varios abiertos la lista vuelve a ser tan larga
+   * como la tabla que sustituye, y el problema que se quería resolver —no
+   * caber en un teléfono— regresa igual.
+   */
+  expandidoId = '';
+
+  alternarDetalle(v: VendedorAdmin): void {
+    this.expandidoId = this.expandidoId === v.id ? '' : v.id;
+  }
+
   esMiCuenta(v: VendedorAdmin): boolean {
     return v.id === this.miId;
   }

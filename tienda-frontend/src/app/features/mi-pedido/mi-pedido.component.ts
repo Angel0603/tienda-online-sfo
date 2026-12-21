@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Pedido, EstadoPedido } from '../../core/models/pedido.model';
+import { NombreIcono } from '../../shared/components/icono/icono.component';
 import { filtrarTelefono, normalizarTelefonoMx } from '../../core/utils/validaciones';
 import { PedidosService } from '../../core/services/pedidos.service';
 import { NotificacionesService } from '../../core/services/notificaciones.service';
@@ -34,11 +35,21 @@ export class MiPedidoComponent implements OnInit {
     cancelado: '❌'
   };
 
-  pasos = [
-    { estado: 'pendiente' as EstadoPedido, icono: '🕐', label: 'Recibido' },
-    { estado: 'confirmado' as EstadoPedido, icono: '✅', label: 'Confirmado' },
-    { estado: 'en_camino' as EstadoPedido, icono: '🚚', label: 'En camino' },
-    { estado: 'entregado' as EstadoPedido, icono: '📦', label: 'Entregado' }
+  /**
+   * Los cuatro pasos de la entrega.
+   *
+   * `icono` dejó de ser un emoji y pasó a ser el nombre de un icono de
+   * `app-icono`: 🕐 ✅ 🚚 📦 se dibujan distinto en cada sistema, salen a color
+   * cuando el resto es monocromo y no heredan el color del paso, así que el
+   * paso activo y los apagados se veían igual.
+   *
+   * El tipo es `NombreIcono`, así que escribir mal un nombre no compila.
+   */
+  pasos: { estado: EstadoPedido; icono: NombreIcono; label: string }[] = [
+    { estado: 'pendiente',  icono: 'reloj',  label: 'Recibido' },
+    { estado: 'confirmado', icono: 'check',  label: 'Confirmado' },
+    { estado: 'en_camino',  icono: 'camion', label: 'En camino' },
+    { estado: 'entregado',  icono: 'caja',   label: 'Entregado' }
   ];
 
   ordenEstados: EstadoPedido[] = ['pendiente', 'confirmado', 'en_camino', 'entregado'];

@@ -82,7 +82,9 @@
         <div class="variante__cabecera">
           <button type="button" class="variante__abrir" (click)="alternar(i)"
                   [attr.aria-expanded]="estaAbierta(i)">
-            <span class="variante__flecha" [class.variante__flecha--abierta]="estaAbierta(i)">›</span>
+            <app-icono class="variante__flecha"
+                       [class.variante__flecha--abierta]="estaAbierta(i)"
+                       nombre="flecha-derecha" [tamano]="16"></app-icono>
 
             <span class="variante__titulo">
               <strong>{{ nombreFinal(i) }}</strong>
@@ -127,31 +129,37 @@
                 <span class="galeria__marca" *ngIf="esPrincipal(i, url)">Principal</span>
 
                 <button type="button" class="galeria__quitar"
-                        (click)="quitarFoto(i, url)" title="Quitar esta foto">×</button>
+                        (click)="quitarFoto(i, url)" title="Quitar esta foto"
+                        aria-label="Quitar esta foto">
+                  <app-icono nombre="cerrar" [tamano]="14"></app-icono>
+                </button>
 
                 <figcaption class="galeria__acciones">
                   <button type="button" *ngIf="!esPrincipal(i, url)"
                           (click)="hacerPrincipal(i, url)">
-                    Usar de portada
+                    <app-icono nombre="imagen" [tamano]="14"></app-icono>
+                    <span>Usar de portada</span>
                   </button>
 
                   <button type="button" *ngIf="puedeQuitarFondo(i, url)"
                           (click)="quitarFondo(i, url)">
-                    ✂️ Quitar fondo
+                    <app-icono nombre="tijeras" [tamano]="14"></app-icono>
+                    <span>Quitar fondo</span>
                   </button>
 
                   <span *ngIf="procesandoFoto(i, url)">Quitando fondo…</span>
 
                   <button type="button" *ngIf="sinFondoFoto(i, url)"
                           (click)="restaurarOriginal(i, url)">
-                    Restaurar
+                    <app-icono nombre="recargar" [tamano]="14"></app-icono>
+                    <span>Restaurar</span>
                   </button>
                 </figcaption>
               </figure>
 
               <label class="galeria__agregar" *ngIf="puedeAgregarFoto(i)">
-                <span>📷</span>
-                {{ subiendoEn(i) ? 'Subiendo…' : 'Agregar fotos' }}
+                <app-icono nombre="camara" [tamano]="16"></app-icono>
+                <span>{{ subiendoEn(i) ? 'Subiendo…' : 'Agregar fotos' }}</span>
                 <input type="file" accept="image/*" multiple hidden
                        (change)="subirImagen($event, i)">
               </label>
@@ -212,7 +220,8 @@
       </article>
 
       <button type="button" class="btn btn--suave" (click)="agregarVariante()">
-        + Agregar otro color, talla o medida
+        <app-icono nombre="mas-circulo" [tamano]="17"></app-icono>
+        <span>Agregar otro color, talla o medida</span>
       </button>
     </section>
 
@@ -222,10 +231,14 @@
       <span class="acciones__cuenta">
         {{ variantes.length }} presentaci{{ variantes.length === 1 ? 'ón' : 'ones' }}
       </span>
-      <button type="button" class="btn btn--texto" (click)="cancelar()">Cancelar</button>
+      <button type="button" class="btn btn--texto" (click)="cancelar()">
+        <app-icono nombre="cerrar" [tamano]="15"></app-icono>
+        <span>Cancelar</span>
+      </button>
       <button type="button" class="btn btn--principal"
               [disabled]="guardando" (click)="guardar()">
-        {{ guardando ? 'Guardando…' : 'Guardar producto' }}
+        <app-icono nombre="guardar" [tamano]="16"></app-icono>
+        <span>{{ guardando ? 'Guardando…' : 'Guardar producto' }}</span>
       </button>
     </div>
   </ng-container>

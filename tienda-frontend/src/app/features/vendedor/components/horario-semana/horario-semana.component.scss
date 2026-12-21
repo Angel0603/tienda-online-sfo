@@ -4,15 +4,15 @@
   gap: 0.5rem;
 
   &__dia {
-    border: 1px solid #e5e7eb;
+    border: 1px solid rgb(var(--c-borde-fuerte));
     border-radius: 10px;
     padding: 0.75rem 0.9rem;
-    background: #fff;
+    background: rgb(var(--c-superficie));
     transition: background 0.15s, border-color 0.15s;
 
     &--cerrado {
-      background: #fafafa;
-      border-color: #eceef1;
+      background: rgb(var(--c-superficie-2));
+      border-color: rgb(var(--c-borde));
     }
   }
 
@@ -24,13 +24,13 @@
 
   &__nombre {
     font-weight: 600;
-    color: #1f2937;
+    color: rgb(var(--c-tinta));
     min-width: 5.5rem;
   }
 
   &__estado {
     font-size: 0.8rem;
-    color: #6b7280;
+    color: rgb(var(--c-tinta-2));
     margin-left: auto;
   }
 
@@ -47,20 +47,20 @@
     align-items: center;
     gap: 0.4rem;
     font-size: 0.85rem;
-    color: #4b5563;
+    color: rgb(var(--c-tinta-2));
 
     input {
-      border: 1px solid #d1d5db;
+      border: 1px solid rgb(var(--c-borde-fuerte));
       border-radius: 8px;
       padding: 0.4rem 0.5rem;
       font-size: 0.95rem;
       font-family: inherit;
-      color: #111827;
+      color: rgb(var(--c-tinta));
 
       &:focus {
         outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        border-color: rgb(var(--c-info));
+        box-shadow: 0 0 0 3px rgb(var(--c-info) / 0.18);
       }
     }
   }
@@ -68,14 +68,14 @@
   &__copiar {
     background: none;
     border: none;
-    color: #2563eb;
+    color: rgb(var(--c-info));
     font-size: 0.8rem;
     font-family: inherit;
     cursor: pointer;
     padding: 0.4rem 0;
     text-decoration: underline;
 
-    &:hover { color: #1d4ed8; }
+    &:hover { color: rgb(var(--c-info)); }
   }
 
   &__aviso {
@@ -85,18 +85,18 @@
     input {
       width: 100%;
       box-sizing: border-box;
-      border: 1px solid #d1d5db;
+      border: 1px solid rgb(var(--c-borde-fuerte));
       border-radius: 8px;
       padding: 0.45rem 0.6rem;
       font-size: 0.9rem;
       font-family: inherit;
 
-      &::placeholder { color: #9ca3af; }
+      &::placeholder { color: rgb(var(--c-tinta-3)); }
 
       &:focus {
         outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        border-color: rgb(var(--c-info));
+        box-shadow: 0 0 0 3px rgb(var(--c-info) / 0.18);
       }
     }
   }
@@ -104,16 +104,16 @@
   &__aviso-etiqueta {
     display: block;
     font-size: 0.75rem;
-    color: #6b7280;
+    color: rgb(var(--c-tinta-2));
     margin-bottom: 0.3rem;
   }
 
   &__nada {
     margin: 0.3rem 0 0;
     font-size: 0.85rem;
-    color: #b45309;
-    background: #fffbeb;
-    border: 1px solid #fde68a;
+    color: rgb(var(--c-aviso));
+    background: rgb(var(--c-aviso-suave));
+    border: 1px solid rgb(var(--c-aviso) / 0.35);
     border-radius: 8px;
     padding: 0.6rem 0.75rem;
   }
@@ -127,12 +127,12 @@
   flex-shrink: 0;
   border: none;
   border-radius: 999px;
-  background: #d1d5db;
+  background: rgb(var(--c-superficie-3));
   cursor: pointer;
   padding: 0;
   transition: background 0.18s;
 
-  &--on { background: #16a34a; }
+  &--on { background: rgb(var(--c-ok)); }
 
   &__bolita {
     position: absolute;
@@ -141,15 +141,15 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    background: rgb(var(--c-superficie));
+    box-shadow: var(--s-panel);
     transition: transform 0.18s;
   }
 
   &--on &__bolita { transform: translateX(20px); }
 
   &:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid rgb(var(--c-info));
     outline-offset: 2px;
   }
 }

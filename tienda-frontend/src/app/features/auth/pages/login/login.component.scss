@@ -3,15 +3,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f5;
+  background: rgb(var(--c-superficie-2));
 
   &__card {
-    background: white;
+    background: rgb(var(--c-superficie));
     border-radius: 16px;
     padding: 2.5rem;
     width: 100%;
     max-width: 420px;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+    box-shadow: var(--s-tarjeta-alta);
   }
 
   &__header {
@@ -19,14 +19,18 @@
     margin-bottom: 2rem;
 
     h1 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
       font-size: 1.6rem;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0 0 6px;
     }
 
     p {
-      color: #666;
+      color: rgb(var(--c-tinta-2));
       margin: 0;
       font-size: 0.9rem;
     }
@@ -39,8 +43,8 @@
   }
 
   &__error {
-    background: #f8d7da;
-    color: #842029;
+    background: rgb(var(--c-alto-suave));
+    color: rgb(var(--c-alto));
     padding: 10px 14px;
     border-radius: 8px;
     font-size: 0.9rem;
@@ -55,36 +59,40 @@
   label {
     font-size: 0.9rem;
     font-weight: 500;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
   }
 
   input {
     padding: 10px 14px;
-    border: 1.5px solid #ddd;
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
     border-radius: 8px;
     font-size: 0.95rem;
     transition: border-color 0.2s;
 
     &:focus {
       outline: none;
-      border-color: #1a1a2e;
+      border-color: rgb(var(--c-tinta));
     }
 
     &.error {
-      border-color: #e94560;
+      border-color: rgb(var(--c-alto));
     }
   }
 }
 
 .form-error {
   font-size: 0.8rem;
-  color: #e94560;
+  color: rgb(var(--c-alto));
 }
 
 .btn-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 12px;
@@ -94,6 +102,6 @@
   transition: background 0.2s;
   margin-top: 0.5rem;
 
-  &:hover:not(:disabled) { background: #e94560; }
-  &:disabled { background: #ccc; cursor: not-allowed; }
+  &:hover:not(:disabled) { background: rgb(var(--c-marca)); }
+  &:disabled { background: rgb(var(--c-superficie-3)); cursor: not-allowed; }
 }

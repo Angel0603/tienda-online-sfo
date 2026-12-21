@@ -1,7 +1,9 @@
 <div class="login">
   <div class="login__card">
     <div class="login__header">
-      <h1>🛒 Tienda SFO</h1>
+      <h1>
+        <span>🐾 Coquito Shop</span>
+      </h1>
       <p>Accede a tu panel de vendedor</p>
     </div>
 
@@ -35,7 +37,7 @@
       <button class="btn-login"
               [disabled]="cargando"
               (click)="login()">
-        {{ cargando ? 'Ingresando...' : 'Ingresar' }}
+        <span>{{ cargando ? 'Ingresando...' : 'Ingresar' }}</span>
       </button>
     </div>
   </div>

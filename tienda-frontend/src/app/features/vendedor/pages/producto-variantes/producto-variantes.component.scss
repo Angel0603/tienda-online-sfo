@@ -7,27 +7,27 @@
 
   &__intro {
     margin: 0.3rem 0 0;
-    color: #6b7280;
+    color: rgb(var(--c-tinta-2));
     font-size: 0.9rem;
     max-width: 56ch;
     line-height: 1.5;
   }
 
   &__cargando {
-    color: #6b7280;
+    color: rgb(var(--c-tinta-2));
     padding: 2rem 0;
   }
 
   h1 {
     margin: 0;
     font-size: 1.6rem;
-    color: #111827;
+    color: rgb(var(--c-tinta));
   }
 }
 
 .tarjeta {
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  background: rgb(var(--c-superficie));
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 14px;
   padding: 1.25rem;
   margin-bottom: 1rem;
@@ -35,13 +35,13 @@
   &__titulo {
     margin: 0 0 0.3rem;
     font-size: 1.05rem;
-    color: #111827;
+    color: rgb(var(--c-tinta));
   }
 
   &__nota {
     margin: 0 0 1rem;
     font-size: 0.85rem;
-    color: #6b7280;
+    color: rgb(var(--c-tinta-2));
   }
 }
 
@@ -55,14 +55,14 @@
     display: block;
     font-weight: 600;
     font-size: 0.88rem;
-    color: #1f2937;
+    color: rgb(var(--c-tinta));
     margin-bottom: 0.25rem;
   }
 
   &__ayuda {
     display: block;
     font-size: 0.8rem;
-    color: #6b7280;
+    color: rgb(var(--c-tinta-2));
     margin-bottom: 0.4rem;
   }
 
@@ -71,20 +71,20 @@
   textarea {
     width: 100%;
     box-sizing: border-box;
-    border: 1px solid #d1d5db;
+    border: 1px solid rgb(var(--c-borde-fuerte));
     border-radius: 9px;
     padding: 0.5rem 0.7rem;
     font-size: 0.95rem;
     font-family: inherit;
-    color: #111827;
+    color: rgb(var(--c-tinta));
     resize: vertical;
 
-    &::placeholder { color: #9ca3af; }
+    &::placeholder { color: rgb(var(--c-tinta-3)); }
 
     &:focus {
       outline: none;
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      border-color: rgb(var(--c-info));
+      box-shadow: 0 0 0 3px rgb(var(--c-marca) / 0.18);
     }
   }
 }
@@ -94,7 +94,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.9rem;
-  color: #1f2937;
+  color: rgb(var(--c-tinta));
   cursor: pointer;
   padding-top: 1.4rem;
 
@@ -115,7 +115,7 @@
       flex: 1;
       max-width: 280px;
       box-sizing: border-box;
-      border: 1px solid #d1d5db;
+      border: 1px solid rgb(var(--c-borde-fuerte));
       border-radius: 9px;
       padding: 0.5rem 0.7rem;
       font-size: 0.95rem;
@@ -123,8 +123,8 @@
 
       &:focus {
         outline: none;
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        border-color: rgb(var(--c-info));
+        box-shadow: 0 0 0 3px rgb(var(--c-marca) / 0.18);
       }
     }
   }
@@ -132,11 +132,11 @@
 
 // Una presentación
 .variante {
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 12px;
   padding: 1rem;
   margin-bottom: 0.9rem;
-  background: #fafafa;
+  background: rgb(var(--c-superficie-2));
 
   &__cabecera {
     display: flex;
@@ -145,7 +145,7 @@
 
     strong {
       font-size: 0.95rem;
-      color: #111827;
+      color: rgb(var(--c-tinta));
     }
   }
 
@@ -166,10 +166,7 @@
   }
 
   &__flecha {
-    flex-shrink: 0;
-    font-size: 1.3rem;
-    line-height: 1;
-    color: #9ca3af;
+    color: rgb(var(--c-tinta-3));
     transition: transform 0.15s;
 
     &--abierta { transform: rotate(90deg); }
@@ -184,16 +181,16 @@
 
   &__resumen {
     font-size: 0.8rem;
-    color: #6b7280;
+    color: rgb(var(--c-tinta-2));
   }
 
   &__falta {
     flex-shrink: 0;
     margin-left: auto;
     font-size: 0.72rem;
-    color: #92400e;
-    background: #fffbeb;
-    border: 1px solid #fde68a;
+    color: rgb(var(--c-aviso));
+    background: rgb(var(--c-aviso-suave));
+    border: 1px solid rgb(var(--c-aviso) / 0.35);
     border-radius: 999px;
     padding: 0.15rem 0.55rem;
     white-space: nowrap;
@@ -205,7 +202,7 @@
     gap: 0.9rem;
     margin-top: 0.8rem;
     padding-top: 0.8rem;
-    border-top: 1px dashed #e5e7eb;
+    border-top: 1px dashed rgb(var(--c-borde-fuerte));
   }
 
   &__cuerpo {
@@ -224,7 +221,7 @@
     display: block;
     font-weight: 600;
     font-size: 0.88rem;
-    color: #1f2937;
+    color: rgb(var(--c-tinta));
     margin-bottom: 0.45rem;
   }
 
@@ -254,18 +251,25 @@
   margin-top: 1.5rem;
   padding: 0.75rem var(--margen-lateral);
   margin-inline: calc(var(--margen-lateral) * -1);
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(6px);
-  border-top: 1px solid #e5e7eb;
+  // Con transparencia el contenido se transparenta por debajo y en oscuro se
+  // veía una banda blanca. La superficie va sólida, y la sombra hacia arriba
+  // es lo que separa la barra de lo que pasa por detrás.
+  background: rgb(var(--c-superficie));
+  border-top: 1px solid rgb(var(--c-borde));
+  box-shadow: 0 -6px 16px rgb(var(--c-tinta) / 0.10);
 }
 
 .acciones__cuenta {
   margin-right: auto;
   font-size: 0.82rem;
-  color: #6b7280;
+  color: rgb(var(--c-tinta-2));
 }
 
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   border: none;
   border-radius: 9px;
   padding: 0.6rem 1.1rem;
@@ -277,33 +281,32 @@
   &:disabled { opacity: 0.6; cursor: default; }
 
   &--principal {
-    background: #111827;
-    color: #fff;
-    &:hover:not(:disabled) { background: #1f2937; }
+    background: rgb(var(--c-tinta));
+    color: rgb(var(--c-superficie));
+    &:hover:not(:disabled) { background: rgb(var(--c-marca)); }
   }
 
   &--suave {
-    display: inline-block;
-    background: #f3f4f6;
-    color: #374151;
-    &:hover:not(:disabled) { background: #e5e7eb; }
+    background: rgb(var(--c-superficie-2));
+    color: rgb(var(--c-tinta-2));
+    &:hover:not(:disabled) { background: rgb(var(--c-superficie-3)); }
   }
 
   &--texto {
     background: none;
-    color: #6b7280;
+    color: rgb(var(--c-tinta-2));
     padding: 0.4rem 0.6rem;
     font-size: 0.82rem;
-    &:hover:not(:disabled) { color: #374151; }
+    &:hover:not(:disabled) { color: rgb(var(--c-tinta)); }
   }
 
   &--peligro {
-    color: #b91c1c;
-    &:hover:not(:disabled) { color: #991b1b; }
+    color: rgb(var(--c-alto));
+    &:hover:not(:disabled) { color: rgb(var(--c-alto)); text-decoration: underline; }
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .pv { padding: 1rem 0.75rem 3rem; }
   .tarjeta { padding: 1rem; }
   .variante__cuerpo { flex-direction: column; }
@@ -323,14 +326,14 @@
   &__foto {
     position: relative;
     margin: 0;
-    width: 120px;
-    border: 2px solid #e5e7eb;
+    width: 132px;
+    border: 2px solid rgb(var(--c-borde-fuerte));
     border-radius: 10px;
-    background: #fff;
+    background: rgb(var(--c-superficie));
     padding: 0.35rem;
 
     // La portada se distingue sin tener que leer la etiqueta
-    &--principal { border-color: #111827; }
+    &--principal { border-color: rgb(var(--c-tinta)); }
 
     img {
       width: 100%;
@@ -345,8 +348,8 @@
     top: -9px;
     left: 50%;
     transform: translateX(-50%);
-    background: #111827;
-    color: #fff;
+    background: rgb(var(--c-tinta));
+    color: rgb(var(--c-superficie));
     font-size: 0.66rem;
     padding: 1px 7px;
     border-radius: 999px;
@@ -360,43 +363,69 @@
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    border: 1px solid #e5e7eb;
-    background: #fff;
-    color: #6b7280;
-    font-size: 0.95rem;
+    border: 1px solid rgb(var(--c-borde-fuerte));
+    background: rgb(var(--c-superficie));
+    color: rgb(var(--c-tinta-2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
     line-height: 1;
     cursor: pointer;
 
-    &:hover { color: #b91c1c; border-color: #fca5a5; }
+    &:hover { color: rgb(var(--c-alto)); border-color: rgb(var(--c-alto) / 0.35); }
   }
 
+  // Pastillas y no enlaces: con 0.7 rem y 2 px de separación no se distinguía
+  // dónde terminaba una acción y empezaba la otra, y el área tocable era la
+  // altura de la letra. Ahora cada una es un bloque de 32 px con su propio
+  // fondo, que es lo mínimo que un dedo acierta sin fallar.
   &__acciones {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    margin-top: 0.35rem;
+    gap: 6px;
+    margin-top: 0.5rem;
 
     button,
     span {
-      background: none;
-      border: none;
-      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+      min-height: 32px;
+      padding: 5px 8px;
+      border: 1px solid rgb(var(--c-borde));
+      border-radius: 8px;
+      background: rgb(var(--c-superficie-2));
       font-family: inherit;
-      font-size: 0.7rem;
-      color: #2563eb;
-      cursor: pointer;
+      font-size: 0.74rem;
+      line-height: 1.25;
+      color: rgb(var(--c-tinta-2));
       text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
 
-    span { color: #9ca3af; cursor: default; }
+    button:hover {
+      background: rgb(var(--c-marca-suave));
+      border-color: rgb(var(--c-marca));
+      color: rgb(var(--c-marca));
+    }
 
-    button:hover { color: #1d4ed8; }
+    // El aviso de "quitando fondo" no es un botón: se ve que no se puede tocar
+    span {
+      background: none;
+      border-style: dashed;
+      color: rgb(var(--c-tinta-3));
+      cursor: default;
+    }
   }
 
   &__agregar {
-    width: 120px;
-    min-height: 120px;
-    border: 2px dashed #d1d5db;
+    width: 132px;
+    min-height: 132px;
+    border: 2px dashed rgb(var(--c-borde-fuerte));
     border-radius: 10px;
     display: flex;
     flex-direction: column;
@@ -404,16 +433,14 @@
     justify-content: center;
     gap: 0.2rem;
     font-size: 0.78rem;
-    color: #6b7280;
+    color: rgb(var(--c-tinta-2));
     cursor: pointer;
     text-align: center;
     padding: 0.4rem;
 
-    span { font-size: 1.3rem; }
-
     &:hover {
-      border-color: #9ca3af;
-      color: #374151;
+      border-color: rgb(var(--c-marca));
+      color: rgb(var(--c-marca));
     }
   }
 }

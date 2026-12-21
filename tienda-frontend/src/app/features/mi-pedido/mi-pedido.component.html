@@ -35,7 +35,15 @@
   <div class="mi-pedido__resultado" *ngIf="pedido">
     <!-- Estado -->
     <div class="estado-card" [ngClass]="'estado-card--' + pedido.estado">
-      <div class="estado-card__icono">{{ estadoIcono[pedido.estado] }}</div>
+      <!-- El icono se elige aquí y no en el .ts para no tener que mantener
+           dos mapas del mismo estado. Son cuatro casos y no crecen. -->
+      <div class="estado-card__icono" [ngSwitch]="pedido.estado">
+        <app-icono *ngSwitchCase="'pendiente'" nombre="reloj" [tamano]="22"></app-icono>
+        <app-icono *ngSwitchCase="'confirmado'" nombre="check-circulo" [tamano]="22"></app-icono>
+        <app-icono *ngSwitchCase="'en_camino'" nombre="camion" [tamano]="22"></app-icono>
+        <app-icono *ngSwitchCase="'entregado'" nombre="caja" [tamano]="22"></app-icono>
+        <app-icono *ngSwitchDefault nombre="prohibido" [tamano]="22"></app-icono>
+      </div>
       <div class="estado-card__info">
         <span class="estado-card__numero">Pedido #{{ pedido.numeroPedido
           }}</span>
@@ -47,15 +55,18 @@
     <div class="progreso">
       <div class="progreso__paso" *ngFor="let paso of pasos"
         [class.activo]="esPasoActivo(paso.estado)"
-        [class.completado]="esPasoCompletado(paso.estado)">
-        <div class="progreso__circulo">{{ paso.icono }}</div>
+        [class.completado]="esPasoCompletado(paso.estado)"
+        [attr.aria-current]="esPasoActivo(paso.estado) ? 'step' : null">
+        <div class="progreso__circulo">
+          <app-icono [nombre]="paso.icono" [tamano]="19"></app-icono>
+        </div>
         <span class="progreso__label">{{ paso.label }}</span>
       </div>
     </div>
 
     <!-- Mensajes del vendedor -->
     <div class="avisos" *ngIf="avisos.length > 0">
-      <h3>📢 Mensajes del vendedor</h3>
+      <h3>📣<span>Mensajes del vendedor</span></h3>
       <div class="aviso" *ngFor="let aviso of avisos">
         <p class="aviso__mensaje">{{ aviso.mensaje }}</p>
         <span class="aviso__fecha">{{ aviso.creadoEn | date:'dd/MM/yyyy HH:mm' }}</span>
@@ -92,24 +103,28 @@
         </p>
 
         <p class="editar-ok" *ngIf="avisoGuardado">
-          ✅ Listo, le avisamos al vendedor.
+          <app-icono nombre="check-circulo" [tamano]="17"></app-icono>
+          <span>Listo, le avisamos al vendedor.</span>
         </p>
 
         <!-- Para que el cliente llegue sin tener que buscar el chat de
              WhatsApp donde el bot le mandó la ubicación -->
         <div class="mapa-acciones" *ngIf="mapaUrl">
           <a class="btn-mapa" [href]="mapaUrl" target="_blank" rel="noopener">
-            🗺️ {{ tienePunto ? 'Ver en mapa' : 'Buscar en mapa' }}
+            🗺️
+            <span>{{ tienePunto ? 'Ver en mapa' : 'Buscar en mapa' }}</span>
           </a>
           <a class="btn-llegar" *ngIf="tienePunto"
              [href]="comoLlegarUrl" target="_blank" rel="noopener">
-            🧭 Cómo llegar
+            🧭
+            <span>Cómo llegar</span>
           </a>
 
           <button type="button" class="btn-editar"
                   *ngIf="puedeEditar && !editando"
                   (click)="abrirEdicion()">
-            ✏️ Cambiar mis datos
+            ✍
+            <span>Cambiar mis datos</span>
           </button>
         </div>
 
@@ -138,8 +153,9 @@
                entrega: lo que el cliente quiera decir con palabras va en la
                referencia, que acompaña al punto. -->
           <p class="editar-aviso">
-            ⚠️ Solo puedes hacer esto <strong>una vez</strong>. Revisa bien antes
-            de guardar.
+            <app-icono nombre="alerta" [tamano]="17"></app-icono>
+            <span>Solo puedes hacer esto <strong>una vez</strong>. Revisa bien antes
+            de guardar.</span>
           </p>
 
           <p class="editar-ayuda" *ngIf="esDomicilio">
@@ -152,7 +168,8 @@
           <div class="ubicar" *ngIf="esDomicilio">
             <button type="button" class="btn-ubicar"
                     (click)="usarMiUbicacion()" [disabled]="ubicando">
-              {{ ubicando ? 'Buscando tu ubicación...' : '📍 Usar mi ubicación actual' }}
+              <app-icono nombre="pin" [tamano]="16" *ngIf="!ubicando"></app-icono>
+              <span>{{ ubicando ? 'Buscando tu ubicación...' : 'Usar mi ubicación actual' }}</span>
             </button>
             <small *ngIf="avisoUbicacion" [class.ubicar__alerta]="precisionMala">
               {{ avisoUbicacion }}

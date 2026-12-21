@@ -46,7 +46,8 @@
         <h1 class="datos__nombre">{{ producto.nombre }}</h1>
 
         <p class="datos__vendedor" *ngIf="nombreVendedor">
-          🏪 {{ nombreVendedor }}
+          <app-icono nombre="tienda" [tamano]="16"></app-icono>
+          <span>{{ nombreVendedor }}</span>
         </p>
 
         <div class="datos__precios">
@@ -102,10 +103,14 @@
         <!-- ── Comprar ──────────────────────────────────── -->
         <div class="comprar">
           <div class="cantidad">
-            <button type="button" (click)="decrementar()" aria-label="Quitar uno">−</button>
-            <span>{{ cantidad }}</span>
+            <button type="button" (click)="decrementar()" aria-label="Quitar uno">
+              <app-icono nombre="menos" [tamano]="16"></app-icono>
+            </button>
+            <span class="cifra">{{ cantidad }}</span>
             <button type="button" (click)="incrementar()"
-                    [disabled]="enElTope" aria-label="Agregar uno">+</button>
+                    [disabled]="enElTope" aria-label="Agregar uno">
+              <app-icono nombre="mas" [tamano]="16"></app-icono>
+            </button>
           </div>
 
           <button type="button" class="btn btn--principal btn--ancho"
@@ -119,7 +124,8 @@
              respecto. Enterarse de él cerrando el pedido por WhatsApp es de
              las cosas que hacen abandonar un carrito. -->
         <p class="minimo" *ngIf="minimoDomicilio && faltaParaMinimo > 0">
-          🛵 {{ nombreVendedor }} lleva a domicilio desde
+          <app-icono nombre="moto" [tamano]="16"></app-icono>
+          {{ nombreVendedor }} lleva a domicilio desde
           <strong>${{ minimoDomicilio }}</strong>.
           <ng-container *ngIf="llevaDeEsteVendedor > 0">
             Llevas ${{ llevaDeEsteVendedor.toFixed(2) }}, te faltan
@@ -130,7 +136,8 @@
 
         <p class="minimo minimo--listo"
            *ngIf="minimoDomicilio && faltaParaMinimo === 0">
-          ✅ Ya llegas al mínimo de ${{ minimoDomicilio }} para que
+          <app-icono nombre="check-circulo" [tamano]="16"></app-icono>
+          Ya llegas al mínimo de ${{ minimoDomicilio }} para que
           {{ nombreVendedor }} te lo lleve a domicilio.
         </p>
 

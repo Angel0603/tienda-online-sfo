@@ -10,9 +10,11 @@
     margin-bottom: 2rem;
 
     h1 {
-      font-size: 1.8rem;
+      font-size: clamp(1.6rem, 1.4rem + 1vw, 2rem);
+      line-height: 1.12;
+      letter-spacing: -0.022em;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0;
     }
   }
@@ -24,8 +26,11 @@
   }
 
   &__notif {
-    background: #fff3cd;
-    color: #856404;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgb(var(--c-aviso-suave));
+    color: rgb(var(--c-aviso));
     padding: 8px 16px;
     border-radius: 20px;
     font-size: 0.9rem;
@@ -35,12 +40,24 @@
 
   &__stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    /* Siguen siendo tres en una fila también en celular.
+
+       Antes pasaban a una sola columna por debajo de 640 px, y tres tarjetas
+       de ancho completo con el número a 2rem ocupaban media pantalla del
+       teléfono antes de llegar al primer pedido, que es lo que el vendedor
+       viene a ver. Son tres números cortos: caben de sobra en una fila si se
+       encogen.
+
+       `minmax(0, 1fr)` para que puedan angostarse por debajo de su contenido
+       mínimo; con `1fr` a secas, una etiqueta larga ensancharía la columna y
+       desbordaría la rejilla. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
     margin-bottom: 2rem;
 
     @media (max-width: 640px) {
-      grid-template-columns: 1fr;
+      gap: 0.55rem;
+      margin-bottom: 1.5rem;
     }
   }
 
@@ -48,23 +65,31 @@
     h2 {
       font-size: 1.1rem;
       font-weight: 600;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin-bottom: 1rem;
     }
   }
 
   &__loading, &__vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
     text-align: center;
-    padding: 3rem;
-    color: #999;
+    padding: 3rem 1rem;
+    /* `tinta-2` y no `tinta-3`: es texto que hay que leer, y `tinta-3` se
+       queda en 4.4:1, por debajo del mínimo legible. */
+    color: rgb(var(--c-tinta-2));
+
+    p { margin: 0; }
   }
 }
 
 .stat-card {
-  background: white;
+  background: rgb(var(--c-superficie));
   border-radius: 12px;
   padding: 1.2rem;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  box-shadow: var(--s-tarjeta);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -73,12 +98,12 @@
   &__numero {
     font-size: 2rem;
     font-weight: 700;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
   }
 
   &__label {
     font-size: 0.85rem;
-    color: #999;
+    color: rgb(var(--c-tinta-3));
   }
 }
 
@@ -88,9 +113,9 @@
   align-items: center;
   gap: 6px;
   font-size: 0.78rem;
-  color: #166534;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  color: rgb(var(--c-ok));
+  background: rgb(var(--c-ok-suave));
+  border: 1px solid rgb(var(--c-ok) / 0.35);
   border-radius: 999px;
   padding: 4px 10px;
   white-space: nowrap;
@@ -99,17 +124,17 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #16a34a;
+    background: rgb(var(--c-ok));
     animation: latido 2s ease-in-out infinite;
   }
 
   &--off {
-    color: #6b7280;
-    background: #f3f4f6;
-    border-color: #e5e7eb;
+    color: rgb(var(--c-tinta-2));
+    background: rgb(var(--c-superficie-2));
+    border-color: rgb(var(--c-borde-fuerte));
 
     .en-vivo__punto {
-      background: #9ca3af;
+      background: rgb(var(--c-superficie-3));
       animation: none;
     }
   }
@@ -123,4 +148,34 @@
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Celular ───────────────────────────────────────────────────────────── */
+
+@media (max-width: 640px) {
+  .dashboard {
+    padding: 1.25rem var(--margen-lateral) 2rem;
+
+    &__header {
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+  }
+
+  /* Compactas, no apiladas. A 393 px cada una queda en unos 115 px, y con
+     el relleno recortado el número y su etiqueta entran sin partirse. */
+  .stat-card {
+    padding: 0.7rem 0.4rem;
+    border-radius: 10px;
+    gap: 2px;
+
+    &__numero { font-size: 1.45rem; letter-spacing: -0.02em; }
+
+    &__label {
+      font-size: 0.7rem;
+      line-height: 1.25;
+      text-align: center;
+    }
+  }
 }

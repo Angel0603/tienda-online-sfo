@@ -15,22 +15,22 @@
     h1 {
       font-size: 1.8rem;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0;
     }
   }
 
   &__form {
-    background: white;
+    background: rgb(var(--c-superficie));
     border-radius: 12px;
     padding: 1.5rem;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--s-tarjeta);
     margin-bottom: 2rem;
 
     h2 {
       font-size: 1.1rem;
       font-weight: 600;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0 0 1.2rem;
     }
   }
@@ -38,13 +38,13 @@
   &__loading {
     text-align: center;
     padding: 3rem;
-    color: #999;
+    color: rgb(var(--c-tinta-3));
   }
 }
 
 .subtitulo {
   font-size: 0.9rem;
-  color: #666;
+  color: rgb(var(--c-tinta-2));
   margin: 6px 0 0;
 }
 
@@ -82,12 +82,12 @@
   label {
     font-size: 0.9rem;
     font-weight: 500;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
   }
 
   small {
     font-size: 0.78rem;
-    color: #888;
+    color: rgb(var(--c-tinta-3));
     line-height: 1.4;
   }
 
@@ -97,34 +97,34 @@
   input:not([type="checkbox"]):not([type="radio"]) {
     width: 100%;
     padding: 10px 14px;
-    border: 1.5px solid #ddd;
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
     border-radius: 8px;
     font-size: 0.95rem;
     font-family: inherit;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
 
-    &::placeholder { color: #aaa; }
+    &::placeholder { color: rgb(var(--c-tinta-3)); }
 
     &:focus {
       outline: none;
-      border-color: #1a1a2e;
+      border-color: rgb(var(--c-tinta));
     }
   }
 }
 
 .opcional {
   font-weight: normal;
-  color: #999;
+  color: rgb(var(--c-tinta-3));
   font-size: 0.8rem;
 }
 
 .nota-alta {
-  background: #eef4ff;
-  border: 1px solid #c9dcff;
+  background: rgb(var(--c-info-suave));
+  border: 1px solid rgb(var(--c-info) / 0.35);
   border-radius: 8px;
   padding: 10px 14px;
   font-size: 0.85rem;
-  color: #2b4c8c;
+  color: rgb(var(--c-info));
   line-height: 1.5;
   margin-top: 1rem;
 }
@@ -137,73 +137,9 @@
 
 // ── Tabla ───────────────────────────────────────────────────────────────────
 
-.tabla-wrap {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-  overflow-x: auto;
-}
 
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
 
-  th {
-    text-align: left;
-    padding: 12px 1rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #999;
-    border-bottom: 1px solid #f0f0f0;
-    white-space: nowrap;
-  }
 
-  td {
-    padding: 14px 1rem;
-    border-bottom: 1px solid #f5f5f5;
-    color: #444;
-    vertical-align: middle;
-
-    small {
-      display: block;
-      color: #999;
-      font-size: 0.78rem;
-      margin-top: 2px;
-    }
-
-    code {
-      background: #f5f5f5;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 0.82rem;
-      color: #555;
-    }
-  }
-
-  tr:last-child td { border-bottom: none; }
-
-  &__vacio {
-    text-align: center;
-    color: #999;
-    padding: 2.5rem !important;
-  }
-}
-
-.fila--inactiva {
-  opacity: 0.55;
-}
-
-.celda-nombre {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-
-  strong { color: #1a1a2e; }
-}
 
 .etiqueta-rol,
 .etiqueta-yo {
@@ -216,13 +152,13 @@
 }
 
 .etiqueta-rol {
-  background: #fff3cd;
-  color: #8a6d00;
+  background: rgb(var(--c-aviso-suave));
+  color: rgb(var(--c-aviso));
 }
 
 .etiqueta-yo {
-  background: #e7e7f5;
-  color: #4a4a7a;
+  background: rgb(var(--c-ruta-suave));
+  color: rgb(var(--c-tinta-2));
 }
 
 // ── Estados ─────────────────────────────────────────────────────────────────
@@ -236,10 +172,10 @@
   white-space: nowrap;
   margin-right: 4px;
 
-  &--ok     { background: #e8f8ee; color: #137a43; }
-  &--espera { background: #fff8e1; color: #8a6d00; }
-  &--mal    { background: #f8d7da; color: #842029; }
-  &--gris   { background: #f0f0f0; color: #777; }
+  &--ok     { background: rgb(var(--c-ok-suave)); color: rgb(var(--c-ok)); }
+  &--espera { background: rgb(var(--c-aviso-suave)); color: rgb(var(--c-aviso)); }
+  &--mal    { background: rgb(var(--c-alto-suave)); color: rgb(var(--c-alto)); }
+  &--gris   { background: rgb(var(--c-superficie-2)); color: rgb(var(--c-tinta-2)); }
 }
 
 .acciones {
@@ -251,53 +187,53 @@
 // ── Botones ─────────────────────────────────────────────────────────────────
 
 .btn-agregar {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 10px 18px;
   font-size: 0.9rem;
   cursor: pointer;
-  &:hover { background: #e94560; }
+  &:hover { background: rgb(var(--c-marca)); }
 }
 
 .btn-secundario {
   background: none;
-  border: 1.5px solid #ddd;
+  border: 1.5px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 10px 16px;
   font-size: 0.9rem;
-  color: #666;
+  color: rgb(var(--c-tinta-2));
   cursor: pointer;
-  &:hover { border-color: #1a1a2e; color: #1a1a2e; }
+  &:hover { border-color: rgb(var(--c-tinta)); color: rgb(var(--c-tinta)); }
 }
 
 .btn-guardar {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 10px 20px;
   font-size: 0.9rem;
   cursor: pointer;
-  &:hover:not(:disabled) { background: #2ecc71; }
-  &:disabled { background: #ccc; cursor: not-allowed; }
+  &:hover:not(:disabled) { background: rgb(var(--c-ok)); }
+  &:disabled { background: rgb(var(--c-superficie-3)); cursor: not-allowed; }
 }
 
 .btn-cancelar {
   background: none;
-  border: 1px solid #ddd;
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 10px 20px;
   font-size: 0.9rem;
   cursor: pointer;
-  color: #666;
-  &:hover { border-color: #e94560; color: #e94560; }
+  color: rgb(var(--c-tinta-2));
+  &:hover { border-color: rgb(var(--c-alto)); color: rgb(var(--c-alto)); }
 }
 
 .btn-mini {
-  background: #f0f0f5;
-  color: #44446a;
+  background: rgb(var(--c-superficie-2));
+  color: rgb(var(--c-tinta-2));
   border: none;
   border-radius: 6px;
   padding: 6px 12px;
@@ -305,7 +241,7 @@
   cursor: pointer;
   transition: all 0.2s;
 
-  &:hover:not(:disabled) { background: #e0e0ee; }
+  &:hover:not(:disabled) { background: rgb(var(--c-superficie-3)); }
 
   &:disabled {
     opacity: 0.45;
@@ -313,9 +249,9 @@
   }
 
   &--peligro {
-    background: #f8d7da;
-    color: #842029;
-    &:hover:not(:disabled) { background: #f5c2c7; }
+    background: rgb(var(--c-alto-suave));
+    color: rgb(var(--c-alto));
+    &:hover:not(:disabled) { background: rgb(var(--c-alto-suave)); }
   }
 }
 
@@ -332,24 +268,24 @@
   padding: 1rem;
 
   &__caja {
-    background: white;
+    background: rgb(var(--c-superficie));
     border-radius: 14px;
     padding: 1.8rem;
     max-width: 380px;
     width: 100%;
     text-align: center;
-    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--s-panel);
 
     h2 {
       font-size: 1.2rem;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0;
     }
   }
 
   &__vendedor {
-    color: #666;
+    color: rgb(var(--c-tinta-2));
     font-size: 0.9rem;
     margin: 4px 0 1.2rem;
   }
@@ -361,7 +297,7 @@
   align-items: center;
   justify-content: center;
 
-  p { color: #888; font-size: 0.9rem; }
+  p { color: rgb(var(--c-tinta-3)); font-size: 0.9rem; }
 }
 
 .qr-imagen {
@@ -379,17 +315,17 @@
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    background: #e8f8ee;
-    color: #137a43;
+    background: rgb(var(--c-ok-suave));
+    color: rgb(var(--c-ok));
     font-size: 1.8rem;
     margin-bottom: 10px;
   }
 
-  p { color: #137a43; font-weight: 600; }
+  p { color: rgb(var(--c-ok)); font-weight: 600; }
 }
 
 .qr-error {
-  color: #842029 !important;
+  color: rgb(var(--c-alto)) !important;
   font-size: 0.85rem !important;
   line-height: 1.5;
 }
@@ -399,52 +335,52 @@
   margin: 1rem 0 0;
   padding-left: 1.2rem;
   font-size: 0.85rem;
-  color: #555;
+  color: rgb(var(--c-tinta-2));
   line-height: 1.7;
 
-  strong { color: #1a1a2e; }
+  strong { color: rgb(var(--c-tinta)); }
 }
 
 .qr-aviso {
   font-size: 0.78rem;
-  color: #999;
+  color: rgb(var(--c-tinta-3));
   line-height: 1.5;
   margin: 1rem 0;
 }
 
 // Texto secundario en la tabla (p. ej. "En el mismo WhatsApp")
 .texto-suave {
-  color: #999;
+  color: rgb(var(--c-tinta-3));
   font-style: italic;
   font-size: 0.85rem;
 }
 
 // Nota de que el número de avisos es el mismo del negocio
 .aviso-igual {
-  color: #8a6d00 !important;
+  color: rgb(var(--c-aviso)) !important;
 }
 
 // ── Validación ──────────────────────────────────────────────────────────────
 
 .form-group {
   input.input--error {
-    border-color: #e94560;
-    background: #fff8f8;
+    border-color: rgb(var(--c-alto));
+    background: rgb(var(--c-alto-suave));
 
-    &:focus { border-color: #e94560; }
+    &:focus { border-color: rgb(var(--c-alto)); }
   }
 
   small.error {
-    color: #c62839;
+    color: rgb(var(--c-alto));
     font-weight: 500;
   }
 
   small.ok {
-    color: #137a43;
+    color: rgb(var(--c-ok));
   }
 
   code {
-    background: #f0f0f5;
+    background: rgb(var(--c-superficie-2));
     padding: 1px 5px;
     border-radius: 4px;
     font-size: 0.8rem;
@@ -452,12 +388,12 @@
 }
 
 .enlace-accion {
-  color: #1a1a2e;
+  color: rgb(var(--c-tinta));
   text-decoration: underline;
   cursor: pointer;
   margin-left: 4px;
 
-  &:hover { color: #e94560; }
+  &:hover { color: rgb(var(--c-marca)); }
 }
 
 // Requisitos de la contraseña, que se van palomeando conforme se escribe
@@ -468,19 +404,19 @@
 
   li {
     font-size: 0.76rem;
-    color: #999;
+    color: rgb(var(--c-tinta-3));
     line-height: 1.7;
     transition: color 0.15s;
   }
 
   &--ok {
-    color: #137a43 !important;
+    color: rgb(var(--c-ok)) !important;
   }
 }
 
 // Dedazo en el dominio del correo
 .sugerencia {
-  color: #8a6d00 !important;
+  color: rgb(var(--c-aviso)) !important;
 }
 
 // ── Contraseña ──────────────────────────────────────────────────────────────
@@ -517,7 +453,7 @@
   &__barra {
     flex: 1;
     height: 5px;
-    background: #ececec;
+    background: rgb(var(--c-superficie-2));
     border-radius: 3px;
     overflow: hidden;
   }
@@ -528,17 +464,178 @@
     border-radius: 3px;
     transition: width 0.25s, background 0.25s;
 
-    &--0 { width: 10%;  background: #e94560; }
-    &--1 { width: 30%;  background: #e94560; }
-    &--2 { width: 55%;  background: #e8a33d; }
-    &--3 { width: 80%;  background: #2ecc71; }
-    &--4 { width: 100%; background: #137a43; }
+    &--0 { width: 10%;  background: rgb(var(--c-marca)); }
+    &--1 { width: 30%;  background: rgb(var(--c-marca)); }
+    &--2 { width: 55%;  background: rgb(var(--c-aviso)); }
+    &--3 { width: 80%;  background: rgb(var(--c-ok)); }
+    &--4 { width: 100%; background: rgb(var(--c-ok)); }
   }
 
   &__texto {
     font-size: 0.75rem;
-    color: #888;
+    color: rgb(var(--c-tinta-3));
     min-width: 62px;
     text-align: right;
   }
+}
+
+/* ── La lista de vendedores ──────────────────────────────────────────────────
+   Sustituye a la tabla de siete columnas. */
+
+.lista-vendedores {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+
+  &__vacio {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: rgb(var(--c-tinta-2));
+  }
+}
+
+.vendedor {
+  background: rgb(var(--c-superficie));
+  border: 1px solid rgb(var(--c-borde));
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.15s;
+
+  &--abierto { border-color: rgb(var(--c-marca)); }
+
+  /* Desactivado: se apaga pero sigue legible. Un vendedor inactivo se sigue
+     consultando —para reactivarlo, justamente—, así que no puede quedar tan
+     tenue que no se lea. */
+  &--inactivo .vendedor__identidad { opacity: 0.65; }
+
+  &__cabecera {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.85rem 1rem;
+    background: none;
+    border: none;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    &:hover { background: rgb(var(--c-superficie-2)); }
+  }
+
+  &__identidad {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    /* Lo que hace que el nombre se recorte con puntos en vez de empujar al
+       estado y la flecha fuera de la tarjeta */
+    flex: 1;
+    min-width: 0;
+
+    small {
+      color: rgb(var(--c-tinta-2));
+      font-size: 0.8rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__nombre {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+
+    strong {
+      color: rgb(var(--c-tinta));
+      font-size: 0.95rem;
+    }
+  }
+
+  &__estados {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+  }
+
+  &__flecha {
+    color: rgb(var(--c-tinta-3));
+    flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+
+  &--abierto &__flecha {
+    transform: rotate(180deg);
+    color: rgb(var(--c-marca));
+  }
+
+  &__detalle {
+    padding: 0 1rem 1rem;
+    border-top: 1px solid rgb(var(--c-borde));
+    animation: detalle-entra 0.16s ease;
+  }
+}
+
+@keyframes detalle-entra {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Los tres datos. En rejilla automática: tres columnas si caben, y una sola
+   en un teléfono, sin tener que escribir el corte. */
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0.9rem 0 1rem;
+
+  &__par { min-width: 0; }
+
+  dt {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgb(var(--c-tinta-2));
+    margin-bottom: 2px;
+  }
+
+  dd {
+    margin: 0;
+    color: rgb(var(--c-tinta));
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Los botones del detalle, ahora con icono */
+.vendedor__detalle .acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  .btn-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .vendedor__cabecera {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  /* El estado baja a su propio renglón: junto al nombre y la flecha no
+     caben los tres en 360 px sin recortar el nombre a la mitad. */
+  .vendedor__identidad { flex: 1 1 100%; order: 1; }
+  .vendedor__estados   { order: 2; }
+  .vendedor__flecha    { order: 3; margin-left: auto; }
+
+  .vendedor__detalle .acciones > .btn-mini { flex: 1 1 auto; justify-content: center; }
 }

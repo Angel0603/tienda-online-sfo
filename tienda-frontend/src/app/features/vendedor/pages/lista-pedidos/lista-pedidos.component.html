@@ -14,37 +14,49 @@
       </span>
 
       <button class="btn-actualizar" (click)="cargar()" [disabled]="cargando">
-        {{ cargando ? 'Actualizando...' : '↻ Actualizar' }}
+        <app-icono nombre="recargar" [tamano]="16"></app-icono>
+        <span>{{ cargando ? 'Actualizando...' : 'Actualizar' }}</span>
       </button>
     </div>
   </header>
 
-  <!-- Filtros por estado -->
-  <div class="pedidos__filtros">
-    <button class="chip" [class.chip--activo]="filtro === 'todos'"
-      (click)="setFiltro('todos')">
-      Todos <span class="chip__n">{{ contar('todos') }}</span>
-    </button>
-    <button
-      *ngFor="let e of estados"
-      class="chip chip--{{ e.valor }}"
-      [class.chip--activo]="filtro === e.valor"
-      (click)="setFiltro(e.valor)">
-      {{ e.etiqueta }} <span class="chip__n">{{ contar(e.valor) }}</span>
-    </button>
+  <!-- Filtros por estado, en carrusel.
+
+       Son seis chips con su conteo: en un teléfono no caben en una fila y
+       apilarlos en dos o tres renglones empuja los pedidos fuera de la
+       pantalla. Se recorren con el pulgar, se enganchan al soltar, y el
+       degradado del borde derecho avisa de que la fila sigue. -->
+  <div class="filtros-carrusel">
+    <div class="pedidos__filtros">
+      <button class="chip" [class.chip--activo]="filtro === 'todos'"
+        (click)="setFiltro('todos')">
+        Todos <span class="chip__n cifra">{{ contar('todos') }}</span>
+      </button>
+      <button
+        *ngFor="let e of estados"
+        class="chip chip--{{ e.valor }}"
+        [class.chip--activo]="filtro === e.valor"
+        (click)="setFiltro(e.valor)">
+        {{ e.etiqueta }} <span class="chip__n cifra">{{ contar(e.valor) }}</span>
+      </button>
+    </div>
   </div>
 
-  <input
-    class="pedidos__buscar"
-    type="search"
-    placeholder="Buscar por número, nombre o teléfono"
-    [(ngModel)]="busqueda"
-    (ngModelChange)="limite = 20" />
+  <div class="pedidos__buscar-caja">
+    <app-icono nombre="buscar" [tamano]="18" class="pedidos__buscar-lupa"></app-icono>
+    <input
+      class="pedidos__buscar"
+      type="search"
+      placeholder="Buscar por número, nombre o teléfono"
+      [(ngModel)]="busqueda"
+      (ngModelChange)="limite = 20" />
+  </div>
 
   <p class="pedidos__msg" *ngIf="cargando && !pedidos.length">Cargando
     pedidos...</p>
   <p class="pedidos__msg pedidos__msg--error" *ngIf="error">
-    No se pudieron cargar los pedidos. Toca "Actualizar" para reintentar.
+    <app-icono nombre="alerta" [tamano]="18"></app-icono>
+    <span>No se pudieron cargar los pedidos. Toca "Actualizar" para reintentar.</span>
   </p>
   <p class="pedidos__msg" *ngIf="!cargando && !error && !filtrados.length">
     No hay pedidos {{ filtro === 'todos' ? '' : 'con este estado' }}.
@@ -53,7 +65,7 @@
   <article class="pedido" *ngFor="let p of visibles; trackBy: trackById">
     <div class="pedido__cabecera">
       <div>
-        <strong class="pedido__num">#{{ p.numeroPedido }}</strong>
+        <strong class="pedido__num cifra">#{{ p.numeroPedido }}</strong>
         <span class="pedido__fecha">{{ p.creadoEn | date:'dd/MM/yyyy HH:mm'
           }}</span>
       </div>
@@ -67,39 +79,45 @@
       <span class="pedido__bloqueado" *ngIf="p.clienteBloqueado">bloqueado</span>
     </p>
 
-    <p class="pedido__cliente" *ngIf="p.numeroAlterno as alterno">
-      📞 Alterno:
-      <a [href]="'tel:+52' + alterno">{{ alterno.slice(0, 3) }} {{ alterno.slice(3, 6) }} {{ alterno.slice(6) }}</a>
+    <p class="pedido__cliente pedido__dato" *ngIf="p.numeroAlterno as alterno">
+      <span>
+        📞 Alterno:
+        <a [href]="'tel:+52' + alterno">{{ alterno.slice(0, 3) }} {{ alterno.slice(3, 6) }} {{ alterno.slice(6) }}</a>
+      </span>
     </p>
 
-    <p class="pedido__direccion">
-      📍 {{ p.direccionTexto }}
-      <small *ngIf="p.nombreOpcionEntrega"> · {{ p.nombreOpcionEntrega
-        }}</small>
+    <p class="pedido__direccion pedido__dato">
+      📍
+      <span>
+        {{ p.direccionTexto }}
+        <small *ngIf="p.nombreOpcionEntrega"> · {{ p.nombreOpcionEntrega }}</small>
+      </span>
     </p>
 
     <!-- Cómo dar con la casa. En un pueblo sin números visibles es lo que de
          verdad usa quien reparte, así que va a la vista y no escondida en el
          mensaje de WhatsApp. -->
-    <p class="pedido__referencia" *ngIf="p.referencia">
-      📌 {{ p.referencia }}
+    <p class="pedido__referencia pedido__dato" *ngIf="p.referencia">
+      📌
+      <span>{{ p.referencia }}</span>
     </p>
 
     <ul class="pedido__items">
       <li *ngFor="let i of p.items">
         {{ i.cantidad }} × {{ i.nombreProducto }}
-        <span class="pedido__precio">{{ i.cantidad * i.precioUnitario | currency
+        <span class="pedido__precio cifra">{{ i.cantidad * i.precioUnitario | currency
           }}</span>
       </li>
     </ul>
 
     <div class="pedido__pie">
-      <strong>Total: {{ p.total | currency }}</strong>
+      <strong class="cifra">Total: {{ p.total | currency }}</strong>
 
       <div class="pedido__acciones">
         <button class="btn-aviso" (click)="abrirAviso(p)">
-          📢 Avisar al cliente
-                    <span class="btn-aviso__n" *ngIf="contarAvisos(p) > 0">{{ contarAvisos(p) }}</span>
+          <app-icono nombre="megafono" [tamano]="16"></app-icono>
+          <span>Avisar al cliente</span>
+          <span class="btn-aviso__n cifra" *ngIf="contarAvisos(p) > 0">{{ contarAvisos(p) }}</span>
         </button>
 
         <button
@@ -107,7 +125,8 @@
           class="btn-mapa"
           (click)="abrirMapa(p)"
           [title]="p.tieneCoordenadas ? 'Ubicación exacta compartida por el cliente' : 'Búsqueda aproximada por la dirección escrita'">
-          🗺️ {{ p.tieneCoordenadas ? 'Ver en mapa' : 'Buscar en mapa' }}
+          <app-icono nombre="mapa" [tamano]="16"></app-icono>
+          <span>{{ p.tieneCoordenadas ? 'Ver en mapa' : 'Buscar en mapa' }}</span>
         </button>
 
         <!-- Lo que se usa al salir a repartir: abre la navegación con el
@@ -117,7 +136,8 @@
           class="btn-llegar"
           (click)="comoLlegar(p)"
           title="Abrir la navegación hasta este domicilio">
-          🧭 Cómo llegar
+          <app-icono nombre="brujula" [tamano]="16"></app-icono>
+          <span>Cómo llegar</span>
         </button>
 
         <!-- La salida manual cuando alguien está molestando: los límites
@@ -130,9 +150,12 @@
           [title]="p.clienteBloqueado
                    ? 'Volver a atender a este número'
                    : 'Dejar de atender a este número'">
-          {{ bloqueandoTelefono === p.clienteTelefono
-              ? 'Un momento...'
-              : (p.clienteBloqueado ? '✅ Volver a atender' : '🚫 Bloquear') }}
+          <app-icono *ngIf="bloqueandoTelefono !== p.clienteTelefono"
+                     [nombre]="p.clienteBloqueado ? 'check-circulo' : 'prohibido'"
+                     [tamano]="16"></app-icono>
+          <span>{{ bloqueandoTelefono === p.clienteTelefono
+                    ? 'Un momento...'
+                    : (p.clienteBloqueado ? 'Volver a atender' : 'Bloquear') }}</span>
         </button>
 
         <select
@@ -148,7 +171,8 @@
   </article>
 
   <button class="btn-mas" *ngIf="filtrados.length > limite" (click)="verMas()">
-    Ver más ({{ filtrados.length - limite }})
+    <app-icono nombre="flecha-abajo" [tamano]="16"></app-icono>
+    <span>Ver más ({{ filtrados.length - limite }})</span>
   </button>
 
   <!-- Aviso al cliente -->
@@ -173,7 +197,7 @@
         [maxlength]="maxAviso"
         placeholder="Escribe el mensaje para el cliente..."
         [(ngModel)]="textoAviso"></textarea>
-      <small class="modal__contador">{{ textoAviso.length }}/{{ maxAviso
+      <small class="modal__contador cifra">{{ textoAviso.length }}/{{ maxAviso
         }}</small>
 
       <ul class="modal__historial" *ngIf="pedidoAviso.avisos?.length">
@@ -186,10 +210,14 @@
 
       <div class="modal__acciones">
         <button class="btn-cancelar" (click)="cerrarAviso()"
-          [disabled]="enviandoAviso">Cancelar</button>
+          [disabled]="enviandoAviso">
+          <app-icono nombre="cerrar" [tamano]="16"></app-icono>
+          <span>Cancelar</span>
+        </button>
         <button class="btn-enviar" (click)="enviarAviso()"
           [disabled]="enviandoAviso">
-          {{ enviandoAviso ? 'Enviando...' : 'Enviar por WhatsApp' }}
+          <app-icono nombre="megafono" [tamano]="16"></app-icono>
+          <span>{{ enviandoAviso ? 'Enviando...' : 'Enviar por WhatsApp' }}</span>
         </button>
       </div>
     </div>

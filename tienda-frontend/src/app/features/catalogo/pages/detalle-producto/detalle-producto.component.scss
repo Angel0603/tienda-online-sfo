@@ -1,3 +1,19 @@
+/* Migrado a los tokens de styles.scss. Las clases y la estructura no cambian,
+   así que la plantilla sigue igual.
+
+   ── El error que arregla este archivo ──────────────────────────────────────
+
+   Antes, `.btn--principal` y `.valor--elegido` usaban `var(--texto)` como
+   COLOR DE FONDO. Eso funcionaba cuando `--texto` era siempre azul marino,
+   pero ahora `--texto` es alias de `tinta`, y `tinta` se invierte con el tema:
+   en oscuro es casi blanco. Resultado: fondo claro con `color: #fff` encima,
+   o sea blanco sobre blanco.
+
+   La regla que evita que vuelva a pasar: `tinta` es el color del TEXTO. Si
+   hace falta un fondo oscuro-en-claro y claro-en-oscuro, se pone
+   `background: rgb(var(--c-tinta)); color: rgb(var(--c-superficie));` — los
+   dos juntos, nunca uno solo.                                                */
+
 .detalle {
   width: 100%;
   max-width: var(--ancho-contenido);
@@ -8,28 +24,32 @@
   &__vacio {
     text-align: center;
     padding: 3rem 0;
-    color: var(--texto-suave);
+    line-height: 1.6;
+    color: rgb(var(--c-tinta-2));
   }
 
   &__vacio h1 {
-    font-size: 1.4rem;
-    color: var(--texto);
+    font-size: 1.5rem;
+    line-height: 1.25;
+    letter-spacing: -0.016em;
+    color: rgb(var(--c-tinta));
     margin: 0 0 0.5rem;
   }
 
   &__volver {
     display: inline-block;
     margin-bottom: 1.25rem;
-    color: var(--texto-suave);
+    color: rgb(var(--c-tinta-2));
     text-decoration: none;
     font-size: 0.9rem;
+    line-height: 1.4;
 
-    &:hover { color: var(--texto); }
+    &:hover { color: rgb(var(--c-marca)); }
   }
 
   &__cuerpo {
     display: grid;
-    // La foto manda en esta pantalla: es lo que decide la compra
+    /* La foto manda en esta pantalla: es lo que decide la compra */
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 2.5rem;
     align-items: start;
@@ -41,13 +61,13 @@
   }
 }
 
-// ── Fotos ───────────────────────────────────────────────────────────────────
+/* ── Fotos ─────────────────────────────────────────────────────────────── */
 
 .fotos {
   &__principal {
     position: relative;
-    background: #fff;
-    border: 1px solid var(--borde);
+    background: rgb(var(--c-superficie));
+    border: 1px solid rgb(var(--c-borde));
     border-radius: 14px;
     overflow: hidden;
     aspect-ratio: 1 / 1;
@@ -60,23 +80,27 @@
     }
   }
 
-  // Recortado: sin fondo propio, el objeto flota en el blanco de la tarjeta y
-  // se pierden sus bordes claros. El degradado le da suelo sin competir con la
-  // foto. Aquí importa más que en el catálogo, porque se ve en grande.
+  /* Recortado: sin fondo propio, el objeto flota en el blanco de la tarjeta y
+     se pierden sus bordes claros. El degradado le da suelo sin competir con la
+     foto. Aquí importa más que en el catálogo, porque se ve en grande.
+
+     Sale del token para que en modo oscuro no quede un cuadro blanco dentro de
+     una tarjeta oscura. */
   &__principal--sin-fondo {
-    background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f2f2f5 70%, #e6e6ee 100%);
+    background: var(--g-recorte);
   }
 
   &__badge {
     position: absolute;
     top: 12px;
     right: 12px;
-    background: #e94560;
+    background: rgb(var(--c-alto));
     color: #fff;
     padding: 4px 12px;
     border-radius: 20px;
-    font-size: 0.78rem;
-    font-weight: 500;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    font-weight: 600;
   }
 
   &__tiras {
@@ -95,7 +119,7 @@
     border: 2px solid transparent;
     border-radius: 10px;
     overflow: hidden;
-    background: #fff;
+    background: rgb(var(--c-superficie));
     cursor: pointer;
 
     img {
@@ -105,30 +129,36 @@
       display: block;
     }
 
-    &:hover { border-color: #d1d5db; }
+    &:hover { border-color: rgb(var(--c-borde-fuerte)); }
 
-    &--activa { border-color: var(--texto); }
+    /* La elegida se marca con el acento, no con la tinta: es una selección,
+       y las selecciones de esta pantalla hablan todas el mismo idioma. */
+    &--activa { border-color: rgb(var(--c-marca)); }
 
-    // A 68 px el degradado no se distingue; un gris plano sí separa el recorte
-    // del borde de la miniatura
-    &--sin-fondo { background: #f2f2f5; }
+    /* A 68 px el degradado no se distingue; un gris plano sí separa el recorte
+       del borde de la miniatura */
+    &--sin-fondo { background: rgb(var(--c-superficie-2)); }
   }
 }
 
-// ── Datos ───────────────────────────────────────────────────────────────────
+/* ── Datos ─────────────────────────────────────────────────────────────── */
 
 .datos {
   &__nombre {
     margin: 0 0 0.4rem;
-    font-size: 1.6rem;
-    line-height: 1.25;
-    color: var(--texto);
+    /* Crece con la pantalla en vez de cambiar de golpe en 640 px, así que el
+       ajuste de móvil del final ya no hace falta. */
+    font-size: clamp(1.35rem, 1.2rem + 0.75vw, 1.6rem);
+    line-height: 1.22;
+    letter-spacing: -0.018em;
+    color: rgb(var(--c-tinta));
   }
 
   &__vendedor {
     margin: 0 0 1rem;
-    font-size: 0.85rem;
-    color: var(--texto-suave);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: rgb(var(--c-tinta-2));
   }
 
   &__precios {
@@ -138,25 +168,30 @@
     margin-bottom: 1.5rem;
   }
 
+  /* El único párrafo largo de la pantalla, y por eso el único con 1.65: es lo
+     que necesita el ojo para encontrar el siguiente renglón sin perderse. */
   &__descripcion {
     margin: 1.25rem 0;
-    color: #4b5563;
-    font-size: 0.95rem;
-    line-height: 1.6;
+    color: rgb(var(--c-tinta-2));
+    font-size: 0.9375rem;
+    line-height: 1.65;
     white-space: pre-line;
   }
 }
 
 .precio {
-  font-size: 1.8rem;
+  font-size: clamp(1.5rem, 1.35rem + 0.75vw, 1.8rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
   font-weight: 700;
-  color: var(--texto);
+  color: rgb(var(--c-tinta));
+  font-variant-numeric: tabular-nums;
 
-  // Con la cantidad elegida ya aplica el mayoreo: este deja de ser el precio
-  // que se va a cobrar
+  /* Con la cantidad elegida ya aplica el mayoreo: este deja de ser el precio
+     que se va a cobrar */
   &--inactivo {
     font-size: 1.2rem;
-    color: #aaa;
+    color: rgb(var(--c-tinta-3));
     text-decoration: line-through;
     text-decoration-thickness: 1px;
   }
@@ -164,28 +199,32 @@
 
 .precio-mayoreo {
   font-size: 0.9rem;
-  color: #2ecc71;
+  line-height: 1.4;
+  color: rgb(var(--c-ok));
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 
   &--activo {
-    font-size: 1.8rem;
+    font-size: clamp(1.5rem, 1.35rem + 0.75vw, 1.8rem);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
     font-weight: 700;
-    color: #137a43;
   }
 }
 
-// ── Selector ────────────────────────────────────────────────────────────────
+/* ── Selector ──────────────────────────────────────────────────────────── */
 
 .opcion {
   margin-bottom: 1.1rem;
 
   &__nombre {
     display: block;
-    font-size: 0.88rem;
-    color: var(--texto-suave);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: rgb(var(--c-tinta-2));
     margin-bottom: 0.5rem;
 
-    strong { color: var(--texto); }
+    strong { color: rgb(var(--c-tinta)); font-weight: 600; }
   }
 
   &__valores {
@@ -196,56 +235,62 @@
 }
 
 .valor {
-  border: 1.5px solid var(--borde);
-  background: #fff;
+  border: 1.5px solid rgb(var(--c-borde-fuerte));
+  background: rgb(var(--c-superficie));
   border-radius: 9px;
   padding: 0.5rem 0.9rem;
-  font-size: 0.9rem;
-  color: var(--texto);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  color: rgb(var(--c-tinta));
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
 
-  &:hover { border-color: #9ca3af; }
+  &:hover { border-color: rgb(var(--c-marca)); }
 
+  /* Era `background: var(--texto); color: #fff`, y en modo oscuro eso daba
+     fondo casi blanco con texto blanco. Ahora es el acento, que es lo que
+     significa "elegido" en toda la aplicación. */
   &--elegido {
-    border-color: var(--texto);
-    background: var(--texto);
-    color: #fff;
+    border-color: rgb(var(--c-marca));
+    background: rgb(var(--c-marca));
+    color: rgb(var(--c-marca-txt));
   }
 
-  // Se deja tocar: lleva a esa presentación aunque esté agotada, para que el
-  // cliente vea que existe y pueda preguntar por ella
+  /* Se deja tocar: lleva a esa presentación aunque esté agotada, para que el
+     cliente vea que existe y pueda preguntar por ella */
   &--agotado {
-    color: #9ca3af;
+    color: rgb(var(--c-tinta-3));
     text-decoration: line-through;
     text-decoration-thickness: 1px;
 
     &.valor--elegido {
-      background: #9ca3af;
-      border-color: #9ca3af;
-      color: #fff;
+      background: rgb(var(--c-tinta-3));
+      border-color: rgb(var(--c-tinta-3));
+      color: rgb(var(--c-superficie));
     }
   }
 }
 
-// ── Existencias y mínimo ────────────────────────────────────────────────────
+/* ── Existencias y mínimo ──────────────────────────────────────────────── */
 
 .existencias {
   margin: 0.9rem 0 0;
-  font-size: 0.88rem;
-  color: var(--texto-suave);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgb(var(--c-tinta-2));
 
-  strong { color: var(--texto); }
+  strong { color: rgb(var(--c-tinta)); font-weight: 600; }
 
-  // Pocas piezas: el número deja de ser un dato y pasa a ser un motivo para
-  // decidir hoy. Sin alarmas de cuenta regresiva, solo color.
+  /* Pocas piezas: el número deja de ser un dato y pasa a ser un motivo para
+     decidir hoy. Sin alarmas de cuenta regresiva, solo color. */
   &--pocas {
-    color: #b45309;
-    strong { color: #b45309; }
+    color: rgb(var(--c-aviso));
+    strong { color: rgb(var(--c-aviso)); }
   }
 
   &__carrito {
-    color: var(--texto-suave);
+    color: rgb(var(--c-tinta-2));
     font-weight: 400;
   }
 }
@@ -254,22 +299,22 @@
   margin: 0.9rem 0 0;
   padding: 0.65rem 0.85rem;
   border-radius: 10px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   line-height: 1.55;
-  color: #92400e;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  color: rgb(var(--c-aviso));
+  background: rgb(var(--c-aviso-suave));
+  border: 1px solid rgb(var(--c-aviso) / 0.3);
 
-  strong { white-space: nowrap; }
+  strong { white-space: nowrap; font-weight: 600; }
 
   &--listo {
-    color: #166534;
-    background: #f0fdf4;
-    border-color: #bbf7d0;
+    color: rgb(var(--c-ok));
+    background: rgb(var(--c-ok-suave));
+    border-color: rgb(var(--c-ok) / 0.3);
   }
 }
 
-// ── Comprar ─────────────────────────────────────────────────────────────────
+/* ── Comprar ───────────────────────────────────────────────────────────── */
 
 .comprar {
   display: flex;
@@ -280,8 +325,9 @@
 
   &__nota {
     margin: 0.7rem 0 0;
-    font-size: 0.8rem;
-    color: var(--texto-suave);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: rgb(var(--c-tinta-2));
   }
 }
 
@@ -289,30 +335,26 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #f5f5f5;
+  background: rgb(var(--c-superficie-2));
   border-radius: 9px;
   padding: 0.45rem 0.8rem;
 
   button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: none;
     border: none;
-    font-size: 1.3rem;
     line-height: 1;
-    color: var(--texto);
     cursor: pointer;
-
-    &:hover:not(:disabled) { color: #e94560; }
-
-    &:disabled {
-      color: #ccc;
-      cursor: not-allowed;
-    }
   }
 
   span {
     font-weight: 600;
     min-width: 22px;
     text-align: center;
+    color: rgb(var(--c-tinta));
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -320,21 +362,30 @@
   border: none;
   border-radius: 9px;
   padding: 0.75rem 1.4rem;
-  font-size: 0.95rem;
   font-family: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
   display: inline-block;
-  transition: background 0.15s, opacity 0.15s;
+  text-align: center;
+  transition: background 0.15s, color 0.15s;
 
+  /* El acento, igual que el botón "Agregar" del catálogo: la acción principal
+     se ve igual en toda la tienda.
+
+     Era `background: var(--texto)`, que en oscuro se volvía casi blanco con
+     texto blanco encima. */
   &--principal {
-    background: var(--texto);
-    color: #fff;
+    background: rgb(var(--c-marca));
+    color: rgb(var(--c-marca-txt));
 
-    &:hover:not(:disabled) { background: #30304d; }
+    &:hover:not(:disabled) { background: rgb(var(--c-marca-fuerte)); }
 
     &:disabled {
-      background: #ccc;
+      background: rgb(var(--c-superficie-2));
+      color: rgb(var(--c-tinta-3));
       cursor: not-allowed;
     }
   }
@@ -342,10 +393,17 @@
   &--ancho { flex: 1; min-width: 180px; }
 }
 
+.datos__vendedor,
+.minimo {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 640px) {
-  .datos__nombre { font-size: 1.3rem; }
-  .precio { font-size: 1.5rem; }
-  .precio-mayoreo--activo { font-size: 1.5rem; }
+  /* El nombre, el precio y el mayoreo ya crecen con `clamp`, así que aquí
+     solo quedan los ajustes de espacio. */
   .comprar { gap: 0.6rem; }
   .btn--ancho { min-width: 0; }
 }

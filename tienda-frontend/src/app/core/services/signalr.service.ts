@@ -48,6 +48,14 @@ export class SignalrService {
         // query, que es de donde lo lee el backend en OnMessageReceived.
         accessTokenFactory: () => this.auth.getToken() ?? ''
       })
+      // Por omisión SignalR registra en nivel Information, y ahí imprime en la
+      // consola la URL completa del hub — con el token dentro. Cualquiera que
+      // abra la consola en la máquina del vendedor lo ve y lo copia. En
+      // desarrollo se dejan los avisos, que sirven para detectar
+      // reconexiones; en producción solo los errores.
+      .configureLogging(
+        environment.production ? signalR.LogLevel.Error : signalR.LogLevel.Warning
+      )
       .withAutomaticReconnect()
       .build();
 
@@ -67,7 +75,9 @@ export class SignalrService {
       .then(() => this._conectado.next(true))
       .catch(err => {
         this._conectado.next(false);
-        console.error('No se pudo conectar a SignalR:', err);
+        // Solo el mensaje: el objeto de error de SignalR trae la URL del hub,
+        // y con ella el token, de vuelta a la consola.
+        console.error('No se pudo conectar a SignalR:', err?.message ?? err);
       });
 
     // No se invoca UnirseAGrupoVendedor: el hub mete la conexión a su grupo en

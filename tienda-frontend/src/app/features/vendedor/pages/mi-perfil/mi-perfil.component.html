@@ -18,13 +18,15 @@
          [href]="urlPublica"
          target="_blank" rel="noopener"
          title="Abrir tu página en otra pestaña">
-        🔗 /tienda/{{ perfil?.slug }}
+        <app-icono nombre="enlace" [tamano]="15"></app-icono>
+        <span>/tienda/{{ perfil?.slug }}</span>
       </a>
 
       <button type="button" class="perfil__copiar"
               (click)="copiarUrl()"
               title="Copiar el enlace para mandarlo por WhatsApp">
-        Copiar
+        <app-icono nombre="copiar" [tamano]="15"></app-icono>
+        <span>Copiar</span>
       </button>
     </div>
   </header>
@@ -46,6 +48,12 @@
     </div>
 
     <!-- Secciones -->
+    <!-- Las pestañas, en carrusel.
+
+         Son cinco y dos llevan contador: en un teléfono no caben en una fila
+         y, apiladas, empujan el formulario fuera de la pantalla. Se recorren
+         con el pulgar y el degradado del borde derecho avisa de que siguen. -->
+    <div class="pestanas-carrusel">
     <nav class="pestanas">
       <button type="button" [class.pestanas__activa]="seccion === 'negocio'"
               (click)="verSeccion('negocio')">
@@ -67,6 +75,7 @@
         <span class="pestanas__cuenta" *ngIf="bloqueados.length">{{ bloqueados.length }}</span>
       </button>
     </nav>
+    </div>
 
     <!-- ── Mi negocio ────────────────────────────────────────── -->
     <section class="tarjeta" *ngIf="seccion === 'negocio'">
@@ -143,7 +152,8 @@
       <div class="acciones">
         <button type="button" class="btn btn--principal"
                 [disabled]="guardando" (click)="guardar()">
-          {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
+          <app-icono nombre="guardar" [tamano]="16" *ngIf="!guardando"></app-icono>
+          <span>{{ guardando ? 'Guardando…' : 'Guardar cambios' }}</span>
         </button>
       </div>
     </section>
@@ -163,7 +173,8 @@
         moverte entre ellas, pero sí si recargas la página.
         <button type="button" class="btn btn--principal btn--chico"
                 [disabled]="guardando" (click)="guardar()">
-          {{ guardando ? 'Guardando…' : 'Guardar ahora' }}
+          <app-icono nombre="guardar" [tamano]="15" *ngIf="!guardando"></app-icono>
+          <span>{{ guardando ? 'Guardando…' : 'Guardar ahora' }}</span>
         </button>
       </div>
 
@@ -178,9 +189,9 @@
               {{ l.nombre }}
               <span class="local__apagado" *ngIf="!l.activo">oculto</span>
             </h3>
-            <p class="local__linea" *ngIf="l.direccion">📍 {{ l.direccion }}</p>
+            <p class="local__linea"><app-icono nombre="pin" [tamano]="14"></app-icono><span *ngIf="l.direccion">{{ l.direccion }}</span></p>
             <p class="local__linea" *ngIf="l.encargado">Atiende {{ l.encargado }}</p>
-            <p class="local__linea">🕐 {{ resumenHorario(l.horarios) }}</p>
+            <p class="local__linea"><app-icono nombre="reloj" [tamano]="14"></app-icono><span>{{ resumenHorario(l.horarios) }}</span></p>
             <p class="local__linea local__linea--falta"
                *ngIf="l.latitud == null || l.longitud == null">
               Sin punto en el mapa
@@ -188,9 +199,13 @@
           </div>
 
           <div class="local__acciones">
-            <button type="button" class="btn btn--suave" (click)="editarLocal(l)">Editar</button>
+            <button type="button" class="btn btn--suave" (click)="editarLocal(l)">
+              <app-icono nombre="lapiz" [tamano]="15"></app-icono><span>Editar</span>
+            </button>
             <button type="button" class="btn btn--texto btn--peligro"
-                    (click)="eliminarLocal(l)">Eliminar</button>
+                    (click)="eliminarLocal(l)">
+              <app-icono nombre="basura" [tamano]="15"></app-icono><span>Eliminar</span>
+            </button>
           </div>
         </article>
       </div>
@@ -201,7 +216,7 @@
 
       <div class="acciones">
         <button type="button" class="btn btn--principal" (click)="nuevoLocal()">
-          + Agregar local
+          <app-icono nombre="mas" [tamano]="16"></app-icono><span>Agregar local</span>
         </button>
       </div>
     </section>
@@ -310,7 +325,8 @@
       <div class="acciones">
         <button type="button" class="btn btn--principal"
                 [disabled]="guardando" (click)="guardar()">
-          {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
+          <app-icono nombre="guardar" [tamano]="16" *ngIf="!guardando"></app-icono>
+          <span>{{ guardando ? 'Guardando…' : 'Guardar cambios' }}</span>
         </button>
       </div>
     </section>
@@ -324,23 +340,27 @@
 
       <label class="casilla">
         <input type="checkbox" [(ngModel)]="form.aceptaEfectivo" name="efectivo">
+        <app-icono nombre="efectivo" [tamano]="18"></app-icono>
         <span>Efectivo</span>
       </label>
 
       <label class="casilla">
         <input type="checkbox" [(ngModel)]="form.aceptaTransferencia" name="transferencia">
+        <app-icono nombre="transferencia" [tamano]="18"></app-icono>
         <span>Transferencia o depósito</span>
       </label>
 
       <label class="casilla">
         <input type="checkbox" [(ngModel)]="form.aceptaTarjeta" name="tarjeta">
+        <app-icono nombre="tarjeta" [tamano]="18"></app-icono>
         <span>Tarjeta</span>
       </label>
 
       <div class="acciones">
         <button type="button" class="btn btn--principal"
                 [disabled]="guardando" (click)="guardar()">
-          {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
+          <app-icono nombre="guardar" [tamano]="16" *ngIf="!guardando"></app-icono>
+          <span>{{ guardando ? 'Guardando…' : 'Guardar cambios' }}</span>
         </button>
       </div>
     </section>
@@ -376,7 +396,7 @@
       </div>
 
       <p class="vacio" *ngIf="!cargandoBloqueados && !bloqueados.length">
-        No has bloqueado a nadie. 🙂
+        No has bloqueado a nadie.
       </p>
 
       <p class="vista-previa__pie" *ngIf="!cargandoBloqueados">
@@ -394,7 +414,7 @@
       <header class="modal__cabecera">
         <h2>{{ localEditandoId ? 'Editar local' : 'Nuevo local' }}</h2>
         <button type="button" class="modal__cerrar" (click)="cerrarLocal()"
-                aria-label="Cerrar">×</button>
+                aria-label="Cerrar"><app-icono nombre="cerrar" [tamano]="18"></app-icono></button>
       </header>
 
       <div class="modal__cuerpo">
@@ -443,7 +463,8 @@
           <div class="ubicar">
             <button type="button" class="btn btn--suave"
                     (click)="usarMiUbicacion()" [disabled]="ubicando">
-              {{ ubicando ? 'Buscando…' : '📍 Estoy en el local' }}
+              <app-icono nombre="pin" [tamano]="15" *ngIf="!ubicando"></app-icono>
+              <span>{{ ubicando ? 'Buscando…' : 'Estoy en el local' }}</span>
             </button>
 
             <button type="button" class="btn btn--texto"
@@ -528,10 +549,13 @@
       </div>
 
       <footer class="modal__pie">
-        <button type="button" class="btn btn--texto" (click)="cerrarLocal()">Cancelar</button>
+        <button type="button" class="btn btn--texto" (click)="cerrarLocal()">
+          <app-icono nombre="cerrar" [tamano]="15"></app-icono><span>Cancelar</span>
+        </button>
         <button type="button" class="btn btn--principal"
                 [disabled]="guardandoLocal" (click)="guardarLocal()">
-          {{ guardandoLocal ? 'Guardando…' : 'Guardar local' }}
+          <app-icono nombre="guardar" [tamano]="16" *ngIf="!guardandoLocal"></app-icono>
+          <span>{{ guardandoLocal ? 'Guardando…' : 'Guardar local' }}</span>
         </button>
       </footer>
     </div>

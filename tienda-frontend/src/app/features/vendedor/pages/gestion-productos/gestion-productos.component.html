@@ -1,16 +1,28 @@
 <div class="gestion-productos">
     <div class="gestion-productos__header">
         <h1>Mis productos</h1>
-        <div class="gestion-productos__botones">
-            <!-- Para un producto que viene en varios colores o tallas: se
-                 capturan todos juntos en vez de uno por uno -->
-            <a class="btn-agregar btn-agregar--suave"
-               routerLink="/vendedor/producto">
-                + Producto con variantes
-            </a>
-            <button class="btn-agregar" (click)="abrirFormulario()">+ Agregar
-                producto</button>
-        </div>
+    </div>
+
+    <!-- Dos formas de dar de alta. El subtítulo contesta la duda real: cuál
+         de las dos me toca -->
+    <div class="acciones-alta">
+        <a class="accion accion--suave" routerLink="/vendedor/producto">
+            <app-icono class="accion__icono" nombre="carpetas"
+                       [tamano]="20"></app-icono>
+            <span class="accion__texto">
+                <span class="accion__titulo">Agregar varios productos</span>
+                <span class="accion__nota">Carga productos en lote</span>
+            </span>
+        </a>
+
+        <button class="accion accion--fuerte" (click)="abrirFormulario()">
+            <app-icono class="accion__icono" nombre="mas"
+                       [tamano]="20"></app-icono>
+            <span class="accion__texto">
+                <span class="accion__titulo">Agregar producto</span>
+                <span class="accion__nota">Registrar individualmente</span>
+            </span>
+        </button>
     </div>
 
     <!-- Formulario -->
@@ -18,45 +30,66 @@
         <h2>{{ editando ? 'Editar producto' : 'Nuevo producto' }}</h2>
 
         <div class="form-group form-group--full">
-            <label>Imagen del producto</label>
-            <div class="imagen-upload">
-                <input type="file"
-                    id="imagenFile"
-                    accept="image/*"
-                    (change)="onImagenSeleccionada($event)">
-                <label for="imagenFile" class="btn-upload">📷 Seleccionar
-                    imagen</label>
+            <label>Fotos del producto</label>
 
-                <img *ngIf="vistaPreviaUrl || form.imagenUrl"
-                    [src]="vistaPreviaUrl || (form.imagenUrl | imagen)"
-                    class="imagen-preview"
-                    alt="Vista previa">
+            <div class="galeria">
+                <figure class="galeria__foto" *ngFor="let url of galeria"
+                        [class.galeria__foto--principal]="esPrincipal(url)">
+                    <img [src]="url | imagen:'miniatura'" [alt]="form.nombre">
 
-                <p class="imagen-estado" *ngIf="archivoOriginal">
-                    <span *ngIf="procesandoFondo">⏳ Eliminando fondo y
-                        subiendo...</span>
-                    <span *ngIf="!procesandoFondo && subiendoOriginal">⏳
-                        Subiendo imagen...</span>
-                    <span *ngIf="!imagenOcupada">✓ Imagen lista</span>
-                </p>
+                    <!-- La portada es la que se ve en el catálogo y el carrito -->
+                    <span class="galeria__marca" *ngIf="esPrincipal(url)">Portada</span>
 
-                <div class="imagen-acciones" *ngIf="archivoOriginal">
-                    <button type="button"
-                        class="btn-quitar-fondo"
-                        (click)="quitarFondo()"
-                        [disabled]="procesandoFondo || sinFondo || guardando">
-                        {{ procesandoFondo ? 'Eliminando fondo...' : (sinFondo ?
-                        '✓ Fondo eliminado' : '✂️ Eliminar fondo') }}
+                    <button type="button" class="galeria__quitar"
+                            (click)="quitarFoto(url)" title="Quitar esta foto"
+                            aria-label="Quitar esta foto">
+                        <app-icono nombre="cerrar" [tamano]="14"></app-icono>
                     </button>
-                    <button type="button"
-                        class="btn-restaurar"
-                        *ngIf="sinFondo"
-                        (click)="restaurarOriginal()"
-                        [disabled]="guardando">
-                        Restaurar original
-                    </button>
-                </div>
+
+                    <figcaption class="galeria__acciones">
+                        <button type="button" *ngIf="!esPrincipal(url)"
+                                (click)="hacerPrincipal(url)">
+                            <app-icono nombre="imagen" [tamano]="14"></app-icono>
+                            <span>Usar de portada</span>
+                        </button>
+
+                        <button type="button" *ngIf="puedeQuitarFondo(url)"
+                                (click)="quitarFondo(url)">
+                            <app-icono nombre="tijeras" [tamano]="14"></app-icono>
+                            <span>Quitar fondo</span>
+                        </button>
+
+                        <span *ngIf="procesandoFoto(url)">Quitando fondo…</span>
+
+                        <button type="button" *ngIf="sinFondoFoto(url)"
+                                (click)="restaurarOriginal(url)">
+                            <app-icono nombre="recargar" [tamano]="14"></app-icono>
+                            <span>Restaurar</span>
+                        </button>
+                    </figcaption>
+                </figure>
+
+                <label class="galeria__agregar" *ngIf="puedeAgregarFoto()">
+                    <app-icono nombre="camara" [tamano]="20"></app-icono>
+                    <span>{{ subiendo ? 'Subiendo…' : 'Agregar fotos' }}</span>
+                    <input type="file" accept="image/*" multiple hidden
+                           (change)="onImagenSeleccionada($event)">
+                </label>
             </div>
+
+            <small>
+                Hasta {{ maxFotos }} fotos. La primera se ve en el catálogo; las
+                demás solo al abrir el producto.
+            </small>
+
+            <!-- Se marca sola al usar "Quitar fondo". Queda a la vista y se
+                 puede corregir, que es lo que hace falta al editar un producto
+                 viejo: ahí las fotos ya vienen subidas y el sistema no puede
+                 saber si están recortadas. -->
+            <label class="interruptor-linea" *ngIf="galeria.length">
+                <input type="checkbox" [(ngModel)]="form.sinFondo" name="sinFondo">
+                <span>Estas fotos van sin fondo</span>
+            </label>
         </div>
 
         <div class="form-grid">
@@ -134,10 +167,16 @@
         <div class="form-acciones">
             <button class="btn-guardar" (click)="guardar()"
                 [disabled]="guardando || imagenOcupada">
-                {{ guardando ? 'Guardando...' : (imagenOcupada ?
-                'Procesando imagen...' : 'Guardar') }}
+                <app-icono nombre="guardar" [tamano]="16"></app-icono>
+                <span>
+                    {{ guardando ? 'Guardando...' : (imagenOcupada ?
+                    'Procesando imagen...' : 'Guardar') }}
+                </span>
             </button>
-            <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+            <button class="btn-cancelar" (click)="cancelar()">
+                <app-icono nombre="cerrar" [tamano]="16"></app-icono>
+                <span>Cancelar</span>
+            </button>
         </div>
     </div>
 
@@ -183,27 +222,39 @@
                 <a class="btn-editar" *ngIf="producto.grupoId"
                    [routerLink]="['/vendedor/producto']"
                    [queryParams]="{ grupo: producto.grupoId }">
-                    Editar presentaciones
+                    <app-icono nombre="carpetas" [tamano]="15"></app-icono>
+                    <span>Editar presentaciones</span>
                 </a>
                 <button class="btn-editar" *ngIf="!producto.grupoId"
-                    (click)="editar(producto)">Editar</button>
+                    (click)="editar(producto)">
+                    <app-icono nombre="lapiz" [tamano]="15"></app-icono>
+                    <span>Editar</span>
+                </button>
                 <button class="btn-eliminar"
-                    (click)="eliminar(producto.id, producto.nombre)">Eliminar</button>
+                    (click)="eliminar(producto.id, producto.nombre)">
+                    <app-icono nombre="basura" [tamano]="15"></app-icono>
+                    <span>Eliminar</span>
+                </button>
             </div>
         </div>
 
         <div class="gestion-productos__vacio" *ngIf="productos.length === 0">
+            <app-icono nombre="caja" [tamano]="34"></app-icono>
             <p>No tienes productos aún. ¡Agrega tu primer producto!</p>
         </div>
     </div>
     <!-- Paginación -->
     <div class="paginacion" *ngIf="totalPaginas > 1">
         <button class="btn-pag" (click)="cambiarPagina(paginaActual - 1)"
-            [disabled]="paginaActual === 1">←</button>
+            [disabled]="paginaActual === 1" aria-label="Página anterior">
+            <app-icono nombre="flecha-izquierda" [tamano]="16"></app-icono>
+        </button>
         <span>Página {{ paginaActual }} de {{ totalPaginas }} ({{ total }}
             productos)</span>
         <button class="btn-pag" (click)="cambiarPagina(paginaActual + 1)"
-            [disabled]="paginaActual === totalPaginas">→</button>
+            [disabled]="paginaActual === totalPaginas" aria-label="Página siguiente">
+            <app-icono nombre="flecha-derecha" [tamano]="16"></app-icono>
+        </button>
     </div>
 
     <div class="por-pagina">

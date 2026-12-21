@@ -15,7 +15,7 @@
     h1 {
       font-size: 1.8rem;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0;
     }
   }
@@ -23,7 +23,7 @@
 
 .subtitulo {
   font-size: 0.9rem;
-  color: #666;
+  color: rgb(var(--c-tinta-2));
   margin: 6px 0 0;
   max-width: 50ch;
   line-height: 1.5;
@@ -36,7 +36,7 @@
   gap: 2rem;
   flex-wrap: wrap;
   padding: 1rem 1.3rem;
-  background: white;
+  background: rgb(var(--c-superficie));
   border-radius: 12px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
   margin-bottom: 1.2rem;
@@ -49,13 +49,13 @@
     strong {
       font-size: 1.5rem;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       line-height: 1;
     }
 
     span {
       font-size: 0.82rem;
-      color: #888;
+      color: rgb(var(--c-tinta-3));
     }
   }
 }
@@ -79,13 +79,13 @@
   input {
     width: 100%;
     padding: 11px 36px 11px 38px;
-    border: 1.5px solid #ddd;
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
     border-radius: 10px;
     font-size: 0.95rem;
     font-family: inherit;
     box-sizing: border-box;
 
-    &:focus { outline: none; border-color: #1a1a2e; }
+    &:focus { outline: none; border-color: rgb(var(--c-tinta)); }
   }
 
   &__lupa {
@@ -101,13 +101,13 @@
     right: 10px;
     background: none;
     border: none;
-    color: #999;
+    color: rgb(var(--c-tinta-3));
     font-size: 0.85rem;
     cursor: pointer;
     padding: 6px;
     line-height: 1;
 
-    &:hover { color: #e94560; }
+    &:hover { color: rgb(var(--c-marca)); }
   }
 }
 
@@ -117,24 +117,24 @@
 }
 
 .btn-filtro {
-  background: white;
-  border: 1.5px solid #ddd;
+  background: rgb(var(--c-superficie));
+  border: 1.5px solid rgb(var(--c-borde-fuerte));
   border-radius: 20px;
   padding: 9px 18px;
   font-size: 0.88rem;
   font-family: inherit;
-  color: #444;
+  color: rgb(var(--c-tinta-2));
   cursor: pointer;
   transition: all 0.2s;
 
-  &:hover { border-color: #1a1a2e; color: #1a1a2e; }
-  &.active { background: #1a1a2e; color: white; border-color: #1a1a2e; }
+  &:hover { border-color: rgb(var(--c-tinta)); color: rgb(var(--c-tinta)); }
+  &.active { background: rgb(var(--c-tinta)); color: rgb(var(--c-superficie)); border-color: rgb(var(--c-tinta)); }
 }
 
 // ── Formulario ──────────────────────────────────────────────────────────────
 
 .formulario {
-  background: white;
+  background: rgb(var(--c-superficie));
   border-radius: 12px;
   padding: 1.5rem;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
@@ -143,7 +143,7 @@
   h2 {
     font-size: 1.1rem;
     font-weight: 600;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
     margin: 0 0 1.2rem;
   }
 }
@@ -178,30 +178,30 @@
   label {
     font-size: 0.9rem;
     font-weight: 500;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
   }
 
   small {
     font-size: 0.76rem;
-    color: #888;
+    color: rgb(var(--c-tinta-3));
     line-height: 1.4;
   }
 
   input[type="text"],
   input[type="number"] {
     padding: 10px 14px;
-    border: 1.5px solid #ddd;
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
     border-radius: 8px;
     font-size: 0.95rem;
     font-family: inherit;
 
-    &:focus { outline: none; border-color: #1a1a2e; }
+    &:focus { outline: none; border-color: rgb(var(--c-tinta)); }
   }
 }
 
 .opcional {
   font-weight: normal;
-  color: #999;
+  color: rgb(var(--c-tinta-3));
   font-size: 0.8rem;
 }
 
@@ -220,7 +220,7 @@
 }
 
 .rama {
-  background: white;
+  background: rgb(var(--c-superficie));
   border-radius: 12px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
   overflow: hidden;
@@ -242,13 +242,13 @@
     background: none;
     border: none;
     font-size: 0.85rem;
-    color: #999;
+    color: rgb(var(--c-tinta-3));
     cursor: pointer;
     padding: 6px 4px;
     line-height: 1;
     width: 24px;
 
-    &:hover { color: #1a1a2e; }
+    &:hover { color: rgb(var(--c-tinta)); }
   }
 
   &__info {
@@ -263,12 +263,12 @@
   &__nombre {
     font-size: 0.98rem;
     font-weight: 600;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
   }
 
   &__conteo {
     font-size: 0.78rem;
-    color: #999;
+    color: rgb(var(--c-tinta-3));
   }
 
   &__acciones {
@@ -279,8 +279,8 @@
   }
 
   &__hijas {
-    border-top: 1px solid #f5f5f5;
-    background: #fbfbfc;
+    border-top: 1px solid rgb(var(--c-borde));
+    background: rgb(var(--c-superficie-2));
     padding: 6px 14px 10px 46px;
   }
 }
@@ -290,13 +290,13 @@
   align-items: center;
   gap: 10px;
   padding: 9px 0;
-  border-bottom: 1px solid #f2f2f4;
+  border-bottom: 1px solid rgb(var(--c-borde));
 
   &:last-child { border-bottom: none; }
 
   &--apagada {
     .hija__nombre {
-      color: #aaa;
+      color: rgb(var(--c-tinta-3));
       text-decoration: line-through;
       text-decoration-thickness: 1px;
     }
@@ -305,7 +305,7 @@
   &__nombre {
     flex: 1;
     font-size: 0.9rem;
-    color: #444;
+    color: rgb(var(--c-tinta-2));
     min-width: 0;
   }
 
@@ -318,7 +318,7 @@
 
 .hija-vacio {
   font-size: 0.85rem;
-  color: #aaa;
+  color: rgb(var(--c-tinta-3));
   margin: 8px 0;
 }
 
@@ -332,7 +332,7 @@
   height: 24px;
   border-radius: 12px;
   border: none;
-  background: #d5d5dd;
+  background: rgb(var(--c-superficie-3));
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
@@ -345,13 +345,13 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: white;
+    background: rgb(var(--c-superficie));
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     transition: transform 0.2s;
   }
 
   &--on {
-    background: #2ecc71;
+    background: rgb(var(--c-ok));
 
     .interruptor__bolita { transform: translateX(18px); }
   }
@@ -374,45 +374,45 @@
 // ── Botones ─────────────────────────────────────────────────────────────────
 
 .btn-agregar {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 11px 20px;
   font-size: 0.92rem;
   font-family: inherit;
   cursor: pointer;
-  &:hover { background: #e94560; }
+  &:hover { background: rgb(var(--c-marca)); }
 }
 
 .btn-guardar {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 10px 22px;
   font-size: 0.92rem;
   font-family: inherit;
   cursor: pointer;
-  &:hover:not(:disabled) { background: #2ecc71; }
-  &:disabled { background: #ccc; cursor: not-allowed; }
+  &:hover:not(:disabled) { background: rgb(var(--c-ok)); }
+  &:disabled { background: rgb(var(--c-superficie-3)); cursor: not-allowed; }
 }
 
 .btn-cancelar {
   background: none;
-  border: 1px solid #ddd;
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 10px 22px;
   font-size: 0.92rem;
   font-family: inherit;
-  color: #666;
+  color: rgb(var(--c-tinta-2));
   cursor: pointer;
-  &:hover { border-color: #e94560; color: #e94560; }
+  &:hover { border-color: rgb(var(--c-alto)); color: rgb(var(--c-alto)); }
 }
 
 .btn-mini {
-  background: #f0f0f5;
-  color: #44446a;
+  background: rgb(var(--c-superficie-2));
+  color: rgb(var(--c-tinta-2));
   border: none;
   border-radius: 6px;
   padding: 6px 12px;
@@ -422,18 +422,18 @@
   white-space: nowrap;
   transition: background 0.2s;
 
-  &:hover { background: #e0e0ee; }
+  &:hover { background: rgb(var(--c-superficie-3)); }
 
   &--peligro {
-    background: #f8d7da;
-    color: #842029;
-    &:hover { background: #f5c2c7; }
+    background: rgb(var(--c-alto-suave));
+    color: rgb(var(--c-alto));
+    &:hover { background: rgb(var(--c-alto-suave)); }
   }
 }
 
 .cargando,
 .vacio {
   text-align: center;
-  color: #999;
+  color: rgb(var(--c-tinta-3));
   padding: 3rem 1rem;
 }

@@ -4,30 +4,27 @@
   padding: 2rem var(--margen-lateral) 2rem;
 
   &__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
+    margin-bottom: 1rem;
 
     h1 {
       font-size: 1.8rem;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0;
     }
   }
 
   &__form {
-    background: white;
+    background: rgb(var(--c-superficie));
     border-radius: 12px;
     padding: 1.5rem;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--s-tarjeta);
     margin-bottom: 2rem;
 
     h2 {
       font-size: 1.1rem;
       font-weight: 600;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0 0 1.2rem;
     }
   }
@@ -48,8 +45,19 @@
   &__loading,
   &__vacio {
     text-align: center;
-    padding: 3rem;
-    color: #999;
+    padding: 3rem 1rem;
+    color: rgb(var(--c-tinta-2));
+  }
+
+  // El vacío vive dentro de la rejilla: sin esto ocuparía una sola columna
+  &__vacio {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+
+    p { margin: 0; }
   }
 }
 
@@ -81,12 +89,12 @@
   label {
     font-size: 0.9rem;
     font-weight: 500;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
   }
 
   small {
     font-size: 0.78rem;
-    color: #888;
+    color: rgb(var(--c-tinta-3));
     line-height: 1.5;
   }
 
@@ -94,14 +102,14 @@
   input[type="number"],
   textarea {
     padding: 10px 14px;
-    border: 1.5px solid #ddd;
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
     border-radius: 8px;
     font-size: 0.95rem;
     font-family: inherit;
     resize: vertical;
     &:focus {
       outline: none;
-      border-color: #1a1a2e;
+      border-color: rgb(var(--c-tinta));
     }
   }
 }
@@ -128,10 +136,10 @@
   margin: 0;
   padding: 4px;
   list-style: none;
-  background: white;
-  border: 1.5px solid #ddd;
+  background: rgb(var(--c-superficie));
+  border: 1.5px solid rgb(var(--c-borde-fuerte));
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--s-tarjeta-alta);
   max-height: 280px;
   overflow-y: auto;
 }
@@ -148,18 +156,18 @@
   line-height: 1.3;
 
   &--activa {
-    background: #f0f0f5;
+    background: rgb(var(--c-superficie-2));
   }
 
   // La ruta en gris y el nombre en negro: se distingue de un vistazo la
   // subcategoría elegida de la rama a la que pertenece.
   &__padre {
-    color: #999;
+    color: rgb(var(--c-tinta-3));
     font-size: 0.82rem;
   }
 
   &__nombre {
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
     font-weight: 500;
   }
 
@@ -168,8 +176,8 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #8a6d00;
-    background: #fff3cd;
+    color: rgb(var(--c-aviso));
+    background: rgb(var(--c-aviso-suave));
     padding: 2px 7px;
     border-radius: 20px;
   }
@@ -183,9 +191,9 @@
   gap: 10px;
   margin-top: 10px;
   padding: 12px;
-  border: 1.5px solid #eee;
+  border: 1.5px solid rgb(var(--c-borde));
   border-radius: 10px;
-  background: #fafafa;
+  background: rgb(var(--c-superficie-2));
 }
 
 .grupo-elegido {
@@ -198,7 +206,7 @@
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: #999;
+    color: rgb(var(--c-tinta-3));
   }
 
   &__items {
@@ -212,16 +220,16 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border-radius: 20px;
   padding: 5px 8px 5px 14px;
   font-size: 0.85rem;
 
   &__quitar {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgb(var(--c-solido-txt) / 0.2);
     border: none;
-    color: white;
+    color: rgb(var(--c-solido-txt));
     width: 18px;
     height: 18px;
     border-radius: 50%;
@@ -234,7 +242,7 @@
     padding: 0;
 
     &:hover {
-      background: #e94560;
+      background: rgb(var(--c-alto));
     }
   }
 }
@@ -247,18 +255,13 @@
   gap: 10px;
   padding: 10px 0;
   font-size: 0.92rem;
-  color: #1a1a2e;
+  color: rgb(var(--c-tinta));
   font-weight: 400;
   cursor: pointer;
 
   input { width: 18px; height: 18px; cursor: pointer; }
 }
 
-.imagen-preview {
-  width: 100%;
-  max-height: 300px;
-  object-fit: contain;
-}
 
 .form-acciones {
   display: flex;
@@ -267,10 +270,10 @@
 }
 
 .producto-item {
-  background: white;
+  background: rgb(var(--c-superficie));
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--s-tarjeta);
   display: flex;
   flex-direction: column;
 
@@ -279,7 +282,7 @@
     width: 100%;
     aspect-ratio: 1 / 1;
     overflow: hidden;
-    background: #f5f5f5;
+    background: rgb(var(--c-superficie-2));
 
     img {
       width: 100%;
@@ -293,8 +296,8 @@
     position: absolute;
     top: 10px;
     right: 10px;
-    background: #e94560;
-    color: white;
+    background: rgb(var(--c-marca));
+    color: rgb(var(--c-marca-txt));
     padding: 4px 10px;
     border-radius: 20px;
     font-size: 12px;
@@ -302,7 +305,7 @@
 
   // Apagado por el vendedor: es un estado administrativo, no una alarma
   &__badge--gris {
-    background: #6b7280;
+    background: rgb(var(--c-superficie-3));
   }
 
   &__info {
@@ -312,13 +315,13 @@
     h3 {
       font-size: 1rem;
       font-weight: 600;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0 0 6px;
     }
 
     p {
       font-size: 0.85rem;
-      color: #666;
+      color: rgb(var(--c-tinta-2));
       margin: 0 0 10px;
       line-height: 1.5;
     }
@@ -329,65 +332,52 @@
     flex-direction: column;
     gap: 4px;
     font-size: 0.85rem;
-    color: #444;
+    color: rgb(var(--c-tinta-2));
 
     strong {
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
     }
   }
 
   &__acciones {
     padding: 1rem;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid rgb(var(--c-borde));
     display: flex;
     gap: 8px;
   }
 }
 
-.btn-agregar {
-  background: #1a1a2e;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 18px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  &:hover {
-    background: #e94560;
-  }
-}
-
 .btn-guardar {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 10px 20px;
   font-size: 0.9rem;
   cursor: pointer;
   &:hover {
-    background: #2ecc71;
+    background: rgb(var(--c-ok));
   }
 }
 
 .btn-cancelar {
   background: none;
-  border: 1px solid #ddd;
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 10px 20px;
   font-size: 0.9rem;
   cursor: pointer;
-  color: #666;
+  color: rgb(var(--c-tinta-2));
   &:hover {
-    border-color: #e94560;
-    color: #e94560;
+    border-color: rgb(var(--c-alto));
+    color: rgb(var(--c-alto));
   }
 }
 
 .btn-editar {
   flex: 1;
-  background: #cfe2ff;
-  color: #084298;
+  background: rgb(var(--c-info-suave));
+  color: rgb(var(--c-info));
   border: none;
   border-radius: 6px;
   padding: 8px;
@@ -397,8 +387,8 @@
 
 .btn-eliminar {
   flex: 1;
-  background: #f8d7da;
-  color: #842029;
+  background: rgb(var(--c-alto-suave));
+  color: rgb(var(--c-alto));
   border: none;
   border-radius: 6px;
   padding: 8px;
@@ -414,24 +404,24 @@
   margin-top: 2rem;
 
   span {
-    color: #666;
+    color: rgb(var(--c-tinta-2));
     font-size: 0.9rem;
   }
 }
 
 .btn-pag {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 8px 16px;
   cursor: pointer;
   &:disabled {
-    background: #ccc;
+    background: rgb(var(--c-superficie-3));
     cursor: not-allowed;
   }
   &:hover:not(:disabled) {
-    background: #e94560;
+    background: rgb(var(--c-marca));
   }
 }
 
@@ -444,78 +434,96 @@
 
   label {
     font-size: 0.9rem;
-    color: #666;
+    color: rgb(var(--c-tinta-2));
   }
 
   select {
     padding: 6px 10px;
-    border: 1.5px solid #ddd;
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
     border-radius: 8px;
     font-size: 0.9rem;
     cursor: pointer;
     &:focus {
       outline: none;
-      border-color: #1a1a2e;
+      border-color: rgb(var(--c-tinta));
     }
   }
 }
 
-.imagen-upload {
+
+
+// Estado de la imagen: icono y texto en la misma línea base
+
+
+
+
+// ── Tarjetas de alta ───────────────────────────────────────────────────────
+// Dos caminos para dar de alta. Como tarjeta y no como botón porque cada uno
+// necesita una línea que explique cuál te toca.
+
+.acciones-alta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 2rem;
+}
+
+.accion {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-
-  input[type="file"] {
-    display: none;
-  }
-}
-
-.btn-upload {
-  display: inline-block;
-  background: #f5f5f5;
-  border: 1.5px dashed #ddd;
-  border-radius: 8px;
-  padding: 12px 20px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  text-align: center;
-  transition: all 0.2s;
-  color: #444;
-  margin: 0px 0 1em 0;
-
-  &:hover {
-    border-color: #1a1a2e;
-    color: #1a1a2e;
-  }
-
-  &.cargando {
-    background: #f0f0f0;
-    color: #999;
-    cursor: not-allowed;
-  }
-}
-
-.imagen-url {
-  font-size: 0.85rem;
-  color: #2ecc71;
-  margin: 0;
-}
-
-// Dos formas de dar de alta: suelto o con variantes
-.gestion-productos__botones {
-  display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.btn-agregar--suave {
-  background: #f3f4f6;
-  color: #374151;
-  text-decoration: none;
-  display: inline-flex;
   align-items: center;
+  gap: 12px;
+  text-align: left;
+  text-decoration: none;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
 
-  &:hover { background: #e5e7eb; }
+  &__icono { margin-top: 1px; }
+
+  &__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__titulo {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  &__nota {
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.4;
+    opacity: 0.75;
+  }
+
+  // La opción de todos los días: contrastada, igual que el resto de los
+  // botones principales de la tienda
+  &--fuerte {
+    background: rgb(var(--c-tinta));
+    color: rgb(var(--c-superficie));
+
+    &:hover { background: rgb(var(--c-marca)); }
+  }
+
+  // La de lote es menos frecuente: presente, pero sin competir
+  &--suave {
+    background: rgb(var(--c-superficie));
+    color: rgb(var(--c-tinta));
+    border-color: rgb(var(--c-borde));
+    box-shadow: var(--s-tarjeta);
+
+    &:hover {
+      background: rgb(var(--c-superficie-2));
+      border-color: rgb(var(--c-borde-fuerte));
+    }
+  }
 }
 
 // Con seis tarjetas por renglón hay poco ancho: los botones se acomodan uno
@@ -535,6 +543,174 @@
 // El enlace de "Editar presentaciones" es un <a>, y sin esto no se vería
 // igual que el botón al que acompaña
 a.btn-editar {
-  display: block;
   text-decoration: none;
+}
+
+// Icono y texto centrados juntos en todos los botones de esta pantalla. Una
+// sola regla en vez de repetir el flex en cada uno.
+.btn-guardar,
+.btn-cancelar,
+.btn-editar,
+.btn-eliminar,
+.btn-pag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: inherit;
+  line-height: 1.2;
+}
+
+// Los de la tarjeta llevan texto largo y poco ancho: que parta en dos
+// renglones antes que salirse
+.btn-editar,
+.btn-eliminar {
+  flex-wrap: wrap;
+  padding: 9px 8px;
+}
+
+// El de paginar es solo icono: cuadrado y con área tocable suficiente
+.btn-pag {
+  padding: 0;
+  width: 40px;
+  height: 40px;
+}
+
+// ── Galería de fotos ───────────────────────────────────────────────────────
+// Misma anatomía que en productos con variantes: las dos pantallas suben
+// fotos igual, así que tienen que verse y comportarse igual.
+
+.galeria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 0.4rem;
+}
+
+.galeria__foto {
+  position: relative;
+  margin: 0;
+  width: 132px;
+  border: 1.5px solid rgb(var(--c-borde));
+  border-radius: 10px;
+  padding: 6px;
+  background: rgb(var(--c-superficie));
+
+  img {
+    display: block;
+    width: 100%;
+    height: 108px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: rgb(var(--c-superficie-2));
+  }
+
+  // La portada se distingue sola: es la que sale en el catálogo
+  &--principal {
+    border-color: rgb(var(--c-marca));
+    box-shadow: 0 0 0 2px rgb(var(--c-marca) / 0.18);
+  }
+}
+
+.galeria__marca {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgb(var(--c-marca));
+  color: rgb(var(--c-marca-txt));
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.galeria__quitar {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgb(var(--c-borde-fuerte));
+  border-radius: 50%;
+  background: rgb(var(--c-superficie));
+  color: rgb(var(--c-tinta-2));
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    color: rgb(var(--c-alto));
+    border-color: rgb(var(--c-alto) / 0.35);
+  }
+}
+
+// Pastillas y no enlaces: con texto suelto no se distingue dónde termina una
+// acción y empieza la otra, y el área tocable sería la altura de la letra
+.galeria__acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 0.5rem;
+
+  button,
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 32px;
+    padding: 5px 8px;
+    border: 1px solid rgb(var(--c-borde));
+    border-radius: 8px;
+    background: rgb(var(--c-superficie-2));
+    font-family: inherit;
+    font-size: 0.74rem;
+    line-height: 1.25;
+    color: rgb(var(--c-tinta-2));
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  button:hover {
+    background: rgb(var(--c-marca-suave));
+    border-color: rgb(var(--c-marca));
+    color: rgb(var(--c-marca));
+  }
+
+  // El aviso de "quitando fondo" no es un botón: se ve que no se puede tocar
+  span {
+    background: none;
+    border-style: dashed;
+    color: rgb(var(--c-tinta-3));
+    cursor: default;
+  }
+}
+
+.galeria__agregar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 132px;
+  min-height: 132px;
+  border: 1.5px dashed rgb(var(--c-borde-fuerte));
+  border-radius: 10px;
+  color: rgb(var(--c-tinta-2));
+  font-size: 0.82rem;
+  text-align: center;
+  padding: 0.6rem;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+
+  &:hover {
+    border-color: rgb(var(--c-marca));
+    color: rgb(var(--c-marca));
+  }
 }

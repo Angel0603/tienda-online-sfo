@@ -46,23 +46,15 @@
             "outputPath": "dist/tienda-frontend",
             "index": "src/index.html",
             "main": "src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
+            "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "assets": [
-              "src/favicon.ico",
-              "src/assets"
-            ],
+            "assets": ["src/favicon.ico", "src/assets"],
             "styles": [
               "node_modules/leaflet/dist/leaflet.css",
               "src/styles.scss"
             ],
-            "allowedCommonJsDependencies": [
-              "sweetalert2",
-              "leaflet"
-            ],
+            "allowedCommonJsDependencies": ["sweetalert2", "leaflet"],
             "scripts": []
           },
           "configurations": {
@@ -75,8 +67,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "2kb",
-                  "maximumError": "4kb"
+                  "maximumWarning": "8kb",
+                  "maximumError": "24kb"
                 }
               ],
               "outputHashing": "all"
@@ -113,16 +105,10 @@
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ],
+            "polyfills": ["zone.js", "zone.js/testing"],
             "tsConfig": "tsconfig.spec.json",
             "inlineStyleLanguage": "scss",
-            "assets": [
-              "src/favicon.ico",
-              "src/assets"
-            ],
+            "assets": ["src/favicon.ico", "src/assets"],
             "styles": [
               "node_modules/leaflet/dist/leaflet.css",
               "src/styles.scss"

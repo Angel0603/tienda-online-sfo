@@ -4,7 +4,8 @@
 
     <div class="dashboard__estado">
       <span class="dashboard__notif" *ngIf="nuevoPedido">
-        🔔 Nuevo pedido recibido
+        <app-icono nombre="campana" [tamano]="16"></app-icono>
+        <span>Nuevo pedido recibido</span>
       </span>
 
       <!-- Para que el vendedor sepa cuándo puede confiar en que los pedidos
@@ -21,15 +22,15 @@
 
   <div class="dashboard__stats">
     <div class="stat-card">
-      <span class="stat-card__numero">{{ pedidos.length }}</span>
+      <span class="stat-card__numero cifra">{{ pedidos.length }}</span>
       <span class="stat-card__label">Total pedidos</span>
     </div>
     <div class="stat-card">
-      <span class="stat-card__numero">{{ pedidosPendientes }}</span>
+      <span class="stat-card__numero cifra">{{ pedidosPendientes }}</span>
       <span class="stat-card__label">Pendientes</span>
     </div>
     <div class="stat-card">
-      <span class="stat-card__numero">{{ pedidosEntregados }}</span>
+      <span class="stat-card__numero cifra">{{ pedidosEntregados }}</span>
       <span class="stat-card__label">Entregados</span>
     </div>
   </div>
@@ -49,6 +50,7 @@
       </app-pedido-card>
 
       <div class="dashboard__vacio" *ngIf="pedidos.length === 0">
+        <app-icono nombre="caja" [tamano]="34" [grosor]="1.4"></app-icono>
         <p>No hay pedidos aún.</p>
       </div>
     </div>

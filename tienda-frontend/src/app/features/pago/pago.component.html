@@ -1,0 +1,135 @@
+<div class="pago">
+  <app-migas [migas]="migas"></app-migas>
+
+  <h1 class="pago__titulo">Pagar con tarjeta</h1>
+
+  <p class="pago__cargando" *ngIf="cargando">Cargando tu pedido...</p>
+
+  <div class="pago__sin-pedido" *ngIf="!cargando && sinPedido">
+    <app-icono nombre="carrito" [tamano]="34"></app-icono>
+    <p>No encontramos ese pedido en tu carrito.</p>
+    <button type="button" class="btn btn--suave" (click)="volverAlCarrito()">
+      <app-icono nombre="flecha-izquierda" [tamano]="16"></app-icono>
+      <span>Volver al carrito</span>
+    </button>
+  </div>
+
+  <!-- `grupo as g`: con solo `*ngIf="grupo"`, el compilador pierde el
+       estrechamiento de tipo dentro de los *ngIf anidados y marca "Object is
+       possibly null" en cada uso. El alias lo conserva en todo el bloque. -->
+  <div class="pago__columnas" *ngIf="!cargando && grupo as g">
+
+    <!-- Datos del cliente -->
+    <section class="tarjeta">
+      <h2 class="tarjeta__titulo">Tus datos</h2>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Tu nombre</span>
+        <input type="text" [(ngModel)]="form.nombre" name="nombre"
+               placeholder="Como quieres que te llame el vendedor">
+      </label>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Tu WhatsApp</span>
+        <input type="tel" inputmode="tel" maxlength="20"
+               [(ngModel)]="form.telefono" name="telefono"
+               placeholder="10 dígitos">
+        <small>Por ahí te avisamos cuando tu pedido vaya en camino.</small>
+      </label>
+
+      <h2 class="tarjeta__titulo tarjeta__titulo--separado">¿Cómo lo recibes?</h2>
+
+      <div class="opciones">
+        <label class="opcion" [class.opcion--elegida]="esDomicilio">
+          <input type="radio" name="entrega" value="domicilio"
+                 [(ngModel)]="form.entrega">
+          <app-icono nombre="camion" [tamano]="20"></app-icono>
+          <span class="opcion__texto">
+            <span class="opcion__nombre">A domicilio</span>
+            <span class="opcion__nota">Te lo llevamos</span>
+          </span>
+        </label>
+
+        <label class="opcion" [class.opcion--elegida]="!esDomicilio">
+          <input type="radio" name="entrega" value="recoger"
+                 [(ngModel)]="form.entrega">
+          <app-icono nombre="tienda" [tamano]="20"></app-icono>
+          <span class="opcion__texto">
+            <span class="opcion__nombre">Paso a recogerlo</span>
+            <span class="opcion__nota">En el local</span>
+          </span>
+        </label>
+      </div>
+
+      <ng-container *ngIf="esDomicilio">
+        <label class="campo">
+          <span class="campo__etiqueta">¿A dónde te lo llevamos?</span>
+          <input type="text" [(ngModel)]="form.direccion" name="direccion"
+                 placeholder="Calle y colonia">
+        </label>
+
+        <label class="campo">
+          <span class="campo__etiqueta">Referencia</span>
+          <input type="text" [(ngModel)]="form.referencia" name="referencia"
+                 placeholder="Casa azul con portón negro">
+          <small>En un pueblo sin números a la vista, esto es lo que de verdad
+            sirve para dar contigo.</small>
+        </label>
+
+        <p class="aviso aviso--atencion" *ngIf="faltaParaDomicilio > 0">
+          <app-icono nombre="alerta" [tamano]="17"></app-icono>
+          <span>
+            {{ g.nombre }} lleva a domicilio desde
+            <strong>${{ g.pedidoMinimo }}</strong>. Te faltan
+            <strong>${{ faltaParaDomicilio.toFixed(2) }}</strong>, o puedes pasar
+            a recogerlo.
+          </span>
+        </p>
+      </ng-container>
+
+      <p class="aviso aviso--error" *ngIf="error">
+        <app-icono nombre="alerta" [tamano]="17"></app-icono>
+        <span>{{ error }}</span>
+      </p>
+    </section>
+
+    <!-- Resumen -->
+    <aside class="tarjeta resumen">
+      <h2 class="tarjeta__titulo">Tu pedido</h2>
+
+      <p class="resumen__vendedor">
+        <app-icono nombre="tienda" [tamano]="16"></app-icono>
+        <span>{{ g.nombre }}</span>
+      </p>
+
+      <div class="resumen__linea" *ngFor="let item of g.items">
+        <span class="resumen__nombre">{{ item.cantidad }} × {{ item.nombre }}</span>
+        <span class="cifra">${{ (item.precio * item.cantidad).toFixed(2) }}</span>
+      </div>
+
+      <div class="resumen__total">
+        <span>Total</span>
+        <strong class="cifra">${{ g.subtotal.toFixed(2) }}</strong>
+      </div>
+
+      <button type="button" class="btn btn--principal btn--ancho" (click)="pagar()">
+        <app-icono nombre="tarjeta" [tamano]="18"></app-icono>
+        <span>Pagar ${{ g.subtotal.toFixed(2) }}</span>
+      </button>
+
+      <!-- Mientras el cobro no esté conectado, decirlo aquí evita que alguien
+           llene todo el formulario para descubrirlo hasta el final -->
+      <p class="resumen__pendiente">
+        <app-icono nombre="reloj-arena" [tamano]="15"></app-icono>
+        <span>El pago con tarjeta todavía no está activo. Por ahora los pedidos
+          se cierran por WhatsApp.</span>
+      </p>
+
+      <button type="button" class="btn btn--texto btn--ancho"
+              (click)="volverAlCarrito()">
+        <app-icono nombre="flecha-izquierda" [tamano]="15"></app-icono>
+        <span>Volver al carrito</span>
+      </button>
+    </aside>
+  </div>
+</div>

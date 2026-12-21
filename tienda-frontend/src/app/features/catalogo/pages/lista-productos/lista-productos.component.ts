@@ -179,17 +179,23 @@ export class ListaProductosComponent implements OnInit, OnDestroy {
 
   // ── Menú ──────────────────────────────────────
 
+  private get esEscritorio(): boolean {
+    return window.matchMedia('(min-width: 861px)').matches;
+  }
+
   alternarMenu(): void {
     this.menuAbierto = !this.menuAbierto;
-    // Se abre mostrando la primera categoría, para que el panel derecho no
-    // aparezca vacío en pantallas grandes.
-    if (this.menuAbierto && !this.principalEnFoco) {
+
+    if (this.menuAbierto && !this.principalEnFoco && this.esEscritorio) {
       this.principalEnFoco = this.principales[0] ?? null;
     }
   }
 
   cerrarMenu(): void {
     this.menuAbierto = false;
+    // Se olvida dónde estaba: si no, al volver a abrirlo en móvil aparecería
+    // otra vez dentro de la última categoría que se tocó.
+    this.principalEnFoco = null;
   }
 
   @HostListener('document:keydown.escape')
@@ -200,6 +206,11 @@ export class ListaProductosComponent implements OnInit, OnDestroy {
   /** En escritorio basta pasar el cursor; en móvil hace falta tocar. */
   enfocar(principal: Categoria): void {
     this.principalEnFoco = principal;
+  }
+
+  enfocarConMouse(principal: Categoria): void {
+    if (!window.matchMedia('(hover: hover)').matches) { return; }
+    this.enfocar(principal);
   }
 
   /** Vuelve a la lista de principales. Solo se ve en móvil. */

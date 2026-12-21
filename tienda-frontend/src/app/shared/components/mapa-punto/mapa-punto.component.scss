@@ -4,13 +4,13 @@
   &__ayuda {
     margin: 0 0 6px;
     font-size: 0.82rem;
-    color: #667085;
+    color: rgb(var(--c-tinta-2));
     line-height: 1.45;
   }
 
   &__lienzo {
     width: 100%;
-    border: 1px solid #d0d5dd;
+    border: 1px solid rgb(var(--c-borde-fuerte));
     border-radius: 10px;
     overflow: hidden;
 
@@ -22,7 +22,7 @@
   &__coords {
     margin: 6px 0 0;
     font-size: 0.75rem;
-    color: #98a2b3;
+    color: rgb(var(--c-tinta-3));
     font-variant-numeric: tabular-nums;
   }
 }
@@ -39,8 +39,8 @@
     width: 26px;
     height: 26px;
     margin-left: -13px;
-    background: #d92d20;
-    border: 3px solid #fff;
+    background: rgb(var(--c-alto));
+    border: 3px solid rgb(var(--c-superficie));
     border-radius: 50% 50% 50% 0;
     transform: rotate(-45deg);
     box-shadow: 0 2px 6px rgba(16, 24, 40, 0.35);
@@ -54,7 +54,7 @@
     width: 8px;
     height: 8px;
     margin: -4px 0 0 -4px;
-    background: #fff;
+    background: rgb(var(--c-superficie));
     border-radius: 50%;
   }
 }
