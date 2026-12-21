@@ -22,9 +22,11 @@
 .idea
 **/.DS_Store
 
-# Secretos: aunque el Dockerfile no los copie, no tienen por qué viajar
-.env
-.env.*
+# Secretos. El ** no es adorno: en Docker, un patrón como ".env" cubre solo el
+# de la raíz del contexto. Sin "**/", el whatsapp-bot/.env se copiaría dentro
+# de la imagen y tus claves quedarían horneadas ahí.
+**/.env
+**/.env.*
 **/*.pem
 **/*.key
 

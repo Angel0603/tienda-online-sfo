@@ -113,6 +113,9 @@ services:
     depends_on:
       redis: { condition: service_healthy }
     environment:
+      # Con esto el bot se niega a arrancar si falta una clave, en vez de
+      # levantar con la cadena vacía y aceptar webhooks sin token.
+      ENTORNO: produccion
       BACKEND_URL: "http://backend:8080"
       TIENDA_URL: "https://${DOMINIO}"
       EVOLUTION_URL: "http://evolution-api:8080"
@@ -121,8 +124,6 @@ services:
       REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
       BOT_WEBHOOK_TOKEN: "${BOT_WEBHOOK_TOKEN}"
       BOT_API_KEY: "${BOT_API_KEY}"
-      VENDEDOR_AVISO_NUMERO: "${VENDEDOR_AVISO_NUMERO}"
-      VENDEDOR_ID: "${VENDEDOR_ID}"
     networks: [tienda-net]
 
   frontend:
