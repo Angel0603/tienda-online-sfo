@@ -1,0 +1,62 @@
+# ── Caddy: la puerta de entrada ──────────────────────────────────────────────
+#
+# Es lo único que escucha en internet. Pide y renueva solo los certificados de
+# Let's Encrypt, así que no hay nada de HTTPS que configurar ni que recordar
+# renovar cada 90 días.
+#
+# Todo pasa por un mismo dominio: el sitio en la raíz, y /api y /hubs
+# reenviados al backend. Hacerlo así evita CORS por completo — para el
+# navegador, todo viene del mismo origen.
+
+{$DOMINIO}, www.{$DOMINIO} {
+
+	encode zstd gzip
+
+	# La API del backend
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# SignalR, que es el que avisa al vendedor de un pedido nuevo.
+	# Caddy pasa las conexiones WebSocket sin configuración extra, pero el
+	# tiempo de espera largo sí hace falta: una conexión de SignalR se queda
+	# abierta sin mandar nada durante minutos, y con el valor por omisión se
+	# cortaría sola.
+	handle /hubs/* {
+		reverse_proxy backend:8080 {
+			transport http {
+				read_timeout 1h
+			}
+		}
+	}
+
+	# Todo lo demás es la tienda
+	handle {
+		reverse_proxy frontend:80
+	}
+
+	header {
+		# El navegador no adivina tipos de archivo
+		X-Content-Type-Options nosniff
+		# Nadie mete tu tienda en un iframe para suplantarla
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		# Un año de HTTPS obligatorio para quien ya entró una vez
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/acceso.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+	}
+}
+
+# Evolution API NO se publica aquí a propósito.
+#
+# Quien habla con ella es el backend y el bot, y los tres están en la misma red
+# de Docker: se alcanzan por nombre sin salir a internet. Exponerla sería dejar
+# en la web abierta el control del WhatsApp del vendedor, protegido solo por
+# una clave en una variable de entorno.

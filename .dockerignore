@@ -1,0 +1,35 @@
+# Lo que nunca debe entrar al contexto de construcción.
+#
+# Sin este archivo, Docker manda todo el repo al demonio, incluidos los
+# node_modules y los bin/obj de tu máquina. Aparte de hacer la construcción
+# lenta, el COPY los encima sobre lo que se instaló dentro del contenedor —
+# y los de Windows no funcionan en Linux, porque pnpm los arma con enlaces
+# a rutas de tu disco.
+
+**/node_modules
+**/dist
+**/.angular
+**/bin
+**/obj
+**/__pycache__
+**/*.pyc
+**/venv
+**/.venv
+
+.git
+.gitignore
+.vscode
+.idea
+**/.DS_Store
+
+# Secretos: aunque el Dockerfile no los copie, no tienen por qué viajar
+.env
+.env.*
+**/*.pem
+**/*.key
+
+# Lo que no hace falta para construir
+*.md
+docker-compose*.yml
+Caddyfile
+init-db

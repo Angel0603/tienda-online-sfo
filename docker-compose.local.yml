@@ -1,0 +1,44 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  Prueba local del despliegue de producción.
+#
+#  Se usa ENCIMA del compose de producción, no en su lugar:
+#
+#    docker compose -f docker-compose.prod.yml -f docker-compose.local.yml \
+#      up -d --build postgres redis evolution-api backend bot frontend
+#
+#  Fíjate que Caddy no va en esa lista. No se puede probar en tu máquina:
+#  necesita un dominio público para que Let's Encrypt le dé el certificado.
+#  Por eso aquí se publican los puertos de cada servicio, para entrar directo.
+#
+#  Esto NO se sube al servidor. Ahí se usa solo el de producción, donde nada
+#  queda expuesto salvo Caddy.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  frontend:
+    ports:
+      - "8081:80"
+
+  backend:
+    ports:
+      - "5000:8080"
+    environment:
+      # Sin Caddy en medio, el navegador sí cruza origen: el frontend está en
+      # el 8081 y la API en el 5000. En producción esto no hace falta porque
+      # todo sale del mismo dominio.
+      Cors__Origenes: "http://localhost:8081"
+
+  evolution-api:
+    ports:
+      - "8080:8080"
+
+  bot:
+    ports:
+      - "8000:8000"
+
+  # Útil para asomarse a las tablas con pgAdmin o DBeaver mientras pruebas.
+  # El 5433 en el host es para no chocar con un Postgres instalado en Windows.
+  postgres:
+    ports:
+      - "5433:5432"

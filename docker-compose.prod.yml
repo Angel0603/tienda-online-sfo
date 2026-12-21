@@ -1,0 +1,166 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  TIENDA ONLINE SFO — Producción
+#
+#  Levantar:  docker compose -f docker-compose.prod.yml up -d --build
+#  Ver logs:  docker compose -f docker-compose.prod.yml logs -f backend
+#  Parar:     docker compose -f docker-compose.prod.yml down
+#
+#  Solo Caddy publica puertos. Postgres, Redis y Evolution se hablan entre sí
+#  por la red interna de Docker y no son alcanzables desde internet. En el
+#  compose de desarrollo sí están publicados, que está bien en tu máquina y
+#  sería un error aquí.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: tienda_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d
+    networks: [tienda-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: tienda_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass "${REDIS_PASSWORD}"
+    volumes:
+      - redis_data:/data
+    networks: [tienda-net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # El puente con WhatsApp. El volumen es lo más delicado de todo esto: ahí
+  # vive la sesión. Si se borra, el vendedor tiene que volver a escanear el QR.
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: tienda_evolution
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    volumes:
+      - evolution_instances:/evolution/instances
+    environment:
+      SERVER_URL: "http://evolution-api:8080"
+      SERVER_PORT: 8080
+      AUTHENTICATION_API_KEY: "${EVOLUTION_API_KEY}"
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "true"
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/evolution_db"
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_MESSAGE_UPDATE: "true"
+      DATABASE_SAVE_DATA_CONTACTS: "true"
+      DATABASE_SAVE_DATA_CHATS: "true"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: "redis://:${REDIS_PASSWORD}@redis:6379/1"
+      CACHE_REDIS_PREFIX_KEY: evolution
+      CACHE_LOCAL_ENABLED: "false"
+      WA_BUSINESS_TOKEN_WEBHOOK: "false"
+      QRCODE_LIMIT: 30
+      DEL_INSTANCE: "false"
+      LOG_LEVEL: ERROR
+    networks: [tienda-net]
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: tienda_backend
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # El doble guion bajo es como .NET lee secciones anidadas:
+      # ConnectionStrings__DefaultConnection equivale a
+      # "ConnectionStrings": { "DefaultConnection": ... } del appsettings.json
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: "${JWT_KEY}"
+      Jwt__Issuer: tienda-backend
+      Jwt__Audience: tienda-frontend
+      Bot__Url: "http://bot:8000/"
+      Bot__ApiKey: "${BOT_API_KEY}"
+      Evolution__Url: "http://evolution-api:8080/"
+      Evolution__ApiKey: "${EVOLUTION_API_KEY}"
+      BgClear__ApiKey: "${BGCLEAR_API_KEY}"
+      Cors__Origenes: "https://${DOMINIO},https://www.${DOMINIO}"
+    networks: [tienda-net]
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile.bot
+    container_name: tienda_bot
+    restart: unless-stopped
+    depends_on:
+      redis: { condition: service_healthy }
+    environment:
+      BACKEND_URL: "http://backend:8080"
+      TIENDA_URL: "https://${DOMINIO}"
+      EVOLUTION_URL: "http://evolution-api:8080"
+      EVOLUTION_INSTANCE_NAME: "${EVOLUTION_INSTANCE_NAME}"
+      EVOLUTION_API_KEY: "${EVOLUTION_API_KEY}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
+      BOT_WEBHOOK_TOKEN: "${BOT_WEBHOOK_TOKEN}"
+      BOT_API_KEY: "${BOT_API_KEY}"
+      VENDEDOR_AVISO_NUMERO: "${VENDEDOR_AVISO_NUMERO}"
+      VENDEDOR_ID: "${VENDEDOR_ID}"
+    networks: [tienda-net]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: tienda_frontend
+    restart: unless-stopped
+    networks: [tienda-net]
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: tienda_caddy
+    restart: unless-stopped
+    depends_on: [backend, frontend]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: "${DOMINIO}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Los certificados viven aquí. Sin este volumen, cada reinicio pediría
+      # certificados nuevos y Let's Encrypt limita a cinco por semana por
+      # dominio: al sexto reinicio te quedas sin HTTPS varios días.
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_logs:/var/log/caddy
+    networks: [tienda-net]
+
+volumes:
+  postgres_data:
+  redis_data:
+  evolution_instances:
+  caddy_data:
+  caddy_config:
+  caddy_logs:
+
+networks:
+  tienda-net:
+    driver: bridge
