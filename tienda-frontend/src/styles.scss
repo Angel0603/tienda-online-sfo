@@ -1,51 +1,245 @@
 /* ───────────────────────────────────────────────────────────────────────────
    Estilos globales de Tienda SFO
 
-   Aquí viven las medidas que comparten todos los módulos. Están como variables
-   CSS y no como variables de Sass a propósito: las variables CSS atraviesan los
-   límites de los componentes de Angular, así que cualquier SCSS las usa sin
-   tener que importar nada.
+   Este archivo es el sistema de diseño entero. Tres cosas viven aquí y en
+   ningún otro lado:
 
-   El día que haya que cambiar el ancho de la página, se cambia aquí y aplica a
-   todo: catálogo, panel, perfil, carrito y la página pública.
+     1. Los COLORES, como variables CSS, en dos juegos: claro y oscuro.
+     2. Las MEDIDAS compartidas.
+     3. Las CLASES DE COMPONENTE (.boton, .campo-texto, .insignia), para que un
+        botón se vea igual en las diecinueve pantallas sin depender de que
+        alguien se acuerde de copiar las mismas utilidades.
+
+   Si aparece un color escrito a mano en cualquier otro archivo, es un error.
    ─────────────────────────────────────────────────────────────────────────── */
 
-:root {
-  /* ── Anchos ──────────────────────────────────────────────────────────────
-     El ancho de página de todos los módulos. 1480 px deja seis tarjetas de
-     catálogo cómodas y sigue cabiendo en una laptop de 1512 px.             */
-  --ancho-contenido: 1480px;
+/* ── Inter, autoalojada ──────────────────────────────────────────────────────
+   El archivo sale de node_modules/@fontsource-variable/inter/files/ y se copia
+   a src/assets/fonts/. Es la fuente variable: un archivo cubre del 100 al 900. */
 
-  /* Para formularios y texto seguido. Un formulario a 1480 px obliga a mover
-     la cabeza de un lado a otro de la pantalla para leer una etiqueta y
-     escribir en su campo, y un renglón cómodo de leer anda entre 60 y 80
-     caracteres. Perfil, alta de productos y la página pública usan este.     */
-  --ancho-lectura: 880px;
-
-  /* El margen a los costados crece con la pantalla: pegado al borde en
-     celular, con aire en monitor, sin saltos de un tamaño a otro.            */
-  --margen-lateral: clamp(0.85rem, 3vw, 2rem);
-
-  /* ── Cortes ──────────────────────────────────────────────────────────────
-     Los mismos para todos los módulos. No se pueden usar dentro de @media
-     (CSS no lo permite), así que están aquí como referencia y se escriben a
-     mano en cada archivo con estos valores:
-
-       640 px   celular
-       860 px   tablet vertical
-      1080 px   tablet horizontal y laptops chicas
-      1280 px   laptop                                                        */
-
-  /* ── Color y tipografía ───────────────────────────────────────────────── */
-  --texto: #1a1a2e;
-  --texto-suave: #6b7280;
-  --borde: #e5e7eb;
-  --fondo: #f7f7f9;
+@font-face {
+  font-family: 'Inter Variable';
+  src: url('/assets/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
 }
 
-/* El modelo de caja con bordes incluidos evita que un padding desborde la
-   pantalla en celular, que es la causa más común del desplazamiento
-   horizontal indeseado. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ╔═══════════════════════════════════════════════════════════════════════════
+   ║ 1. LOS COLORES
+   ╚═══════════════════════════════════════════════════════════════════════════
+
+   Dos paletas, con trabajos distintos:
+
+     Big Stone (azul marino)  → la ESTRUCTURA. Fondos, superficies, texto,
+                                bordes y la barra. Es lo que sostiene.
+     Bismark (verde azulado)  → la ACCIÓN. Botones principales, enlaces, foco,
+                                lo que está activo. Es lo que señala.
+
+   Al revés no funcionaría: las dos son frías y de saturación parecida, así que
+   si el acento fuera el azul marino se confundiría con el fondo y dejaría de
+   señalar nada.
+
+   Van como canales sueltos ("52 102 121") y no como hex porque así Tailwind
+   puede componerles opacidad: `bg-marca/20` funciona.
+
+   Verde, ámbar y rojo NO salen de tus paletas, porque dos rampas de azules no
+   pueden decir "error". Están elegidos apagados, para que convivan con ellas
+   sin gritar.                                                                */
+
+:root {
+  /* ── Superficies ── Big Stone 50 → blanco ─────────────────────────────── */
+  --c-lienzo:        244 247 251;   /* #f4f7fb  Big Stone 50   fondo de página */
+  --c-superficie:    255 255 255;   /* #ffffff                 tarjetas, menús */
+  --c-superficie-2:  231 238 247;   /* #e7eef7  Big Stone 100  contadores, campos */
+  --c-superficie-3:  203 218 236;   /* #cbdaec  Big Stone 200  el anterior, al pasar el cursor */
+
+  /* ── Texto ── Big Stone, de oscuro a claro ─────────────────────────────
+     Los tres tienen un trabajo distinto y NO son intercambiables:
+
+       tinta    15.6:1 sobre blanco   títulos, nombres, precios
+       tinta-2   8.0:1                texto corrido y TODO lo pequeño
+       tinta-3   4.4:1                SOLO decoración
+
+     tinta-3 se queda a un pelo del mínimo de accesibilidad (4.5:1), así que
+     sirve para iconos, bordes, marcadores de campo y texto deshabilitado,
+     pero nunca para algo de 12 px que haya que leer. Para eso, tinta-2.    */
+  --c-tinta:          29  45  68;   /* #1d2d44  Big Stone 950 */
+  --c-tinta-2:        42  78 122;   /* #2a4e7a  Big Stone 700 */
+  --c-tinta-3:        69 123 178;   /* #457bb2  Big Stone 500 */
+
+  --c-borde:         203 218 236;   /* #cbdaec  Big Stone 200  separadores */
+  --c-borde-fuerte:  157 188 220;   /* #9dbcdc  Big Stone 300  bordes de campo */
+
+  /* ── Acción ── Bismark ─────────────────────────────────────────────────
+     marca-txt es lo que va ENCIMA del acento, y existe como variable propia
+     porque en el tema oscuro deja de ser blanco: allá el acento se aclara y
+     el texto encima tiene que oscurecerse.                                 */
+  --c-marca:          52 102 121;   /* #346679  Bismark 600 */
+  --c-marca-fuerte:   51  90 107;   /* #335a6b  Bismark 700   al pasar el cursor */
+  --c-marca-suave:   220 238 241;   /* #dceef1  Bismark 100   fondos de acento */
+  --c-marca-txt:     255 255 255;
+
+  /* ── La barra ──────────────────────────────────────────────────────────
+     Oscura en los dos temas: en claro contrasta con la página y en oscuro
+     queda un punto más clara que el lienzo, así que sigue leyéndose como
+     barra.
+
+     Por eso estos cuatro NO se redefinen en .dark: son los mismos siempre. Y
+     por eso la barra no puede usar `tinta` ni `alto`, que en el tema claro
+     son oscuros y sobre ella desaparecerían.                               */
+  --c-barra:          29  45  68;   /* #1d2d44  Big Stone 950  el fondo        */
+  --c-barra-txt:     231 238 247;   /* #e7eef7  Big Stone 100  enlaces y marca */
+  --c-barra-admin:   224 166  72;   /* #e0a648  ámbar claro: lo de administrador */
+  --c-barra-peligro: 255 138 125;   /* #ff8a7d  rojo claro: cerrar sesión      */
+
+  /* ── Estados ── fuera de tus paletas, a propósito ─────────────────────── */
+  --c-ok:             26 127  69;   /* verde: mayoreo aplicado, confirmado */
+  --c-ok-suave:      232 245 237;
+  --c-aviso:         154 100  20;   /* ámbar: quedan pocas piezas */
+  --c-aviso-suave:   253 244 227;
+  --c-alto:          179  38  30;   /* rojo: agotado, error, salir */
+  --c-alto-suave:    253 236 235;
+  --c-info:           21 101 168;   /* azul: confirmado, avisos informativos */
+  --c-info-suave:    227 240 251;
+  --c-ruta:          107  79 187;   /* morado: en camino */
+  --c-ruta-suave:    236 231 250;
+
+  /* El texto que va ENCIMA de un estado sólido (ok, aviso, alto, info, ruta).
+     Existe como variable propia porque en el tema oscuro esos cinco se
+     aclaran, y entonces el blanco deja de verse: ahí pasa a ser oscuro.
+
+     Es uno solo para los cinco a propósito. Con un `-txt` por estado serían
+     cinco variables que siempre valen lo mismo, y cinco sitios donde
+     equivocarse. */
+  --c-solido-txt:    255 255 255;
+
+  /* ── Sombras y degradados ─────────────────────────────────────────────── */
+  --s-tarjeta:      0 1px 2px rgb(29 45 68 / 0.06), 0 2px 10px rgb(29 45 68 / 0.07);
+  --s-tarjeta-alta: 0 8px 24px rgb(29 45 68 / 0.14);
+  --s-panel:        0 18px 50px rgb(29 45 68 / 0.22);
+
+  /* El fondo de las fotos recortadas. Sin fondo propio, el objeto queda
+     flotando en el blanco de la tarjeta y se pierden sus bordes claros. */
+  --g-recorte: radial-gradient(circle at 50% 42%, #ffffff 0%, #f4f7fb 70%, #e7eef7 100%);
+
+  /* La flecha de los <select>. Va como imagen porque un `background-image` no
+     puede usar `currentColor`, así que el color está horneado y por eso hay
+     una versión por tema. El %23 es el # escapado. */
+  --i-flecha-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a4e7a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* ── Tema oscuro ─────────────────────────────────────────────────────────────
+
+   Mismas dos paletas, leídas al revés. Tres cosas que no son evidentes:
+
+   - **El acento sube de brillo.** Bismark 600 sobre un fondo oscuro se apaga
+     y se lee mal; aquí es Bismark 400. Y por eso el texto que va encima deja
+     de ser blanco y pasa a ser el azul más oscuro.
+
+   - **El texto no es blanco puro.** Blanco puro sobre fondo muy oscuro vibra
+     y cansa la vista. Es Big Stone 100.
+
+   - **Las sombras suben mucho de opacidad.** Una sombra al 7% es invisible
+     sobre un fondo oscuro; la tarjeta se despegaría solo por el borde.      */
+
+.dark {
+  --c-lienzo:         25  42  51;   /* #192a33  Bismark 950    el más oscuro de las dos */
+  --c-superficie:     29  45  68;   /* #1d2d44  Big Stone 950  tarjetas */
+  --c-superficie-2:   36  58  86;   /* #243a56  Big Stone 900 */
+  --c-superficie-3:   38  68 102;   /* #264466  Big Stone 800 */
+
+  --c-tinta:         231 238 247;   /* #e7eef7  Big Stone 100  11.3:1 */
+  --c-tinta-2:       157 188 220;   /* #9dbcdc  Big Stone 300   6.8:1 */
+  --c-tinta-3:       104 152 200;   /* #6898c8  Big Stone 400   4.4:1  solo decoración */
+
+  --c-borde:          42  78 122;   /* #2a4e7a  Big Stone 700 */
+  --c-borde-fuerte:   51  98 150;   /* #336296  Big Stone 600 */
+
+  /* Bismark 500 y no 400: el 400 (#5ba2b5) es tan claro que el botón se
+     leía como un bloque luminoso en medio de una tarjeta oscura, y obligaba
+     a poner el texto en oscuro, que es justo lo que se veía mal.
+
+     Con el 500 el texto vuelve a ser blanco en los dos temas, que es lo que
+     hace que un botón primario se reconozca de un vistazo.
+
+     El número: blanco sobre #40869a da 4.1:1. El mínimo para texto normal es
+     4.5, y para texto grande 3. El texto del botón son 15 px en grosor 600,
+     justo en la frontera. Si lo quieres indiscutible, sube `.boton` a
+     `font-bold`; a cambio, el botón pesa un poco más de lo que dice tu tabla. */
+  --c-marca:          64 134 154;   /* #40869a  Bismark 500 */
+  --c-marca-fuerte:   91 162 181;   /* #5ba2b5  Bismark 400   el hover ACLARA */
+  --c-marca-suave:    48  77  90;   /* #304d5a  Bismark 800 */
+  --c-marca-txt:     255 255 255;
+
+  --c-ok:             82 201 138;
+  --c-ok-suave:       30  58  47;
+  --c-aviso:         224 166  72;
+  --c-aviso-suave:    58  47  26;
+  --c-alto:          255 138 125;
+  --c-alto-suave:     61  33  30;
+  --c-info:          111 179 232;
+  --c-info-suave:     27  56  80;
+  --c-ruta:          166 144 234;
+  --c-ruta-suave:     48  42  82;
+
+  --c-solido-txt:     25  42  51;   /* #192a33  oscuro, encima de los estados claros */
+
+  --s-tarjeta:      0 1px 2px rgb(0 0 0 / 0.35), 0 2px 10px rgb(0 0 0 / 0.4);
+  --s-tarjeta-alta: 0 8px 28px rgb(0 0 0 / 0.55);
+  --s-panel:        0 18px 50px rgb(0 0 0 / 0.65);
+
+  --g-recorte: radial-gradient(circle at 50% 42%, #264466 0%, #1d2d44 70%, #192a33 100%);
+
+  --i-flecha-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239dbcdc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+
+  /* Le dice al navegador que la página es oscura: las barras de
+     desplazamiento, los desplegables nativos y el relleno automático de los
+     formularios salen oscuros también. Una línea, y se nota mucho. */
+  color-scheme: dark;
+}
+
+/* ╔═══════════════════════════════════════════════════════════════════════════
+   ║ 2. MEDIDAS
+   ╚══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* El ancho de página de todos los módulos. 1480 px deja seis tarjetas de
+     catálogo cómodas y sigue cabiendo en una laptop de 1512 px. */
+  --ancho-contenido: 1480px;
+
+  /* Para formularios y texto seguido. Un formulario a 1480 px obliga a cruzar
+     la pantalla para leer una etiqueta y escribir en su campo. */
+  --ancho-lectura: 880px;
+
+  /* El margen a los costados crece con la pantalla, sin saltos. */
+  --margen-lateral: clamp(0.85rem, 3vw, 2rem);
+
+  /* Los cortes, que en CSS no se pueden meter dentro de @media y por eso
+     están aquí solo como referencia. Son los mismos de tailwind.config.js:
+
+       sm   640 px   celular grande
+       md   860 px   tablet vertical, todos los iPads
+       lg  1024 px   tablet horizontal y laptops chicas
+       xl  1280 px   laptop                                                 */
+
+  /* Nombres viejos, para los módulos que todavía no se migran. Quedan como
+     alias, así que esas pantallas al menos siguen el tema en el fondo y el
+     color de texto. No van a quedar bien del todo en oscuro hasta migrarlas. */
+  --texto: rgb(var(--c-tinta));
+  --texto-suave: rgb(var(--c-tinta-2));
+  --borde: rgb(var(--c-borde));
+  --fondo: rgb(var(--c-lienzo));
+}
+
+/* ╔═══════════════════════════════════════════════════════════════════════════
+   ║ 3. BASE
+   ╚══════════════════════════════════════════════════════════════════════════ */
+
 *,
 *::before,
 *::after {
@@ -59,22 +253,27 @@ body {
 }
 
 body {
-  background: var(--fondo);
-  color: var(--texto);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background: rgb(var(--c-lienzo));
+  color: rgb(var(--c-tinta));
+  font-family: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI',
+               Roboto, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
+  transition: background-color 150ms linear, color 150ms linear;
 }
 
-/* Una imagen ancha dentro de una tarjeta angosta desborda en celular si no se
-   le pone tope. Pasa siempre, y aquí se resuelve de una vez para toda la app. */
+/* Las cifras, del mismo ancho. En una rejilla de seis tarjetas, $1,299 y $120
+   con cifras proporcionales dejan la columna de precios temblorosa. */
+.cifra {
+  font-variant-numeric: tabular-nums;
+}
+
 img,
 video {
   max-width: 100%;
   height: auto;
 }
 
-/* Los controles no heredan la tipografía por omisión en ningún navegador */
 input,
 button,
 select,
@@ -83,24 +282,17 @@ textarea {
   font-size: inherit;
 }
 
-/* ── Contenedores ───────────────────────────────────────────────────────────
-   Las dos clases que usan todos los módulos. Un componente puede aplicarlas en
-   su plantilla o, si ya trae su propio contenedor, copiar estas tres líneas
-   con las variables. */
-
-.contenido,
-.contenido-lectura {
-  width: 100%;
-  margin-inline: auto;
-  padding-inline: var(--margen-lateral);
+/* Sin el reset de Tailwind, un <a> conserva el subrayado del navegador.
+   Donde sí haga falta, se pide con la clase `underline`. */
+a {
+  text-decoration: none;
 }
 
-.contenido {
-  max-width: var(--ancho-contenido);
-}
-
-.contenido-lectura {
-  max-width: var(--ancho-lectura);
+/* Las casillas y los radios nativos, teñidos del color de la marca. Es una
+   línea y evita tener que reconstruirlos a mano. */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: rgb(var(--c-marca));
 }
 
 /* En pantallas chicas nada debe obligar a desplazarse de lado */
@@ -109,4 +301,180 @@ textarea {
   body {
     overflow-x: hidden;
   }
+}
+
+/* ╔═══════════════════════════════════════════════════════════════════════════
+   ║ 4. COMPONENTES
+   ╚═══════════════════════════════════════════════════════════════════════════
+
+   Por qué clases y no solo utilidades sueltas en cada plantilla:
+
+   Hoy hay 125 apariciones de #1a1a2e y 55 de #e94560 repartidas por el
+   proyecto, más una docena de grises distintos. Eso no pasó por descuido:
+   pasa siempre que mantener la consistencia depende de que alguien se acuerde
+   de copiar la misma lista de utilidades. Con una clase, el botón es igual en
+   todas partes por construcción.
+
+   Los nombres son `.boton`, `.campo-texto`, `.etiqueta-campo` e `.insignia`
+   porque `.btn`, `.campo`, `.etiqueta` y `.chip` ya existen en el SCSS de
+   varios componentes y chocarían mientras dure la migración.
+
+   Las utilidades de Tailwind siguen sirviendo para ajustar un caso suelto:
+   `class="boton boton--primario w-full"`.                                   */
+
+@layer components {
+
+  /* ── Botones ───────────────────────────────────────────────────────────
+     La base trae tamaño, forma y comportamiento. El modificador trae SOLO el
+     color. Así, para inventar una variante nueva basta con decir de qué color
+     es, y nunca se desalinea con las demás.
+
+     El borde va transparente y no `border-none` para que el botón relleno y
+     el de contorno midan exactamente lo mismo; si no, el de contorno sería
+     2 px más alto y las filas de botones no cuadrarían.                    */
+  .boton {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap
+           rounded-lg border border-solid border-transparent
+           px-4 py-2.5 text-boton
+           cursor-pointer transition-colors
+           disabled:cursor-not-allowed;
+    font-weight: 700;
+  }
+
+  /* La acción principal de la pantalla. Una sola por pantalla. */
+  .boton--primario {
+    @apply bg-marca text-marca-txt
+           hover:bg-marca-fuerte
+           disabled:bg-superficie-2 disabled:text-tinta-3;
+  }
+
+  /* Lo que acompaña a la principal: cancelar, volver, ver más. */
+  .boton--secundario {
+    @apply border-borde-fuerte bg-superficie text-tinta
+           hover:border-marca hover:text-marca
+           disabled:border-borde disabled:text-tinta-3;
+  }
+
+  /* Sin fondo ni borde: para barras de iconos y acciones terciarias. */
+  .boton--fantasma {
+    @apply bg-transparent text-tinta-2
+           hover:bg-superficie-2 hover:text-tinta
+           disabled:text-tinta-3 disabled:hover:bg-transparent;
+  }
+
+  /* Borra, cancela un pedido, cierra sesión. Va de contorno y no relleno:
+     una acción destructiva no debe ser lo más llamativo de la pantalla. */
+  .boton--peligro {
+    @apply border-alto bg-transparent text-alto
+           hover:bg-alto hover:text-white
+           disabled:border-borde disabled:text-tinta-3;
+  }
+
+  /* Modificadores de tamaño y ancho, combinables con cualquiera de arriba. */
+  .boton--chico  { @apply gap-1.5 px-3 py-1.5 text-sm; }
+  .boton--ancho  { @apply w-full; }
+
+  /* Botón que es solo un icono. Cuadrado y de 40 px, que es lo que se acierta
+     con el pulgar sin apuntar. Lleva siempre un aria-label en la plantilla. */
+  .boton--icono {
+    @apply h-10 w-10 shrink-0 p-0;
+  }
+
+  /* ── Campos ────────────────────────────────────────────────────────────
+     Vale para input, textarea y select. */
+  .campo-texto {
+    @apply w-full rounded-lg border border-solid border-borde-fuerte
+           bg-superficie px-3 py-2.5
+           text-cuerpo text-tinta transition-colors
+           placeholder:text-tinta-3
+           hover:border-marca
+           disabled:cursor-not-allowed disabled:bg-superficie-2 disabled:text-tinta-3;
+  }
+
+  /* El select necesita su flecha propia: al quitarle la apariencia nativa
+     para poder darle forma, también se va la flechita del sistema. */
+  .campo-texto--select {
+    appearance: none;
+    background-image: var(--i-flecha-select);
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1.15rem;
+    padding-right: 2.5rem;
+  }
+
+  /* Un campo con error. Se pone junto a .campo-texto, no en su lugar. */
+  .campo-texto--error {
+    @apply border-alto hover:border-alto;
+  }
+
+  .etiqueta-campo {
+    @apply mb-1.5 block text-sm font-medium text-tinta-2;
+  }
+
+  /* El texto de error que va bajo el campo. */
+  .error-campo {
+    @apply mt-1.5 block text-sm text-alto;
+  }
+
+  /* ── Insignias ─────────────────────────────────────────────────────────
+     Cada tono significa una cosa distinta y no son decorativos:
+
+       alto    no se puede comprar      agotado
+       neutro  decisión administrativa  no se ofrece
+       aviso   sí se puede, apúrate     últimas N
+       ok      confirmado               pedido entregado
+
+     Van de fondo tenue y texto fuerte, no al revés: una insignia de relleno
+     sólido compite con el precio por la atención, y el precio debe ganar. */
+  .insignia {
+    @apply inline-flex items-center gap-1 rounded-full
+           px-2.5 py-1 text-xs font-semibold leading-tight;
+  }
+
+  /* Fondo tenue: para las que van EN LÍNEA, dentro de una tarjeta o una fila
+     —el estado de un pedido, por ejemplo—. */
+  .insignia--alto   { @apply bg-alto-suave text-alto; }
+  .insignia--aviso  { @apply bg-aviso-suave text-aviso; }
+  .insignia--ok     { @apply bg-ok-suave text-ok; }
+  .insignia--neutro { @apply bg-superficie-3 text-tinta-2; }
+  .insignia--marca  { @apply bg-marca-suave text-marca; }
+
+  /* Relleno sólido: para las que van ENCIMA DE UNA FOTO. El fondo tenue es
+     casi blanco y desaparecería contra la foto de un producto claro, que es
+     justo lo que son casi todas las fotos de catálogo. */
+  .insignia--alto-solido   { @apply bg-alto text-white; }
+  .insignia--aviso-solido  { @apply bg-aviso text-white; }
+  .insignia--neutro-solido { @apply bg-tinta-2 text-superficie; }
+}
+
+/* ── El foco del teclado, uno para toda la aplicación ────────────────────────
+
+   Va en CSS plano y no con las utilidades `ring-*` de Tailwind a propósito:
+   `ring` se apoya en unas variables que Tailwind define dentro de su reset, y
+   el reset está apagado. `outline` es una propiedad normal y no depende de
+   nada.
+
+   `:focus-visible` y no `:focus`: así el anillo sale al navegar con tabulador
+   y no al tocar con el dedo, que es lo que hacía que la gente lo tomara por un
+   error de dibujo.                                                           */
+
+.boton:focus-visible,
+.campo-texto:focus-visible,
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid rgb(var(--c-marca));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* En el campo, el foco además marca el borde: el anillo por fuera y el borde
+   por dentro dejan clarísimo cuál es el campo activo de un formulario largo. */
+.campo-texto:focus-visible {
+  border-color: rgb(var(--c-marca));
+}
+
+/* Cuando un panel está abierto, la página de atrás no debe moverse. */
+body.sin-scroll {
+  overflow: hidden;
 }

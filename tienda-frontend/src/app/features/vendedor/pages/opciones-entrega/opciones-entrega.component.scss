@@ -12,30 +12,36 @@
     h1 {
       font-size: 1.8rem;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0;
     }
   }
 
   &__form {
-    background: white;
+    background: rgb(var(--c-superficie));
     border-radius: 12px;
     padding: 1.5rem;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    box-shadow: var(--s-tarjeta);
     margin-bottom: 2rem;
 
     h2 {
       font-size: 1.1rem;
       font-weight: 600;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0 0 1.2rem;
     }
   }
 
   &__vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
     text-align: center;
-    padding: 3rem;
-    color: #999;
+    padding: 3rem 1rem;
+    color: rgb(var(--c-tinta-2));
+
+    p { margin: 0; }
   }
 }
 
@@ -48,15 +54,15 @@
   label {
     font-size: 0.9rem;
     font-weight: 500;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
   }
 
   input[type="text"], select {
     padding: 10px 14px;
-    border: 1.5px solid #ddd;
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
     border-radius: 8px;
     font-size: 0.95rem;
-    &:focus { outline: none; border-color: #1a1a2e; }
+    &:focus { outline: none; border-color: rgb(var(--c-tinta)); }
   }
 
   &--check {
@@ -73,10 +79,10 @@
 }
 
 .opcion-card {
-  background: white;
+  background: rgb(var(--c-superficie));
   border-radius: 12px;
   padding: 1.2rem;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  box-shadow: var(--s-tarjeta);
   margin-bottom: 1rem;
   display: flex;
   justify-content: space-between;
@@ -96,25 +102,28 @@
     h3 {
       font-size: 1rem;
       font-weight: 600;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0 0 4px;
     }
 
     p {
       font-size: 0.85rem;
-      color: #666;
+      color: rgb(var(--c-tinta-2));
       margin: 0;
     }
   }
 
   &__tipo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-size: 12px;
     font-weight: 500;
     padding: 3px 10px;
     border-radius: 20px;
 
-    &.tipo--domicilio { background: #cfe2ff; color: #084298; }
-    &.tipo--tienda { background: #d1e7dd; color: #0f5132; }
+    &.tipo--domicilio { background: rgb(var(--c-info-suave)); color: rgb(var(--c-info)); }
+    &.tipo--tienda { background: rgb(var(--c-ok-suave)); color: rgb(var(--c-ok)); }
   }
 
   &__estado {
@@ -122,8 +131,8 @@
     padding: 3px 10px;
     border-radius: 20px;
 
-    &.estado--activa { background: #d1e7dd; color: #0f5132; }
-    &.estado--inactiva { background: #f8d7da; color: #842029; }
+    &.estado--activa { background: rgb(var(--c-ok-suave)); color: rgb(var(--c-ok)); }
+    &.estado--inactiva { background: rgb(var(--c-alto-suave)); color: rgb(var(--c-alto)); }
   }
 
   &__acciones {
@@ -134,41 +143,41 @@
 }
 
 .btn-agregar {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 10px 18px;
   font-size: 0.9rem;
   cursor: pointer;
-  &:hover { background: #e94560; }
+  &:hover { background: rgb(var(--c-marca)); }
 }
 
 .btn-guardar {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 10px 20px;
   font-size: 0.9rem;
   cursor: pointer;
-  &:hover { background: #2ecc71; }
+  &:hover { background: rgb(var(--c-ok)); }
 }
 
 .btn-cancelar {
   background: none;
-  border: 1px solid #ddd;
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 10px 20px;
   font-size: 0.9rem;
   cursor: pointer;
-  color: #666;
-  &:hover { border-color: #e94560; color: #e94560; }
+  color: rgb(var(--c-tinta-2));
+  &:hover { border-color: rgb(var(--c-alto)); color: rgb(var(--c-alto)); }
 }
 
 .btn-editar {
-  background: #cfe2ff;
-  color: #084298;
+  background: rgb(var(--c-info-suave));
+  color: rgb(var(--c-info));
   border: none;
   border-radius: 6px;
   padding: 6px 12px;
@@ -177,8 +186,8 @@
 }
 
 .btn-toggle {
-  background: #fff3cd;
-  color: #856404;
+  background: rgb(var(--c-aviso-suave));
+  color: rgb(var(--c-aviso));
   border: none;
   border-radius: 6px;
   padding: 6px 12px;
@@ -187,11 +196,56 @@
 }
 
 .btn-eliminar {
-  background: #f8d7da;
-  color: #842029;
+  background: rgb(var(--c-alto-suave));
+  color: rgb(var(--c-alto));
   border: none;
   border-radius: 6px;
   padding: 6px 12px;
   font-size: 0.85rem;
   cursor: pointer;
+}
+
+
+/* ── Celular ─────────────────────────────────────────────────────────────────
+   Este archivo no tenía ni una regla de pantalla chica. Las filas flex se
+   apilan y los botones pasan a ancho completo: tres botones de acción en una
+   fila de 360 px salen con el texto partido o se desbordan.                  */
+
+@media (max-width: 640px) {
+  .opciones-entrega__header,
+  .form-acciones,
+  .opcion-card__header,
+  .opcion-card__acciones {
+    flex-wrap: wrap;
+  }
+
+  .opcion-card__acciones {
+    width: 100%;
+
+    /* Que crezcan y se repartan el renglón en vez de apretarse */
+    > * { flex: 1 1 auto; justify-content: center; }
+  }
+
+  .btn-agregar,
+  .btn-guardar,
+  .btn-cancelar {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+// Icono y texto centrados juntos. Una regla para todos en vez de repetir el
+// flex en cada botón.
+.btn-agregar,
+.btn-guardar,
+.btn-cancelar,
+.btn-editar,
+.btn-toggle,
+.btn-eliminar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+  line-height: 1.2;
 }

@@ -1,16 +1,16 @@
 .pedido-card {
-  background: white;
+  background: rgb(var(--c-superficie));
   border-radius: 12px;
   padding: 1.2rem;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  box-shadow: var(--s-tarjeta);
   margin-bottom: 1rem;
-  border-left: 4px solid #ccc;
+  border-left: 4px solid rgb(var(--c-borde-fuerte));
 
-  &--pendiente { border-left-color: #f39c12; }
-  &--confirmado { border-left-color: #3498db; }
-  &--en_camino { border-left-color: #9b59b6; }
-  &--entregado { border-left-color: #2ecc71; }
-  &--cancelado { border-left-color: #e74c3c; }
+  &--pendiente { border-left-color: rgb(var(--c-aviso)); }
+  &--confirmado { border-left-color: rgb(var(--c-info)); }
+  &--en_camino { border-left-color: rgb(var(--c-ruta)); }
+  &--entregado { border-left-color: rgb(var(--c-ok)); }
+  &--cancelado { border-left-color: rgb(var(--c-alto)); }
 
   &__header {
     display: flex;
@@ -21,14 +21,14 @@
 
   &__id {
     font-weight: 700;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
     margin-right: 8px;
     font-family: monospace;
   }
 
   &__fecha {
     font-size: 0.8rem;
-    color: #999;
+    color: rgb(var(--c-tinta-3));
   }
 
   &__cliente {
@@ -36,12 +36,26 @@
     p {
       margin: 2px 0;
       font-size: 0.9rem;
-      color: #444;
+      color: rgb(var(--c-tinta-2));
+    }
+  }
+
+  // Icono arriba y texto que fluye al lado: una dirección de tres renglones
+  // se alinea con la primera línea, no con el centro del párrafo
+  &__dato {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    line-height: 1.45;
+
+    app-icono {
+      margin-top: 2px;
+      color: rgb(var(--c-tinta-3));
     }
   }
 
   &__items {
-    background: #f9f9f9;
+    background: rgb(var(--c-superficie-2));
     border-radius: 8px;
     padding: 0.8rem;
     margin-bottom: 0.8rem;
@@ -51,7 +65,7 @@
     display: flex;
     justify-content: space-between;
     font-size: 0.88rem;
-    color: #555;
+    color: rgb(var(--c-tinta-2));
     padding: 3px 0;
   }
 
@@ -77,8 +91,8 @@
     margin-left: 6px;
     padding: 1px 8px;
     border-radius: 20px;
-    background: #f8d7da;
-    color: #842029;
+    background: rgb(var(--c-alto-suave));
+    color: rgb(var(--c-alto));
     font-size: 11px;
     font-weight: 500;
     vertical-align: middle;
@@ -86,7 +100,7 @@
 
   &__total {
     font-size: 1rem;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
   }
 }
 
@@ -97,21 +111,21 @@
   font-size: 12px;
   font-weight: 500;
 
-  &--pendiente { background: #fef3cd; color: #856404; }
-  &--confirmado { background: #cfe2ff; color: #084298; }
-  &--en_camino { background: #e8d5f5; color: #6f42c1; }
-  &--entregado { background: #d1e7dd; color: #0f5132; }
-  &--cancelado { background: #f8d7da; color: #842029; }
+  &--pendiente { background: rgb(var(--c-aviso-suave)); color: rgb(var(--c-aviso)); }
+  &--confirmado { background: rgb(var(--c-info-suave)); color: rgb(var(--c-info)); }
+  &--en_camino { background: rgb(var(--c-ruta-suave)); color: rgb(var(--c-ruta)); }
+  &--entregado { background: rgb(var(--c-ok-suave)); color: rgb(var(--c-ok)); }
+  &--cancelado { background: rgb(var(--c-alto-suave)); color: rgb(var(--c-alto)); }
 }
 
 select {
-  border: 1px solid #ddd;
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 0.85rem;
-  color: #444;
+  color: rgb(var(--c-tinta-2));
   cursor: pointer;
-  &:focus { outline: none; border-color: #1a1a2e; }
+  &:focus { outline: none; border-color: rgb(var(--c-tinta)); }
 }
 
 // Devolver la conversación al bot. Va discreto, con borde y sin relleno: es una
@@ -119,19 +133,19 @@ select {
 // vendedor usa en cada pedido.
 .btn-devolver-bot {
   background: none;
-  border: 1px solid #ddd;
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 6px 12px;
   font-size: 0.85rem;
   font-family: inherit;
-  color: #555;
+  color: rgb(var(--c-tinta-2));
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.2s;
 
   &:hover:not(:disabled) {
-    border-color: #1a1a2e;
-    color: #1a1a2e;
+    border-color: rgb(var(--c-tinta));
+    color: rgb(var(--c-tinta));
   }
 
   &:disabled {
@@ -144,19 +158,19 @@ select {
 // de ocasional— pero en rojo, porque esta sí le quita algo a alguien.
 .btn-bloquear {
   background: none;
-  border: 1px solid #f1c9c9;
+  border: 1px solid rgb(var(--c-alto) / 0.35);
   border-radius: 8px;
   padding: 6px 12px;
   font-size: 0.85rem;
   font-family: inherit;
-  color: #b91c1c;
+  color: rgb(var(--c-alto));
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.2s;
 
   &:hover:not(:disabled) {
-    border-color: #b91c1c;
-    background: #fef2f2;
+    border-color: rgb(var(--c-alto));
+    background: rgb(var(--c-alto-suave));
   }
 
   &:disabled {
@@ -168,11 +182,49 @@ select {
 // Cuando ya está bloqueado, el mismo botón deshace: en verde, porque devuelve
 // algo en vez de quitarlo.
 .btn-bloquear--deshacer {
-  border-color: #bbf7d0;
-  color: #166534;
+  border-color: rgb(var(--c-ok) / 0.35);
+  color: rgb(var(--c-ok));
 
   &:hover:not(:disabled) {
-    border-color: #166534;
-    background: #f0fdf4;
+    border-color: rgb(var(--c-ok));
+    background: rgb(var(--c-ok-suave));
   }
+}
+
+
+/* ── Celular ─────────────────────────────────────────────────────────────────
+   La cabecera y el pie llevan dos cosas en los extremos; en 360 px no caben
+   lado a lado y se apilan. Los botones de acción pasan a ancho completo
+   porque "Devolver al bot" o "Cómo llegar" no caben a medio renglón.         */
+
+@media (max-width: 640px) {
+  .pedido-card {
+    &__header,
+    &__footer {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    &__acciones {
+      width: 100%;
+      > * { flex: 1 1 140px; justify-content: center; }
+    }
+
+    &__item {
+      /* Nombre y precio del renglón: el precio se va abajo en vez de
+         empujar el nombre hasta recortarlo */
+      flex-wrap: wrap;
+      row-gap: 2px;
+    }
+  }
+}
+
+// Icono y texto juntos en los dos botones del pie
+.btn-devolver-bot,
+.btn-bloquear {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.2;
 }

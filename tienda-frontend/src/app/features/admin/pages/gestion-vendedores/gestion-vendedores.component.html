@@ -204,62 +204,87 @@
         <p>Cargando vendedores...</p>
     </div>
 
-    <div class="tabla-wrap" *ngIf="!cargando">
-        <table class="tabla">
-            <thead>
-                <tr>
-                    <th>Vendedor</th>
-                    <th>WhatsApp</th>
-                    <th>Avisos</th>
-                    <th>Instancia</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let v of vendedores" [class.fila--inactiva]="!v.activo">
-                    <td>
-                        <div class="celda-nombre">
-                            <strong>{{ v.nombre }}</strong>
-                            <span class="etiqueta-rol" *ngIf="v.rol === 'Admin'">Admin</span>
-                            <span class="etiqueta-yo" *ngIf="esMiCuenta(v)">Tú</span>
-                        </div>
-                        <small>{{ v.email }}</small>
-                    </td>
-                    <td>{{ v.whatsappNumero || '—' }}</td>
-                    <td>
-                        <span [class.texto-suave]="!v.numeroAviso">{{ textoAvisos(v)
-                            }}</span>
-                    </td>
-                    <td><code>{{ v.evolutionInstance || '—' }}</code></td>
-                    <td>
-                        <span class="estado" [ngClass]="claseEstado(v.estadoWhatsapp)">
-                            {{ textoEstado(v.estadoWhatsapp) }}
-                        </span>
-                        <span class="estado estado--mal" *ngIf="!v.activo">Inactivo</span>
-                    </td>
-                    <td>
-                        <div class="acciones">
-                            <button class="btn-mini" (click)="verQr(v)"
-                                [disabled]="!v.evolutionInstance">QR</button>
-                            <button class="btn-mini" (click)="editar(v)">Editar</button>
-                            <button class="btn-mini"
-                                [class.btn-mini--peligro]="v.activo"
-                                (click)="cambiarActivo(v)"
-                                [disabled]="esMiCuenta(v) && v.activo"
-                                [title]="esMiCuenta(v) && v.activo ? 'No puedes desactivar tu propia cuenta' : ''">
-                                {{ v.activo ? 'Desactivar' : 'Activar' }}
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-                <tr *ngIf="vendedores.length === 0">
-                    <td colspan="6" class="tabla__vacio">
-                        Todavía no hay vendedores registrados.
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+    <!-- Lista desplegable en vez de tabla.
+
+         Eran siete columnas. En un teléfono eso es desplazamiento horizontal
+         obligatorio, y con desplazamiento horizontal el nombre —que es lo que
+         se busca— queda fuera de la vista en cuanto miras cualquier otro dato.
+
+         Ahora se ve la lista de nombres con su estado, y al tocar uno se abre
+         debajo lo suyo. Solo uno a la vez: con varios abiertos la lista vuelve
+         a ser tan larga como la tabla y no se arregla nada. -->
+    <div class="lista-vendedores" *ngIf="!cargando">
+
+      <article class="vendedor" *ngFor="let v of vendedores"
+               [class.vendedor--inactivo]="!v.activo"
+               [class.vendedor--abierto]="expandidoId === v.id">
+
+        <button type="button" class="vendedor__cabecera"
+                (click)="alternarDetalle(v)"
+                [attr.aria-expanded]="expandidoId === v.id">
+
+          <span class="vendedor__identidad">
+            <span class="vendedor__nombre">
+              <strong>{{ v.nombre }}</strong>
+              <span class="etiqueta-rol" *ngIf="v.rol === 'Admin'">Admin</span>
+              <span class="etiqueta-yo" *ngIf="esMiCuenta(v)">Tú</span>
+            </span>
+            <small>{{ v.email }}</small>
+          </span>
+
+          <span class="vendedor__estados">
+            <span class="estado" [ngClass]="claseEstado(v.estadoWhatsapp)">
+              {{ textoEstado(v.estadoWhatsapp) }}
+            </span>
+            <span class="estado estado--mal" *ngIf="!v.activo">Inactivo</span>
+          </span>
+
+          <app-icono class="vendedor__flecha" nombre="flecha-abajo"
+                     [tamano]="18"></app-icono>
+        </button>
+
+        <div class="vendedor__detalle" *ngIf="expandidoId === v.id">
+          <dl class="datos">
+            <div class="datos__par">
+              <dt>WhatsApp</dt>
+              <dd>{{ v.whatsappNumero || '—' }}</dd>
+            </div>
+            <div class="datos__par">
+              <dt>Avisos</dt>
+              <dd [class.texto-suave]="!v.numeroAviso">{{ textoAvisos(v) }}</dd>
+            </div>
+            <div class="datos__par">
+              <dt>Instancia</dt>
+              <dd><code>{{ v.evolutionInstance || '—' }}</code></dd>
+            </div>
+          </dl>
+
+          <div class="acciones">
+            <button class="btn-mini" (click)="verQr(v)"
+                    [disabled]="!v.evolutionInstance">
+              <app-icono nombre="qr" [tamano]="15"></app-icono><span>QR</span>
+            </button>
+
+            <button class="btn-mini" (click)="editar(v)">
+              <app-icono nombre="lapiz" [tamano]="15"></app-icono><span>Editar</span>
+            </button>
+
+            <button class="btn-mini"
+                    [class.btn-mini--peligro]="v.activo"
+                    (click)="cambiarActivo(v)"
+                    [disabled]="esMiCuenta(v) && v.activo"
+                    [title]="esMiCuenta(v) && v.activo ? 'No puedes desactivar tu propia cuenta' : ''">
+              <app-icono [nombre]="v.activo ? 'prohibido' : 'check-circulo'"
+                         [tamano]="15"></app-icono>
+              <span>{{ v.activo ? 'Desactivar' : 'Activar' }}</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <p class="lista-vendedores__vacio" *ngIf="vendedores.length === 0">
+        Todavía no hay vendedores registrados.
+      </p>
     </div>
 </div>
 

@@ -1,0 +1,29 @@
+# ── Bot de WhatsApp (FastAPI) ────────────────────────────────────────────────
+
+FROM python:3.12-slim AS final
+WORKDIR /app
+
+# Sin esto Python escribe .pyc dentro del contenedor y bufferiza la salida,
+# que es justo lo que no quieres cuando lees los logs con docker logs
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# El requirements.txt del repo está guardado en UTF-16 porque salió de un
+# "pip freeze >" de PowerShell, y pip no lo lee así. Se convierte aquí para
+# no depender de que alguien se acuerde de arreglarlo en su máquina.
+COPY whatsapp-bot/requirements.txt ./requirements.utf16.txt
+RUN python -c "import io,sys; \
+data=open('requirements.utf16.txt','rb').read(); \
+texto=data.decode('utf-16') if data[:2] in (b'\xff\xfe', b'\xfe\xff') else data.decode('utf-8'); \
+open('requirements.txt','w',encoding='utf-8').write(texto)" \
+ && pip install --no-cache-dir -r requirements.txt \
+ && rm requirements.utf16.txt
+
+COPY whatsapp-bot/ ./
+
+# Usuario sin privilegios
+RUN useradd --create-home --uid 10001 bot && chown -R bot:bot /app
+USER bot
+
+EXPOSE 8000
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

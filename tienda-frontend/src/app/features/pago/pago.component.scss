@@ -1,0 +1,283 @@
+.pago {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 1.5rem;
+
+  &__titulo {
+    font-size: var(--fs-seccion, 1.5rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: rgb(var(--c-tinta));
+    margin: 0.6rem 0 1.4rem;
+  }
+
+  &__cargando {
+    color: rgb(var(--c-tinta-2));
+    text-align: center;
+    padding: 2.5rem 1rem;
+  }
+
+  &__sin-pedido {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: rgb(var(--c-tinta-2));
+    text-align: center;
+    padding: 3rem 1rem;
+
+    p { margin: 0; }
+  }
+
+  /* Datos a la izquierda y resumen a la derecha mientras quepan los dos.
+     El resumen se queda a la vista al desplazarse: es el total que el cliente
+     está a punto de pagar, y esconderlo mientras llena el formulario es lo
+     que hace que alguien dude al final. */
+  &__columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 1.2rem;
+    align-items: start;
+
+    @media (max-width: 860px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.tarjeta {
+  background: rgb(var(--c-superficie));
+  border: 1px solid rgb(var(--c-borde));
+  border-radius: 12px;
+  padding: 1.3rem;
+  box-shadow: var(--s-tarjeta);
+
+  &__titulo {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: rgb(var(--c-tinta));
+    margin: 0 0 1rem;
+
+    &--separado {
+      margin-top: 1.5rem;
+      padding-top: 1.3rem;
+      border-top: 1px solid rgb(var(--c-borde));
+    }
+  }
+}
+
+.campo {
+  display: block;
+  margin-bottom: 1rem;
+
+  &__etiqueta {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: rgb(var(--c-tinta-2));
+    margin-bottom: 5px;
+  }
+
+  input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
+    border-radius: 9px;
+    background: rgb(var(--c-superficie));
+    color: rgb(var(--c-tinta));
+    padding: 11px 13px;
+    font-size: 0.95rem;
+    font-family: inherit;
+
+    &::placeholder { color: rgb(var(--c-tinta-3)); }
+    &:focus { outline: none; border-color: rgb(var(--c-marca)); }
+  }
+
+  small {
+    display: block;
+    margin-top: 5px;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: rgb(var(--c-tinta-3));
+  }
+}
+
+/* Dos tarjetas en vez de dos botones de radio sueltos: el punto se ve mal en
+   un teléfono y el área tocable sería la del círculo. Aquí se toca la tarjeta
+   entera, y el radio sigue ahí para el teclado y los lectores de pantalla. */
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-bottom: 1.2rem;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.8rem 0.9rem;
+  border: 1.5px solid rgb(var(--c-borde-fuerte));
+  border-radius: 10px;
+  background: rgb(var(--c-superficie));
+  color: rgb(var(--c-tinta-2));
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+
+  input { position: absolute; opacity: 0; pointer-events: none; }
+
+  app-icono { flex: 0 0 auto; }
+
+  &__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  &__nombre {
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  &__nota {
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: rgb(var(--c-tinta-3));
+  }
+
+  &:hover { border-color: rgb(var(--c-marca)); }
+
+  &--elegida {
+    border-color: rgb(var(--c-marca));
+    background: rgb(var(--c-marca-suave));
+    color: rgb(var(--c-marca));
+
+    .opcion__nota { color: rgb(var(--c-marca)); }
+  }
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 1rem;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+
+  app-icono { flex: 0 0 auto; margin-top: 1px; }
+  > span { flex: 1; min-width: 0; }
+
+  &--atencion {
+    background: rgb(var(--c-aviso-suave));
+    border: 1px solid rgb(var(--c-aviso) / 0.35);
+    color: rgb(var(--c-aviso));
+  }
+
+  &--error {
+    background: rgb(var(--c-alto-suave));
+    border: 1px solid rgb(var(--c-alto) / 0.35);
+    color: rgb(var(--c-alto));
+  }
+}
+
+.resumen {
+  position: sticky;
+  top: 1rem;
+
+  @media (max-width: 860px) { position: static; }
+
+  &__vendedor {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 1rem;
+    font-size: 0.88rem;
+    color: rgb(var(--c-tinta-2));
+  }
+
+  &__linea {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgb(var(--c-borde));
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: rgb(var(--c-tinta-2));
+  }
+
+  &__nombre { min-width: 0; }
+
+  &__total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin: 1rem 0 1.2rem;
+    font-size: 1rem;
+    color: rgb(var(--c-tinta));
+
+    strong { font-size: 1.35rem; font-weight: 700; }
+  }
+
+  &__pendiente {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 0.9rem 0;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: rgb(var(--c-tinta-3));
+
+    app-icono { flex: 0 0 auto; margin-top: 1px; }
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 9px;
+  padding: 0.75rem 1.2rem;
+  font-size: 0.93rem;
+  font-weight: 700;
+  font-family: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+  &--ancho { width: 100%; }
+
+  &--principal {
+    background: rgb(var(--c-marca));
+    color: rgb(var(--c-marca-txt));
+
+    &:hover { background: rgb(var(--c-marca-fuerte)); }
+  }
+
+  &--suave {
+    background: rgb(var(--c-superficie-2));
+    color: rgb(var(--c-tinta-2));
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
+
+    &:hover { background: rgb(var(--c-superficie-3)); }
+  }
+
+  &--texto {
+    background: none;
+    color: rgb(var(--c-tinta-2));
+    font-weight: 500;
+
+    &:hover { color: rgb(var(--c-marca)); }
+  }
+}

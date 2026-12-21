@@ -19,6 +19,11 @@ const routes: Routes = [
       import('./features/carrito/carrito.module').then(m => m.CarritoModule)
   },
   {
+    path: 'pago',
+    loadChildren: () =>
+      import('./features/pago/pago.module').then(m => m.PagoModule)
+  },
+  {
     path: 'vendedor',
     loadChildren: () =>
       import('./features/vendedor/vendedor.module').then(m => m.VendedorModule),

@@ -1,0 +1,33 @@
+# ── Backend .NET 9 ───────────────────────────────────────────────────────────
+# Dos etapas: se compila con el SDK y se publica sobre la imagen de runtime,
+# que es mucho más chica. En un servidor ARM de Oracle no hay que cambiar
+# nada: las imágenes de Microsoft son multiarquitectura y Docker baja la que
+# corresponde sola.
+
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /src
+
+# Primero solo el .csproj: mientras no cambien las dependencias, Docker
+# reutiliza la capa del restore y el build tarda segundos en vez de minutos.
+COPY tienda-backend/tienda-backend/tienda-backend.csproj ./tienda-backend/
+RUN dotnet restore ./tienda-backend/tienda-backend.csproj
+
+COPY tienda-backend/ ./
+RUN dotnet publish ./tienda-backend/tienda-backend.csproj \
+    -c Release -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+WORKDIR /app
+
+# Sin esto Kestrel escucha en el 8080 por omisión en estas imágenes, pero
+# dejarlo explícito evita sorpresas cuando cambie la imagen base.
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+EXPOSE 8080
+
+# Usuario sin privilegios: si alguien logra ejecutar algo dentro del
+# contenedor, no lo hace como root. La imagen ya trae este usuario creado.
+USER $APP_UID
+
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "tienda-backend.dll"]

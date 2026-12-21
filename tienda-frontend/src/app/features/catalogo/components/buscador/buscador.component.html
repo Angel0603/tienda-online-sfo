@@ -1,6 +1,6 @@
 <div class="buscador">
   <div class="buscador__campo">
-    <span class="buscador__lupa" aria-hidden="true">🔍</span>
+    <app-icono class="buscador__lupa" nombre="buscar" [tamano]="18"></app-icono>
 
     <input type="search"
            [(ngModel)]="texto"
@@ -17,7 +17,9 @@
 
     <button type="button" class="buscador__limpiar"
             *ngIf="texto" (click)="limpiar()"
-            aria-label="Limpiar búsqueda">✕</button>
+            aria-label="Limpiar búsqueda">
+      <app-icono nombre="cerrar" [tamano]="15"></app-icono>
+    </button>
   </div>
 
   <!-- Lo que hay debajo del campo: solo productos que existen -->

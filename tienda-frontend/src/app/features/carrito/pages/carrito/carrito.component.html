@@ -1,7 +1,10 @@
 <div class="carrito">
   <div class="carrito__header">
     <h1>Tu carrito</h1>
-    <a routerLink="/catalogo" class="btn-seguir">← Seguir comprando</a>
+    <a routerLink="/catalogo" class="btn-seguir">
+      <app-icono nombre="flecha-izquierda" [tamano]="16"></app-icono>
+      <span>Seguir comprando</span>
+    </a>
   </div>
 
   <div class="carrito__vacio" *ngIf="vacio">
@@ -17,8 +20,10 @@
       <div class="aviso-multiple" *ngIf="variosVendedores">
         <strong>Tu compra se divide en {{ grupos.length }} pedidos</strong>
         <p>
-          Los productos son de {{ grupos.length }} vendedores distintos y cada uno
-          entrega por su cuenta. Abre el chat de cada vendedor para cerrar su parte;
+          Los productos son de {{ grupos.length }} vendedores distintos y cada
+          uno
+          entrega por su cuenta. Abre el chat de cada vendedor para cerrar su
+          parte;
           el código de pedido es el mismo para todos.
         </p>
       </div>
@@ -32,7 +37,8 @@
             <span class="grupo__etiqueta">Vendedor</span>
             <h2>{{ grupo.nombre }}</h2>
           </div>
-          <span class="grupo__estado" *ngIf="yaPedido(grupo)">Chat abierto</span>
+          <span class="grupo__estado" *ngIf="yaPedido(grupo)">Chat
+            abierto</span>
         </header>
 
         <div class="carrito__item" *ngFor="let item of grupo.items">
@@ -42,30 +48,49 @@
             <h3>{{ item.nombre }}</h3>
             <p>${{ item.precio }} c/u</p>
           </div>
+
           <div class="cantidad-control">
-            <button (click)="decrementar(item)" aria-label="Quitar uno">−</button>
+            <button (click)="decrementar(item)" aria-label="Quitar uno">
+              <app-icono nombre="menos" [tamano]="16"></app-icono>
+            </button>
             <span>{{ item.cantidad }}</span>
-            <button (click)="incrementar(item)" aria-label="Agregar uno">+</button>
+            <button (click)="incrementar(item)" aria-label="Agregar uno">
+              <app-icono nombre="mas" [tamano]="16"></app-icono>
+            </button>
           </div>
-          <span class="carrito__item-subtotal">${{ item.precio * item.cantidad }}</span>
+
+          <span class="carrito__item-subtotal">${{ item.precio * item.cantidad
+            }}</span>
+
+          <!-- El bote de basura en vez de la ✕: una equis puede ser "cerrar",
+               "cancelar" o "quitar", y aquí solo significa una de las tres. -->
           <button class="btn-eliminar" (click)="eliminar(item.id)"
-            aria-label="Quitar del carrito">✕</button>
+            aria-label="Quitar del carrito">
+            <app-icono nombre="basura" [tamano]="19"></app-icono>
+          </button>
         </div>
 
         <!-- El mínimo a domicilio, mientras todavía se puede hacer algo al
              respecto. Enterarse de él cerrando el pedido por WhatsApp es de
              las cosas que hacen abandonar un carrito. -->
         <p class="grupo__minimo" *ngIf="grupo.faltaParaMinimo > 0">
-          🛵 {{ grupo.nombre }} lleva a domicilio desde
-          <strong>${{ grupo.pedidoMinimo }}</strong>. Te faltan
-          <strong>${{ grupo.faltaParaMinimo.toFixed(2) }}</strong>, o puedes pasar
-          a recogerlo.
+          <app-icono nombre="moto" [tamano]="18"></app-icono>
+          <span>
+            {{ grupo.nombre }} lleva a domicilio desde
+            <strong>${{ grupo.pedidoMinimo }}</strong>. Te faltan
+            <strong>${{ grupo.faltaParaMinimo.toFixed(2) }}</strong>, o puedes
+            pasar
+            a recogerlo.
+          </span>
         </p>
 
         <p class="grupo__minimo grupo__minimo--listo"
-           *ngIf="grupo.pedidoMinimo && grupo.faltaParaMinimo === 0">
-          ✅ Ya llegas al mínimo de ${{ grupo.pedidoMinimo }} para que
-          {{ grupo.nombre }} te lo lleve a domicilio.
+          *ngIf="grupo.pedidoMinimo && grupo.faltaParaMinimo === 0">
+          <app-icono nombre="check-circulo" [tamano]="18"></app-icono>
+          <span>
+            Ya llegas al mínimo de ${{ grupo.pedidoMinimo }} para que
+            {{ grupo.nombre }} te lo lleve a domicilio.
+          </span>
         </p>
 
         <footer class="grupo__footer">
@@ -76,7 +101,16 @@
           <button class="btn-whatsapp" (click)="pedirPorWhatsapp(grupo)"
             [class.btn-whatsapp--pedido]="yaPedido(grupo)"
             [disabled]="enviandoDe !== ''">
-            {{ textoBoton(grupo) }}
+            <app-icono nombre="whatsapp" [tamano]="18"></app-icono>
+            <span>{{ textoBoton(grupo) }}</span>
+          </button>
+
+          <!-- Boton para cobrar con tarjeta que se va a implementar despues -->
+          <button type="button" class="btn-tarjeta" disabled
+            *ngIf="grupo.pedidoMinimo && grupo.faltaParaMinimo === -1"
+            [routerLink]="['/pago', grupo.vendedorId]">
+            <app-icono nombre="tarjeta" [tamano]="18"></app-icono>
+            <span>Pagar con tarjeta</span>
           </button>
         </footer>
       </section>
@@ -96,11 +130,15 @@
       </div>
 
       <p class="resumen__nota" *ngIf="variosVendedores">
-        Son {{ grupos.length }} pedidos por separado. Cada vendedor te confirmará
+        Son {{ grupos.length }} pedidos por separado. Cada vendedor te
+        confirmará
         el suyo por WhatsApp.
       </p>
 
-      <button class="btn-vaciar" (click)="vaciar()">Vaciar carrito</button>
+      <button class="btn-vaciar" (click)="vaciar()">
+        <app-icono nombre="basura" [tamano]="17"></app-icono>
+        <span>Vaciar carrito</span>
+      </button>
     </div>
   </div>
 </div>

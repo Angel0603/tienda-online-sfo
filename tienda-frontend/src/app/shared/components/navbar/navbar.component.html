@@ -1,31 +1,181 @@
-<nav class="navbar">
-  <div class="navbar__brand">
-    <a routerLink="/catalogo">🛒 Tienda SFO</a>
+<!-- La barra es oscura en los dos temas, así que sus colores son fijos
+     (`bg-barra`, blancos con transparencia) y no tokens del tema: `text-tinta`
+     saldría azul marino sobre azul marino en el modo claro. -->
+<nav class="sticky top-0 z-[100] bg-barra text-barra-txt shadow-barra">
+
+  <!-- El velo. Va dentro del <nav> porque el <nav> crea su propio contexto de
+       apilado al ser sticky con z-index; desde fuera, un z-index menor no
+       podría quedar por debajo de la barra y por encima de la página. -->
+  <div *ngIf="menuAbierto" class="fixed inset-0 z-[1] bg-black/50 lg:hidden"
+       (click)="cerrarMenu()" aria-hidden="true"></div>
+
+  <div class="relative z-[2] flex items-center justify-between gap-3
+              px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+
+    <a routerLink="/catalogo"
+       class="shrink-0 text-lg font-bold text-barra-txt sm:text-xl">🐾 Coquito Shop</a>
+
+    <div class="flex items-center gap-2 sm:gap-3 lg:gap-6">
+
+      <!-- ── Enlaces en línea: solo a partir de 1024 px ──────────────────
+           Por debajo se van al panel. El corte es `lg` y no `md` porque un
+           vendedor con sesión tiene diez enlaces: en 860 px no caben.
+
+           `flex-wrap` es la red de seguridad para el caso del administrador,
+           que suma dos enlaces más y necesita unos 1120 px. Entre 1024 y ahí,
+           la barra se parte en dos renglones en vez de desbordarse. Si lo ves
+           y no te gusta, este bloque cambia de `lg:flex` a `xl:flex` y el
+           botón de la hamburguesa de `lg:hidden` a `xl:hidden`. -->
+      <div class="hidden flex-wrap items-center gap-x-6 gap-y-2 lg:flex">
+        <a routerLink="/catalogo" routerLinkActive="!text-barra-txt"
+           class="text-menu text-barra-txt/70 transition-colors hover:text-barra-txt">Catálogo</a>
+
+        <ng-container *ngIf="isLoggedIn">
+          <a *ngFor="let e of enlacesVendedor"
+             [routerLink]="e.ruta"
+             routerLinkActive="!text-barra-txt"
+             [routerLinkActiveOptions]="e.opciones"
+             class="text-menu text-barra-txt/70 transition-colors hover:text-barra-txt">{{ e.texto }}</a>
+
+          <!-- Solo para administradores. El guard oculta las rutas y el backend
+               exige además el rol Admin en cada endpoint. -->
+          <ng-container *ngIf="esAdmin">
+            <a *ngFor="let e of enlacesAdmin"
+               [routerLink]="e.ruta"
+               routerLinkActive="!bg-barra-admin !text-barra"
+               class="rounded-md border border-barra-admin px-2.5 py-1 text-menu
+                      text-barra-admin transition-colors hover:bg-barra-admin hover:text-barra"
+               >{{ e.texto }}</a>
+          </ng-container>
+
+          <button type="button" (click)="logout()"
+                  class="cursor-pointer rounded-md border border-marca bg-transparent
+                         px-3 py-1 text-sm text-marca transition-colors
+                         hover:bg-marca hover:text-barra-txt">Salir</button>
+        </ng-container>
+      </div>
+
+      <!-- ── Carrito ─────────────────────────────────────────────────────
+           Siempre visible, nunca dentro de la hamburguesa: es la acción
+           principal de la tienda y lleva el contador. Esconderla detrás de un
+           botón es de los errores más caros que se pueden cometer aquí.
+
+           El texto se oculta en celular; el icono y el número bastan. -->
+      <a routerLink="/carrito" routerLinkActive="!text-barra-txt"
+         class="relative flex items-center gap-1.5 text-menu text-barra-txt/70
+                transition-colors hover:text-barra-txt">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M2.5 4.5H5l2.6 10.7h11L21 7.8H6.1" />
+          <circle cx="9.6" cy="19" r="1.5" /><circle cx="17.4" cy="19" r="1.5" />
+        </svg>
+        <span class="hidden sm:inline">Carrito</span>
+        <span *ngIf="totalItems > 0"
+              class="absolute -right-2.5 -top-2 flex h-[18px] min-w-[18px] items-center
+                     justify-center rounded-full bg-barra-peligro px-1 text-[11px]
+                     font-semibold text-barra">{{ totalItems }}</span>
+      </a>
+
+      <!-- ── Tema ────────────────────────────────────────────────────────
+           El icono muestra ADÓNDE vas, no dónde estás: en oscuro se ve el sol,
+           porque tocarlo te lleva al claro.
+
+           Dibujados en SVG y no con emoji: ☀️ y 🌙 se ven distintos en cada
+           sistema, y en varios salen a color cuando el resto es monocromo. -->
+      <button type="button"
+              class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg
+                     border-none bg-transparent text-barra-txt/70 transition-colors
+                     hover:bg-barra-txt/10 hover:text-barra-txt"
+              (click)="alternarTema()"
+              [attr.aria-label]="esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+              [attr.title]="esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
+
+        <svg *ngIf="esOscuro" width="19" height="19" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4.4" />
+          <path d="M12 3V5.2" /><path d="M12 18.8V21" />
+          <path d="M3 12H5.2" /><path d="M18.8 12H21" />
+          <path d="M5.64 5.64L7.2 7.2" /><path d="M16.8 16.8L18.36 18.36" />
+          <path d="M18.36 5.64L16.8 7.2" /><path d="M7.2 16.8L5.64 18.36" />
+        </svg>
+
+        <svg *ngIf="!esOscuro" width="19" height="19" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true" focusable="false">
+          <path d="M20.4 13.6A8.6 8.6 0 1 1 10.4 3.6 7.6 7.6 0 0 0 20.4 13.6Z" />
+        </svg>
+      </button>
+
+      <!-- ── Hamburguesa ─────────────────────────────────────────────────
+           44 px de lado: es el tamaño que recomiendan las guías de
+           accesibilidad para algo que se toca con el pulgar, y aquí sí cabe. -->
+      <button type="button"
+              class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg
+                     border-none bg-transparent text-barra-txt/80 transition-colors
+                     hover:bg-barra-txt/10 hover:text-barra-txt lg:hidden"
+              (click)="alternarMenu()"
+              [attr.aria-expanded]="menuAbierto"
+              aria-controls="menu-movil"
+              [attr.aria-label]="menuAbierto ? 'Cerrar el menú' : 'Abrir el menú'">
+
+        <svg *ngIf="!menuAbierto" width="24" height="24" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" />
+        </svg>
+
+        <svg *ngIf="menuAbierto" width="24" height="24" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M6 6L18 18" /><path d="M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
   </div>
 
-  <div class="navbar__links">
-    <a routerLink="/catalogo" routerLinkActive="active">Catálogo</a>
-    <a routerLink="/carrito" routerLinkActive="active" class="navbar__carrito">
-      Carrito
-      <span class="navbar__badge" *ngIf="totalItems > 0">{{ totalItems }}</span>
-    </a>
-    <ng-container *ngIf="isLoggedIn">
-      <a routerLink="/vendedor" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Panel</a>
-      <a routerLink="/vendedor/pedidos" routerLinkActive="active">Pedidos</a>
-      <a routerLink="/vendedor/productos" routerLinkActive="active">Productos</a>
-      <a routerLink="/vendedor/perfil" routerLinkActive="active">Mi perfil</a>
-      <a routerLink="/mi-pedido" routerLinkActive="active">Mi pedido</a>
+  <!-- ── El panel ────────────────────────────────────────────────────────
+       Se desplaza por dentro, no empujando la página: con sesión de
+       administrador son once renglones de 48 px, más de lo que mide un
+       teléfono. `dvh` y no `vh` porque en Safari de iPhone la barra de
+       direcciones se encoge al bajar y `vh` se queda con la medida vieja. -->
+  <div *ngIf="menuAbierto" id="menu-movil"
+       class="panel-entra relative z-[2] max-h-[calc(100dvh-3.75rem)] overflow-y-auto
+              overscroll-contain border-t border-barra-txt/10 bg-barra px-3 pb-4 pt-2 lg:hidden">
 
-      <!-- Solo para administradores. El guard oculta las rutas y el backend
-           exige además el rol Admin en cada endpoint. -->
+    <a routerLink="/catalogo" routerLinkActive="bg-barra-txt/10 !text-barra-txt"
+       class="flex min-h-[48px] items-center rounded-lg px-3 text-menu text-barra-txt/75
+              transition-colors hover:bg-barra-txt/5 hover:text-barra-txt">Catálogo</a>
+
+    <ng-container *ngIf="isLoggedIn">
+      <div class="my-2 border-t border-barra-txt/10"></div>
+
+      <a *ngFor="let e of enlacesVendedor"
+         [routerLink]="e.ruta"
+         routerLinkActive="bg-barra-txt/10 !text-barra-txt"
+         [routerLinkActiveOptions]="e.opciones"
+         class="flex min-h-[48px] items-center rounded-lg px-3 text-menu text-barra-txt/75
+                transition-colors hover:bg-barra-txt/5 hover:text-barra-txt">{{ e.texto }}</a>
+
       <ng-container *ngIf="esAdmin">
-        <a routerLink="/admin/vendedores" routerLinkActive="active"
-          class="navbar__admin">Vendedores</a>
-        <a routerLink="/admin/categorias" routerLinkActive="active"
-          class="navbar__admin">Categorías</a>
+        <div class="my-2 border-t border-barra-txt/10"></div>
+
+        <a *ngFor="let e of enlacesAdmin"
+           [routerLink]="e.ruta"
+           routerLinkActive="bg-barra-admin !text-barra"
+           class="flex min-h-[48px] items-center rounded-lg px-3 text-menu
+                  text-barra-admin transition-colors hover:bg-barra-admin/15"
+           >{{ e.texto }}</a>
       </ng-container>
 
-      <button class="btn-logout" (click)="logout()">Salir</button>
+      <div class="my-2 border-t border-barra-txt/10"></div>
+
+      <button type="button" (click)="logout()"
+              class="flex min-h-[48px] w-full cursor-pointer items-center rounded-lg
+                     border-none bg-transparent px-3 text-menu text-barra-peligro
+                     transition-colors hover:bg-barra-peligro/15">Salir</button>
     </ng-container>
   </div>
 </nav>

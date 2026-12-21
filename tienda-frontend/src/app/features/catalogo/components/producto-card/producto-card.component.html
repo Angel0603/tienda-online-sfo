@@ -1,66 +1,150 @@
-<div class="producto-card" *ngIf="producto">
+<div class="flex flex-col overflow-hidden rounded-xl bg-superficie shadow-tarjeta
+            transition duration-200 hover:-translate-y-1 hover:shadow-tarjeta-alta"
+     *ngIf="producto">
+
   <!-- Toda la zona de la foto y el nombre lleva al detalle, donde están las
        otras presentaciones y la descripción completa -->
-  <a class="producto-card__imagen"
-     [class.producto-card__imagen--sin-fondo]="producto.sinFondo"
+  <a class="relative block aspect-square w-full overflow-hidden bg-superficie-2"
+     [class.bg-recorte]="producto.sinFondo"
      [routerLink]="['/catalogo', producto.id]">
-    <img [src]="(producto.imagenUrl | imagen) || 'assets/images/placeholder.png'"
+    <img class="block h-full w-full object-contain"
+         [src]="(producto.imagenUrl | imagen) || 'assets/images/placeholder.png'"
          [alt]="producto.nombre">
-    <!-- Agotado es quedarse sin piezas. Apagado es que el vendedor lo quitó,
-         y entonces ni siquiera llega al catálogo: solo se ve en su panel. -->
-    <span class="producto-card__badge" *ngIf="producto.existencias === 0">Agotado</span>
 
-    <span class="producto-card__badge producto-card__badge--gris"
+    <!-- Las insignias de aquí van en relleno sólido (`--solido`) y no tenue:
+         están encima de una foto, y casi todas las fotos de catálogo son
+         claras, así que un fondo tenue desaparecería.
+
+         Los tres tonos dicen tres cosas distintas:
+           rojo  no se puede comprar     (agotado)
+           gris  decisión del vendedor   (no se ofrece)
+           ámbar sí se puede, apúrate    (últimas N)
+
+         Antes "Agotado" y "Últimas N" salían las dos del mismo color, y son
+         avisos opuestos: uno cierra la venta y el otro la empuja. -->
+    <span class="insignia insignia--alto-solido absolute right-2.5 top-2.5"
+          *ngIf="producto.existencias === 0">Agotado</span>
+
+    <span class="insignia insignia--neutro-solido absolute right-2.5 top-2.5"
           *ngIf="!producto.disponible && producto.existencias !== 0">
       No se ofrece
     </span>
 
     <!-- Solo cuando quedan pocas: decirlo siempre sería ruido, y con muchas
          piezas el número no le aporta nada al cliente -->
-    <span class="producto-card__badge"
+    <span class="insignia insignia--aviso-solido absolute right-2.5 top-2.5"
           *ngIf="producto.disponible && producto.existencias != null
                  && producto.existencias > 0 && producto.existencias <= 5">
       Últimas {{ producto.existencias }}
     </span>
   </a>
 
-  <div class="producto-card__info">
-    <h3 class="producto-card__nombre">
-      <a [routerLink]="['/catalogo', producto.id]">{{ producto.nombre }}</a>
+  <!-- `min-w-0` es necesario aunque no se vea por qué: un hijo de flex no se
+       encoge por debajo de su contenido mínimo a menos que se le diga. Sin
+       esto, un nombre de producto largo ensancha la tarjeta entera. -->
+  <div class="min-w-0 flex-1 p-4">
+    <!-- `text-producto` sale de tu tabla: 16-18 px y grosor 600. Una sola
+         clase trae tamaño, interlineado y grosor. -->
+    <h3 class="mb-1.5 text-producto">
+      <a class="text-tinta transition-colors hover:text-marca"
+         [routerLink]="['/catalogo', producto.id]">{{ producto.nombre }}</a>
     </h3>
 
     <!-- Quién lo vende: cada vendedor entrega por su cuenta, así que conviene
-         que el cliente lo sepa antes de llegar al carrito -->
-    <p class="producto-card__vendedor" *ngIf="nombreVendedor">
-      <span class="producto-card__vendedor-icono">🏪</span>{{ nombreVendedor }}
+         que el cliente lo sepa antes de llegar al carrito.
+
+         Va en `tinta-2` y no en `tinta-3` aunque sea texto secundario: a 12 px,
+         `tinta-3` se queda en 4.4:1 y no alcanza el mínimo legible. -->
+    <p class="mb-2 flex min-w-0 items-center gap-1.5 text-xs text-tinta-2"
+       *ngIf="nombreVendedor">
+      <span class="shrink-0 text-sm leading-none">🏪</span>
+      <span class="truncate">{{ nombreVendedor }}</span>
     </p>
 
     <!-- La descripción no va en la tarjeta: con seis por renglón recorta a
          media frase y no ayuda a decidir. Está completa en el detalle. -->
 
-    <div class="producto-card__precios">
-      <span class="precio-menudeo" [class.precio--inactivo]="esMayoreo">
+    <div class="flex flex-col gap-1">
+      <!-- Las clases que cambian con el mayoreo van completas en las dos ramas
+           del ngClass, no sueltas en `class`. Si el grosor se quedara en la
+           base y la rama pusiera otro, los dos existirían a la vez y ganaría
+           el que Tailwind emite después, no el que toca.
+
+           `cifra` pone las cifras del mismo ancho, para que los precios de la
+           rejilla queden alineados en columna. -->
+      <span class="cifra text-precio"
+            [ngClass]="esMayoreo
+              ? 'font-semibold text-tinta-3 line-through decoration-1'
+              : 'text-tinta'">
         ${{ producto.precioMenudeo }}
       </span>
-      <span class="precio-mayoreo" *ngIf="producto.precioMayoreo"
-            [class.precio-mayoreo--activo]="esMayoreo">
+
+      <span class="cifra text-ok" *ngIf="producto.precioMayoreo"
+            [ngClass]="esMayoreo ? 'text-precio' : 'text-xs font-medium'">
         Mayoreo ({{ producto.cantidadMayoreo }}+): ${{ producto.precioMayoreo }}
       </span>
     </div>
   </div>
 
-  <div class="producto-card__acciones">
-    <div class="cantidad-control">
-      <button (click)="decrementar()" aria-label="Quitar uno">−</button>
-      <span>{{ cantidad }}</span>
-      <button (click)="incrementar()"
+  <!-- ── El pie ──────────────────────────────────────────────────────────
+       `flex-wrap` es lo que impide que esto se recorte.
+
+       El contador mide 104 px fijos y el botón pide 110. Juntos, con el hueco,
+       son 226 px, y dentro de una tarjeta de 176 px en un iPhone quedan 144 de
+       espacio útil. Sin `wrap`, el botón se sale de la tarjeta y el
+       `overflow-hidden` se lo come.
+
+       Con `wrap` el botón se baja solo a su renglón y ocupa todo el ancho
+       cuando no cabe al lado. No hace falta ningún corte de pantalla: se
+       acomoda al ancho real que le toque a la tarjeta, que es distinto en
+       cada rejilla del proyecto. -->
+  <div class="flex flex-wrap items-center gap-3 border-t border-borde p-4">
+    <div class="flex shrink-0 items-center gap-2.5 rounded-lg bg-superficie-2 px-2 py-1">
+      <button class="flex h-6 w-6 cursor-pointer items-center justify-center
+                     border-none bg-transparent text-xl leading-none text-tinta
+                     transition-colors hover:text-marca
+                     disabled:cursor-not-allowed disabled:text-tinta-3"
+              (click)="decrementar()" aria-label="Quitar uno">−</button>
+
+      <span class="cifra min-w-5 text-center font-semibold text-tinta">{{ cantidad }}</span>
+
+      <button class="flex h-6 w-6 cursor-pointer items-center justify-center
+                     border-none bg-transparent text-xl leading-none text-tinta
+                     transition-colors hover:text-marca
+                     disabled:cursor-not-allowed disabled:text-tinta-3"
+              (click)="incrementar()"
               [disabled]="enElTope"
               aria-label="Agregar uno">+</button>
     </div>
-    <button class="btn-agregar"
+
+    <!-- `.boton .boton--primario` viene de styles.scss: el mismo botón que
+         usan todas las pantallas. Aquí solo se le añade cómo se estira.
+
+         El texto es "Agregar" y no "Agregar al carrito" por aritmética: con el
+         contador al lado, al botón le quedan unos 70 px en escritorio y 144 en
+         celular, y "Agregar al carrito" necesita 167 para caber en un renglón.
+         Se partía en dos o tres líneas en TODAS las pantallas. Con el icono
+         del carrito no se pierde claridad. -->
+    <button class="boton boton--primario grow basis-[110px] px-3"
             [disabled]="!producto.disponible || producto.existencias === 0 || todoEnCarrito"
             (click)="agregarAlCarrito()">
-      {{ todoEnCarrito ? 'Ya está todo en tu carrito' : 'Agregar al carrito' }}
+
+      <svg *ngIf="!todoEnCarrito" width="17" height="17" viewBox="0 0 24 24"
+           fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round"
+           aria-hidden="true" focusable="false">
+        <path d="M2.5 4.5H5l2.6 10.7h11L21 7.8H6.1" />
+        <circle cx="9.6" cy="19" r="1.5" /><circle cx="17.4" cy="19" r="1.5" />
+      </svg>
+
+      <svg *ngIf="todoEnCarrito" width="17" height="17" viewBox="0 0 24 24"
+           fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round"
+           aria-hidden="true" focusable="false">
+        <path d="M5 12.5L9.8 17.3L19 7" />
+      </svg>
+
+      <span>{{ todoEnCarrito ? 'Ya en tu carrito' : 'Agregar' }}</span>
     </button>
   </div>
 </div>

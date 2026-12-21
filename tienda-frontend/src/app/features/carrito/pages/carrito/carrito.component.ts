@@ -256,10 +256,52 @@ export class CarritoComponent implements OnInit, OnDestroy {
   }
 
   textoBoton(grupo: GrupoCarrito): string {
-    if (this.enviandoDe === grupo.vendedorId) return 'Preparando pedido...';
-    if (this.yaPedido(grupo)) return '✓ Chat abierto — abrir de nuevo';
-    return `📲 Pedir a ${grupo.nombre}`;
+  if (this.enviandoDe === grupo.vendedorId) {
+    return 'Preparando pedido...';
   }
+
+  if (this.yaPedido(grupo)) {
+    return 'Abrir conversación';
+  }
+
+  return 'Pedir por WhatsApp';
+}
+
+clasesBoton(grupo: GrupoCarrito): string {
+  const base = `
+    w-full flex items-center justify-center gap-2
+    px-4 py-3 rounded-xl
+    text-sm font-semibold
+    border transition-all duration-200
+    focus-visible:outline-none focus-visible:ring-2
+    focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900
+  `;
+
+  if (this.enviandoDe === grupo.vendedorId) {
+    return base + `
+      bg-amber-500/10 text-amber-300
+      border-amber-400/20 cursor-wait
+    `;
+  }
+
+  if (this.yaPedido(grupo)) {
+    return base + `
+      bg-emerald-500/10 text-emerald-300
+      border-emerald-400/20
+      hover:bg-emerald-500/20
+      focus-visible:ring-emerald-400
+    `;
+  }
+
+  return base + `
+    bg-green-600 text-white
+    border-green-500
+    hover:bg-green-500
+    shadow-sm shadow-green-900/20
+    active:scale-[0.98]
+    focus-visible:ring-green-400
+  `;
+}
 
   /**
    * Abre el chat del vendedor con sus productos y el código del carrito.

@@ -7,7 +7,9 @@
         {{ cat.nombre }}
         <button type="button" class="etiqueta__quitar"
           (click)="quitar(cat.id)"
-          [attr.aria-label]="'Quitar ' + cat.nombre">✕</button>
+          [attr.aria-label]="'Quitar ' + cat.nombre">
+          <app-icono nombre="cerrar" [tamano]="12"></app-icono>
+        </button>
       </span>
     </div>
   </div>
@@ -15,7 +17,7 @@
 
 <!-- Una sola acción clara, en vez de un campo vacío que hay que adivinar -->
 <button type="button" class="btn-elegir" (click)="abrir()">
-  <span class="btn-elegir__icono">🗂️</span>
+  <app-icono class="btn-elegir__icono" nombre="buscar-categoria" [tamano]="20"></app-icono>
   <span class="btn-elegir__texto">
     {{ seleccionadas.length === 0
         ? 'Elige la categoría de tu producto'
@@ -35,23 +37,30 @@
     <div class="panel__header">
       <button type="button" class="btn-volver"
         *ngIf="vista === 'subcategorias'"
-        (click)="volver()">← Volver</button>
+        (click)="volver()">
+        <app-icono nombre="flecha-izquierda" [tamano]="15"></app-icono>
+        <span>Volver</span>
+      </button>
 
       <h3 *ngIf="vista === 'principales'">¿Qué estás vendiendo?</h3>
       <h3 *ngIf="vista === 'subcategorias'">{{ principalAbierta?.nombre }}</h3>
 
       <button type="button" class="btn-cerrar" (click)="cerrar()"
-        aria-label="Cerrar">✕</button>
+        aria-label="Cerrar">
+        <app-icono nombre="cerrar" [tamano]="17"></app-icono>
+      </button>
     </div>
 
     <!-- Buscador: atajo para quien ya sabe lo que busca -->
     <div class="panel__buscador" *ngIf="vista === 'principales'">
-      <span class="panel__lupa">🔍</span>
+      <app-icono class="panel__lupa" nombre="buscar" [tamano]="17"></app-icono>
       <input type="text" [(ngModel)]="busqueda" (ngModelChange)="alBuscar()"
         placeholder="O busca aquí: taladro, ropa, comida..."
         autocomplete="off">
       <button type="button" class="btn-limpiar-busqueda" *ngIf="busqueda"
-        (click)="limpiarBusqueda()" aria-label="Limpiar">✕</button>
+        (click)="limpiarBusqueda()" aria-label="Limpiar">
+        <app-icono nombre="cerrar" [tamano]="15"></app-icono>
+      </button>
     </div>
 
     <div class="panel__cuerpo">
@@ -70,7 +79,8 @@
             <span class="fila__padre" *ngIf="!r.esPrincipal">{{ r.padre }}</span>
             <span class="fila__nombre">{{ r.nombre }}</span>
           </span>
-          <span class="fila__palomita">{{ estaElegida(r.id) ? '✓' : '' }}</span>
+          <app-icono class="fila__palomita" *ngIf="estaElegida(r.id)"
+                     nombre="check" [tamano]="17"></app-icono>
         </button>
 
         <p class="vacio" *ngIf="resultados.length === 0">
@@ -93,7 +103,8 @@
               [class.reciente--elegida]="estaElegida(r.id)"
               (click)="elegirResultado(r)">
               {{ r.nombre }}
-              <span *ngIf="estaElegida(r.id)">✓</span>
+              <app-icono *ngIf="estaElegida(r.id)" nombre="check"
+                         [tamano]="15"></app-icono>
             </button>
           </div>
         </ng-container>
@@ -107,7 +118,8 @@
               {{ cuantasElegidas(p) }} elegida(s)
             </span>
           </span>
-          <span class="fila__flecha">›</span>
+          <app-icono class="fila__flecha" nombre="flecha-derecha"
+                     [tamano]="16"></app-icono>
         </button>
       </ng-container>
 
@@ -124,7 +136,8 @@
           <span class="fila__texto">
             <span class="fila__nombre">{{ sub.nombre }}</span>
           </span>
-          <span class="fila__palomita">{{ estaElegida(sub.id) ? '✓' : '' }}</span>
+          <app-icono class="fila__palomita" *ngIf="estaElegida(sub.id)"
+                     nombre="check" [tamano]="17"></app-icono>
         </button>
 
         <!-- Salida para el producto que no encaja en ninguna subcategoría -->
@@ -135,7 +148,8 @@
             <span class="fila__nombre">Ninguna de estas</span>
             <span class="fila__conteo">Dejarlo en {{ principalAbierta.nombre }}, sin más detalle</span>
           </span>
-          <span class="fila__palomita">{{ estaElegida(principalAbierta.id) ? '✓' : '' }}</span>
+          <app-icono class="fila__palomita" *ngIf="estaElegida(principalAbierta.id)"
+                     nombre="check" [tamano]="17"></app-icono>
         </button>
       </ng-container>
     </div>

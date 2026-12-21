@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { NavbarComponent } from './components/navbar/navbar.component';
 import { MigasComponent } from './components/migas/migas.component';
+import { IconoComponent } from './components/icono/icono.component';
 import { ImagenPipe } from '../core/pipes/imagen.pipe';
 
 /**
@@ -16,6 +17,7 @@ import { ImagenPipe } from '../core/pipes/imagen.pipe';
   declarations: [
     NavbarComponent,
     MigasComponent,
+    IconoComponent,
     ImagenPipe
   ],
   imports: [
@@ -25,6 +27,7 @@ import { ImagenPipe } from '../core/pipes/imagen.pipe';
   exports: [
     NavbarComponent,
     MigasComponent,
+    IconoComponent,
     CommonModule,
     RouterModule,
     ImagenPipe

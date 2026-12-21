@@ -1,8 +1,10 @@
 <div class="opciones-entrega">
   <div class="opciones-entrega__header">
     <h1>Opciones de entrega</h1>
-    <button class="btn-agregar" (click)="abrirFormulario()">+ Agregar
-      opción</button>
+    <button class="btn-agregar" (click)="abrirFormulario()">
+      <app-icono nombre="mas" [tamano]="16"></app-icono>
+      <span>Agregar opción</span>
+    </button>
   </div>
 
   <!-- Formulario -->
@@ -35,8 +37,14 @@
     </div>
 
     <div class="form-acciones">
-      <button class="btn-guardar" (click)="guardar()">Guardar</button>
-      <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+      <button class="btn-guardar" (click)="guardar()">
+        <app-icono nombre="guardar" [tamano]="16"></app-icono>
+        <span>Guardar</span>
+      </button>
+      <button class="btn-cancelar" (click)="cancelar()">
+        <app-icono nombre="cerrar" [tamano]="16"></app-icono>
+        <span>Cancelar</span>
+      </button>
     </div>
   </div>
 
@@ -47,8 +55,10 @@
         <div class="opcion-card__header">
           <span class="opcion-card__tipo"
             [ngClass]="opcion.tipo === 'Domicilio' ? 'tipo--domicilio' : 'tipo--tienda'">
-            {{ opcion.tipo === 'Domicilio' ? '🚚 Domicilio' :
-            '🏪 Recoger en tienda' }}
+            <app-icono [nombre]="opcion.tipo === 'Domicilio' ? 'camion' : 'tienda'"
+              [tamano]="14"></app-icono>
+            <span>{{ opcion.tipo === 'Domicilio' ? 'Domicilio' :
+              'Recoger en tienda' }}</span>
           </span>
           <span class="opcion-card__estado"
             [ngClass]="opcion.activa ? 'estado--activa' : 'estado--inactiva'">
@@ -59,15 +69,25 @@
         <p>{{ opcion.descripcion }}</p>
       </div>
       <div class="opcion-card__acciones">
-        <button class="btn-editar" (click)="editar(opcion)">Editar</button>
+        <button class="btn-editar" (click)="editar(opcion)">
+          <app-icono nombre="lapiz" [tamano]="15"></app-icono>
+          <span>Editar</span>
+        </button>
         <button class="btn-toggle" (click)="toggle(opcion)">
-          {{ opcion.activa ? 'Desactivar' : 'Activar' }}
+          <app-icono [nombre]="opcion.activa ? 'prohibido' : 'check-circulo'"
+            [tamano]="15"></app-icono>
+          <span>{{ opcion.activa ? 'Desactivar' : 'Activar' }}</span>
         </button>
         <button class="btn-eliminar"
-          (click)="eliminar(opcion.id, opcion.nombre)">Eliminar</button> </div>
+          (click)="eliminar(opcion.id, opcion.nombre)">
+          <app-icono nombre="basura" [tamano]="15"></app-icono>
+          <span>Eliminar</span>
+        </button>
+      </div>
     </div>
 
     <div class="opciones-entrega__vacio" *ngIf="opciones.length === 0">
+      <app-icono nombre="camion" [tamano]="34"></app-icono>
       <p>No hay opciones de entrega configuradas.</p>
     </div>
   </div>

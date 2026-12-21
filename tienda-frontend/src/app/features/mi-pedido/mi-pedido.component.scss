@@ -10,11 +10,11 @@
     h1 {
       font-size: 1.8rem;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0 0 6px;
     }
 
-    p { color: #666; margin: 0; }
+    p { color: rgb(var(--c-tinta-2)); margin: 0; }
   }
 
   &__buscador {
@@ -25,8 +25,8 @@
   }
 
   &__error {
-    background: #f8d7da;
-    color: #842029;
+    background: rgb(var(--c-alto-suave));
+    color: rgb(var(--c-alto));
     padding: 12px 16px;
     border-radius: 8px;
     margin-bottom: 1rem;
@@ -45,11 +45,11 @@
   min-width: 170px;
   display: flex;
   align-items: center;
-  border: 1.5px solid #ddd;
+  border: 1.5px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   overflow: hidden;
 
-  &:focus-within { border-color: #1a1a2e; }
+  &:focus-within { border-color: rgb(var(--c-tinta)); }
 
   input {
     flex: 1;
@@ -65,13 +65,13 @@
 .buscador-prefix {
   padding: 0 12px;
   font-size: 1.2rem;
-  color: #999;
+  color: rgb(var(--c-tinta-3));
   font-weight: 600;
 }
 
 .btn-consultar {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 12px 24px;
@@ -79,108 +79,185 @@
   cursor: pointer;
   white-space: nowrap;
 
-  &:hover:not(:disabled) { background: #e94560; }
-  &:disabled { background: #ccc; cursor: not-allowed; }
+  &:hover:not(:disabled) { background: rgb(var(--c-marca)); }
+  &:disabled { background: rgb(var(--c-superficie-3)); cursor: not-allowed; }
 }
 
+/* La tarjeta de estado: un solo bloque de reglas y cinco valores, en vez de
+   cinco combinaciones de fondo y borde escritas a mano.
+
+   El fondo deja de teñirse. Con el bloque entero de color, lo más llamativo de
+   la pantalla era lo que menos información daba: el estado ya está escrito con
+   letras. Ahora el color vive en la franja y en el icono, que es suficiente
+   para reconocerlo de un vistazo sin competir con el resto. */
+
 .estado-card {
+  --c-estado: var(--c-borde-fuerte);
+  --c-estado-suave: var(--c-superficie-2);
+
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 1.2rem;
+  padding: 1.1rem 1.2rem;
   border-radius: 12px;
   margin-bottom: 1.5rem;
-  border-left: 5px solid #ccc;
-  background: white;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  border-left: 5px solid rgb(var(--c-estado));
+  background: rgb(var(--c-superficie));
+  box-shadow: var(--s-tarjeta);
 
-  &--pendiente { border-left-color: #f39c12; background: #fffbf0; }
-  &--confirmado { border-left-color: #3498db; background: #f0f7ff; }
-  &--en_camino { border-left-color: #9b59b6; background: #f9f0ff; }
-  &--entregado { border-left-color: #2ecc71; background: #f0fff6; }
-  &--cancelado { border-left-color: #e74c3c; background: #fff0f0; }
+  &--pendiente  { --c-estado: var(--c-aviso); --c-estado-suave: var(--c-aviso-suave); }
+  &--confirmado { --c-estado: var(--c-info);  --c-estado-suave: var(--c-info-suave); }
+  &--en_camino  { --c-estado: var(--c-ruta);  --c-estado-suave: var(--c-ruta-suave); }
+  &--entregado  { --c-estado: var(--c-ok);    --c-estado-suave: var(--c-ok-suave); }
+  &--cancelado  { --c-estado: var(--c-alto);  --c-estado-suave: var(--c-alto-suave); }
 
-  &__icono { font-size: 2rem; }
+  &__icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(var(--c-estado-suave));
+    color: rgb(var(--c-estado));
+  }
 
   &__info {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
+    min-width: 0;
   }
 
   &__numero {
     font-size: 1.1rem;
     font-weight: 700;
-    color: #1a1a2e;
+    line-height: 1.25;
+    color: rgb(var(--c-tinta));
   }
 
   &__label {
     font-size: 0.9rem;
-    color: #555;
+    line-height: 1.4;
+    font-weight: 500;
+    color: rgb(var(--c-estado));
   }
 }
 
+/* La línea de progreso.
+
+   Cada paso dibuja su propio tramo hacia el anterior, en vez de una sola barra
+   del contenedor: así la línea avanza con el pedido, y al apilarse en celular
+   el tramo se gira con ella en lugar de quedarse cruzada en horizontal.
+
+   Tres estados y tres lenguajes, sin mezclarlos:
+     cumplido → relleno en `ok`, con su tramo de línea ya recorrido
+     actual   → relleno en `marca`, con un aro alrededor que dice "estás aquí"
+     pendiente→ hueco, con borde y contenido apagados
+
+   No se usa `opacity` para apagar un paso: atenuaba también la etiqueta y la
+   dejaba por debajo del contraste legible. Los colores se nombran uno por uno. */
+
 .progreso {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 1.5rem;
-  position: relative;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 20px;
-    left: 10%;
-    right: 10%;
-    height: 2px;
-    background: #ddd;
-    z-index: 0;
-  }
+  margin-bottom: 1.75rem;
 
   &__paso {
+    /* Todos ocupan lo mismo, así los círculos quedan repartidos */
+    flex: 1;
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    z-index: 1;
-    opacity: 0.4;
-    transition: opacity 0.2s;
+    gap: 9px;
 
-    &.activo, &.completado { opacity: 1; }
+    /* El tramo hacia el paso anterior. Va a la altura del centro del círculo
+       (42px de alto, así que 20px) y cruza por detrás: el círculo tiene fondo
+       propio y lo tapa. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      right: 50%;
+      left: -50%;
+      height: 3px;
+      border-radius: 3px;
+      background: rgb(var(--c-superficie-3));
+      transition: background 0.25s;
+    }
+
+    /* El primero no tiene nada a su izquierda */
+    &:first-child::before { display: none; }
+
+    /* El tramo pertenece al paso de la derecha: se pinta en cuanto ese paso
+       se alcanza, de modo que el color llega justo hasta donde va el pedido */
+    &.activo::before,
+    &.completado::before { background: rgb(var(--c-ok)); }
   }
 
   &__circulo {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: #f0f0f0;
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.2rem;
-    border: 2px solid #ddd;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgb(var(--c-superficie));
+    border: 2px solid rgb(var(--c-borde-fuerte));
+    color: rgb(var(--c-tinta-3));
+    transition: background 0.25s, border-color 0.25s, color 0.25s;
 
-    .activo & { border-color: #1a1a2e; background: #1a1a2e; }
-    .completado & { border-color: #2ecc71; background: #2ecc71; }
+    /* Relleno sólido: el color del icono se invierte con él. Antes el fondo
+       era `tinta` y el icono heredaba el color del texto, que es `tinta`
+       también: en modo oscuro quedaba un círculo blanco con un icono blanco
+       dentro, que es lo que se veía vacío. */
+    .completado & {
+      background: rgb(var(--c-ok));
+      border-color: rgb(var(--c-ok));
+      color: rgb(var(--c-solido-txt));
+    }
+
+    .activo & {
+      background: rgb(var(--c-marca));
+      border-color: rgb(var(--c-marca));
+      color: rgb(var(--c-marca-txt));
+      /* El aro no es adorno: es lo que distingue "aquí vas" de "esto ya pasó"
+         sin depender solo del matiz, que es justo lo que no se nota de reojo */
+      box-shadow: 0 0 0 5px rgb(var(--c-marca) / 0.20);
+    }
   }
 
   &__label {
-    font-size: 0.75rem;
-    color: #666;
+    font-size: 0.78rem;
+    line-height: 1.3;
     text-align: center;
+    color: rgb(var(--c-tinta-3));
+    transition: color 0.25s;
+
+    .completado & { color: rgb(var(--c-tinta-2)); }
+
+    /* El paso actual es el único en negritas: es la respuesta a la pregunta
+       con la que el cliente entró a esta pantalla */
+    .activo & {
+      color: rgb(var(--c-marca));
+      font-weight: 700;
+    }
   }
 }
 
 .detalle-seccion {
-  background: white;
+  background: rgb(var(--c-superficie));
   border-radius: 12px;
   padding: 1.2rem;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  box-shadow: var(--s-tarjeta);
 
   h3 {
     font-size: 0.9rem;
     font-weight: 600;
-    color: #999;
+    color: rgb(var(--c-tinta-3));
     text-transform: uppercase;
     letter-spacing: 0.05em;
     margin: 0 0 1rem;
@@ -188,7 +265,7 @@
 
   p {
     font-size: 0.9rem;
-    color: #444;
+    color: rgb(var(--c-tinta-2));
     margin: 4px 0;
   }
 }
@@ -202,6 +279,10 @@
 
 .btn-mapa,
 .btn-llegar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.2;
   border-radius: 8px;
   padding: 9px 14px;
   font-size: 0.88rem;
@@ -210,26 +291,26 @@
 }
 
 .btn-mapa {
-  background: #e7f6ec;
-  color: #146c43;
-  border: 1px solid #b7e4c7;
+  background: rgb(var(--c-ok-suave));
+  color: rgb(var(--c-ok));
+  border: 1px solid rgb(var(--c-ok) / 0.35);
 
-  &:hover { background: #d7efe0; }
+  &:hover { background: rgb(var(--c-ok-suave)); }
 }
 
 // Navegar, en azul: es la acción que se toca a prisa, ya en la calle
 .btn-llegar {
-  background: #e7f0fb;
-  color: #0c447c;
-  border: 1px solid #b5d4f4;
+  background: rgb(var(--c-info-suave));
+  color: rgb(var(--c-info));
+  border: 1px solid rgb(var(--c-info) / 0.35);
 
-  &:hover { background: #d8e6f7; }
+  &:hover { background: rgb(var(--c-info-suave)); }
 }
 
 .btn-editar {
-  background: #fff;
-  color: #444;
-  border: 1px solid #d0d5dd;
+  background: rgb(var(--c-superficie));
+  color: rgb(var(--c-tinta-2));
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 9px 14px;
   font-size: 0.88rem;
@@ -237,13 +318,13 @@
   cursor: pointer;
   white-space: nowrap;
 
-  &:hover { border-color: #1a1a2e; color: #1a1a2e; }
+  &:hover { border-color: rgb(var(--c-tinta)); color: rgb(var(--c-tinta)); }
 }
 
 .editar-nota {
   margin-top: 12px !important;
-  color: #8a6d00 !important;
-  background: #fff8e1;
+  color: rgb(var(--c-aviso)) !important;
+  background: rgb(var(--c-aviso-suave));
   border-radius: 8px;
   padding: 9px 12px;
   line-height: 1.5;
@@ -251,19 +332,19 @@
 
 .editar-ok {
   margin: 10px 0 0 !important;
-  color: #137a43 !important;
+  color: rgb(var(--c-ok)) !important;
   font-weight: 500;
 }
 
 .editar {
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px dashed #e4e7ec;
+  border-top: 1px dashed rgb(var(--c-borde));
 
   h4 {
     margin: 0 0 10px;
     font-size: 0.95rem;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
   }
 
   label {
@@ -273,7 +354,7 @@
     span {
       display: block;
       font-size: 0.82rem;
-      color: #666;
+      color: rgb(var(--c-tinta-2));
       margin-bottom: 4px;
     }
   }
@@ -282,32 +363,32 @@
   textarea {
     width: 100%;
     box-sizing: border-box;
-    border: 1.5px solid #ddd;
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
     border-radius: 8px;
     padding: 9px 12px;
     font-size: 0.95rem;
     font-family: inherit;
     resize: vertical;
 
-    &:focus { outline: none; border-color: #1a1a2e; }
+    &:focus { outline: none; border-color: rgb(var(--c-tinta)); }
   }
 }
 
 .editar-aviso {
   margin: 0 0 12px !important;
-  background: #fff8e1;
-  border: 1px solid #fedf89;
+  background: rgb(var(--c-aviso-suave));
+  border: 1px solid rgb(var(--c-aviso) / 0.35);
   border-radius: 8px;
   padding: 9px 12px;
   font-size: 0.85rem !important;
-  color: #93370d !important;
+  color: rgb(var(--c-aviso)) !important;
   line-height: 1.5;
 }
 
 .editar-ayuda {
   margin: 0 0 12px !important;
   font-size: 0.85rem !important;
-  color: #667085 !important;
+  color: rgb(var(--c-tinta-2)) !important;
   line-height: 1.5;
 }
 
@@ -318,32 +399,32 @@
     display: block;
     margin-top: 6px;
     font-size: 0.8rem;
-    color: #667085;
+    color: rgb(var(--c-tinta-2));
     line-height: 1.45;
   }
 
   // Precisión mala: no impide guardar, pero tiene que verse distinto del
   // aviso de "listo", porque el cliente solo puede cambiar esto una vez
   &__alerta {
-    color: #92400e !important;
-    background: #fffbeb;
-    border: 1px solid #fde68a;
+    color: rgb(var(--c-aviso)) !important;
+    background: rgb(var(--c-aviso-suave));
+    border: 1px solid rgb(var(--c-aviso) / 0.35);
     border-radius: 8px;
     padding: 8px 10px;
   }
 }
 
 .btn-ubicar {
-  background: #e7f0fb;
-  color: #0c447c;
-  border: 1px solid #b5d4f4;
+  background: rgb(var(--c-info-suave));
+  color: rgb(var(--c-info));
+  border: 1px solid rgb(var(--c-info) / 0.35);
   border-radius: 8px;
   padding: 10px 14px;
   font-size: 0.9rem;
   font-family: inherit;
   cursor: pointer;
 
-  &:hover:not(:disabled) { background: #d8e6f7; }
+  &:hover:not(:disabled) { background: rgb(var(--c-info-suave)); }
   &:disabled { opacity: 0.6; cursor: default; }
 }
 
@@ -351,11 +432,11 @@
   display: block;
   margin-top: 4px;
   font-size: 0.78rem;
-  color: #98a2b3;
+  color: rgb(var(--c-tinta-3));
 }
 
 .editar-error {
-  color: #b42318 !important;
+  color: rgb(var(--c-alto)) !important;
   font-size: 0.85rem !important;
 }
 
@@ -377,49 +458,49 @@
   }
 }
 
-.btn-cancelar-edicion { background: #fff; border: 1px solid #d0d5dd; color: #666; }
+.btn-cancelar-edicion { background: rgb(var(--c-superficie)); border: 1px solid rgb(var(--c-borde-fuerte)); color: rgb(var(--c-tinta-2)); }
 
 // Quitar el alterno es poco común y no se deshace solo: va discreto y en rojo,
 // para que no se toque por inercia al buscar "Guardar"
 .btn-quitar-alterno {
   background: none;
-  border: 1px solid #f3c6c2;
-  color: #b42318;
+  border: 1px solid rgb(var(--c-alto) / 0.35);
+  color: rgb(var(--c-alto));
   margin-right: auto;
 }
 
-.btn-guardar-edicion { background: #1a1a2e; border: 1px solid #1a1a2e; color: #fff; }
+.btn-guardar-edicion { background: rgb(var(--c-tinta)); border: 1px solid rgb(var(--c-tinta)); color: rgb(var(--c-superficie)); }
 
 .detalle-item {
   display: flex;
   justify-content: space-between;
   font-size: 0.9rem;
-  color: #444;
+  color: rgb(var(--c-tinta-2));
   padding: 6px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid rgb(var(--c-borde));
 }
 
 .detalle-total {
   display: flex;
   justify-content: space-between;
   font-size: 1rem;
-  color: #1a1a2e;
+  color: rgb(var(--c-tinta));
   padding-top: 10px;
   margin-top: 4px;
 }
 
 .avisos {
-  background: #fffbf0;
-  border-left: 5px solid #f39c12;
+  background: rgb(var(--c-aviso-suave));
+  border-left: 5px solid rgb(var(--c-aviso));
   border-radius: 12px;
   padding: 1.2rem;
   margin-bottom: 1.5rem;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  box-shadow: var(--s-tarjeta);
 
   h3 {
     font-size: 0.9rem;
     font-weight: 600;
-    color: #8a5a00;
+    color: rgb(var(--c-aviso));
     text-transform: uppercase;
     letter-spacing: 0.05em;
     margin: 0 0 1rem;
@@ -428,19 +509,106 @@
 
 .aviso {
   padding: 10px 0;
-  border-bottom: 1px solid #f3e3b8;
+  border-bottom: 1px solid rgb(var(--c-aviso) / 0.35);
 
   &:last-child { border-bottom: none; padding-bottom: 0; }
 
   &__mensaje {
     margin: 0 0 4px;
     font-size: 0.95rem;
-    color: #333;
+    color: rgb(var(--c-tinta-2));
     white-space: pre-line;
   }
 
   &__fecha {
     font-size: 0.75rem;
-    color: #8a7a55;
+    color: rgb(var(--c-aviso));
   }
 }
+
+
+/* ── Celular ─────────────────────────────────────────────────────────────────
+   Lo que rompía esta pantalla era el buscador: tres piezas en una fila
+   (prefijo, número de pedido, últimos cuatro dígitos) más el botón. Con el
+   `flex: 0 1 190px` del campo de dígitos, en 360 px no entra.                */
+
+@media (max-width: 640px) {
+  .mi-pedido__buscador {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .buscador-input,
+  .buscador-input--digitos,
+  .btn-consultar {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  .estado-card {
+    flex-wrap: wrap;
+  }
+
+  /* Los pasos del progreso se leen de arriba abajo: en horizontal, cinco
+     círculos con su etiqueta debajo no caben en 360 px sin que el texto se
+     parta en tres renglones. */
+  /* En vertical: los cuatro pasos se leen de arriba abajo, con la etiqueta
+     al lado del círculo en vez de debajo.
+
+     El alto fijo de 58 px no es decorativo: es lo que permite que el tramo
+     de línea mida exactamente la distancia entre dos centros de círculo. Con
+     altos automáticos habría que adivinarla. Si cambias el tamaño del círculo,
+     este número y el `top` del tramo se mueven con él. */
+  .progreso {
+    flex-direction: column;
+    gap: 0;
+
+    &__paso {
+      flex: none;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      width: 100%;
+      min-height: 58px;
+
+      /* El tramo, ahora vertical. Arranca en el centro del círculo anterior
+         (-28px) y mide 56px, así que termina en el centro de este. */
+      &::before {
+        top: -29px;
+        left: 20px;
+        right: auto;
+        width: 3px;
+        height: 58px;
+      }
+    }
+
+    &__label { text-align: left; }
+  }
+}
+
+/* Los renglones y títulos con icono: el icono no se encoge y el texto ocupa
+   lo que sobra, sin colarse debajo del icono al partirse en dos renglones. */
+.avisos h3,
+.editar-aviso,
+.listo-aviso,
+.btn-editar-datos,
+.btn-ubicar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  app-icono { flex-shrink: 0; margin-top: 1px; }
+  > span { flex: 1; min-width: 0; }
+}
+
+.btn-editar-datos,
+.btn-ubicar {
+  align-items: center;
+  justify-content: center;
+
+  app-icono { margin-top: 0; }
+  > span { flex: 0 1 auto; }
+}
+
+.progreso__circulo app-icono { display: block; }

@@ -1,3 +1,10 @@
+/* Migrado a los tokens de styles.scss. Las clases y la estructura no cambian,
+   así que la plantilla sigue igual: lo único que cambió son los colores y los
+   interlineados.
+
+   Regla que vale para todo el archivo: aquí no hay ni un color escrito a mano.
+   Si hace falta uno que no está en los tokens, se agrega allá, no aquí. */
+
 .lista-productos {
   max-width: var(--ancho-contenido);
   margin: 0 auto;
@@ -7,43 +14,56 @@
     margin-bottom: 1.5rem;
 
     h1 {
-      font-size: 1.8rem;
+      /* Los 32-40 px de tu tabla. El interlineado va corto (1.1) porque un
+         título que se parte en dos renglones con mucho aire deja de leerse
+         como una sola cosa, y el espaciado entre letras va en negativo
+         porque a este tamaño el de fábrica se ve suelto. */
+      font-size: clamp(2rem, 1.77rem + 0.91vw, 2.5rem);
+      line-height: 1.1;
+      letter-spacing: -0.022em;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0 0 6px;
     }
 
     p {
-      color: #666;
+      color: rgb(var(--c-tinta-2));
+      line-height: 1.6;
       margin: 0;
     }
   }
 
   &__grid {
     display: grid;
-    // Seis por renglón en pantalla ancha. Con tarjetas más grandes la foto se
-    // ve estirada: la fuente mide 800 px y al mostrarla a 400 se ve nítida.
-    grid-template-columns: repeat(6, 1fr);
+    /* Seis por renglón en pantalla ancha. Con tarjetas más grandes la foto se
+       ve estirada: la fuente mide 800 px y al mostrarla a 400 se ve nítida.
+
+       `minmax(0, 1fr)` y no `1fr`: `1fr` es en realidad `minmax(auto, 1fr)`, o
+       sea que la columna no puede encogerse por debajo del contenido mínimo de
+       la tarjeta. Con dos columnas en un celular eso desbordaba la rejilla y
+       cortaba la segunda tarjeta. */
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 1.25rem;
 
-    @media (max-width: 1280px) { grid-template-columns: repeat(5, 1fr); }
-    @media (max-width: 1080px) { grid-template-columns: repeat(4, 1fr); }
-    @media (max-width: 860px)  { grid-template-columns: repeat(3, 1fr); }
-    @media (max-width: 640px)  { grid-template-columns: repeat(2, 1fr); gap: 0.9rem; }
+    @media (max-width: 1280px) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    @media (max-width: 1080px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (max-width: 860px)  { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 640px)  { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
   }
 
   &__loading, &__error, &__vacio {
     text-align: center;
     padding: 3rem;
-    color: #666;
+    line-height: 1.6;
+    color: rgb(var(--c-tinta-2));
   }
 
   &__error {
-    color: #e94560;
+    color: rgb(var(--c-alto));
   }
 }
 
-// ── Barra ───────────────────────────────────────────────────────────────────
+/* ── Barra ─────────────────────────────────────────────────────────────── */
 
 .barra {
   display: flex;
@@ -54,30 +74,66 @@
 
   &__conteo {
     margin-left: auto;
-    font-size: 0.85rem;
-    color: #999;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    /* `tinta-2` y no `tinta-3`: a 13 px, `tinta-3` se queda en 4.4:1 y no
+       alcanza el mínimo legible. */
+    color: rgb(var(--c-tinta-2));
+    font-variant-numeric: tabular-nums;
   }
 }
 
+// La flecha del botón de categorías: antes eran ▲ y ▼, ahora gira
+.btn-categorias__flecha {
+  transition: transform 0.2s;
+
+  &--abierta { transform: rotate(180deg); }
+}
+
+.rastro__quitar,
+.menu__cerrar,
+.btn-volver,
+.btn-pag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.btn-pag {
+  padding: 0;
+  width: 40px;
+  height: 40px;
+}
+
+/* Botón oscuro en claro y claro en oscuro: se invierte solo.
+
+   Es el patrón que hay que usar para un botón de contraste alto que NO es la
+   acción principal. `tinta` sobre `superficie` funciona en los dos temas sin
+   escribir una sola regla `.dark`. */
 .btn-categorias {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 10px;
   padding: 11px 18px;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
+  line-height: 1.2;
   font-family: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.2s, color 0.2s;
 
   &:hover,
-  &--abierto { background: #e94560; }
+  &--abierto {
+    background: rgb(var(--c-marca));
+    color: rgb(var(--c-marca-txt));
+  }
 
-  // Tres líneas dibujadas en CSS: se lee como "menú" sin cargar un icono
+  /* Tres líneas dibujadas en CSS: se lee como "menú" sin cargar un icono */
   &__lineas {
     display: flex;
     flex-direction: column;
@@ -102,18 +158,19 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #f0f0f5;
+  background: rgb(var(--c-marca-suave));
   border-radius: 20px;
   padding: 7px 8px 7px 16px;
-  font-size: 0.88rem;
-  color: #1a1a2e;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: rgb(var(--c-marca));
 
   &__texto { font-weight: 500; }
 
   &__quitar {
-    background: #1a1a2e;
+    background: rgb(var(--c-marca));
     border: none;
-    color: white;
+    color: rgb(var(--c-marca-txt));
     width: 20px;
     height: 20px;
     border-radius: 50%;
@@ -125,16 +182,16 @@
     justify-content: center;
     padding: 0;
 
-    &:hover { background: #e94560; }
+    &:hover { background: rgb(var(--c-marca-fuerte)); }
   }
 }
 
-// ── Menú de categorías ──────────────────────────────────────────────────────
-//
-// La tarjeta va fija y centrada, no anclada bajo la barra. Anclada tenía dos
-// fallos: si la página estaba desplazada el panel quedaba fuera de la vista, y
-// su altura dependía del contenedor, así que el tope que debía provocar el
-// desplazamiento de las columnas no se aplicaba y la lista se cortaba.
+/* ── Menú de categorías ──────────────────────────────────────────────────────
+
+   La tarjeta va fija y centrada, no anclada bajo la barra. Anclada tenía dos
+   fallos: si la página estaba desplazada el panel quedaba fuera de la vista, y
+   su altura dependía del contenedor, así que el tope que debía provocar el
+   desplazamiento de las columnas no se aplicaba y la lista se cortaba.        */
 
 .menu {
   position: fixed;
@@ -144,35 +201,38 @@
   align-items: center;
   justify-content: center;
   padding: 2rem 1.5rem;
-  background: rgba(0, 0, 0, 0.35);
+
+  /* El velo se queda negro en los dos temas y sube al 50%: al 35% sobre una
+     página ya oscura casi no se notaba que había algo detrás. */
+  background: rgb(0 0 0 / 0.5);
 
   &__caja {
     position: relative;
     width: 100%;
     max-width: 980px;
 
-    // Altura explícita, no solo un máximo: es lo que permite que las dos
-    // columnas se desplacen por dentro en vez de estirar la tarjeta.
+    /* Altura explícita, no solo un máximo: es lo que permite que las dos
+       columnas se desplacen por dentro en vez de estirar la tarjeta. */
     height: min(620px, 80vh);
 
     display: grid;
     grid-template-columns: 260px 1fr;
-    background: white;
+    background: rgb(var(--c-superficie));
     border-radius: 14px;
-    box-shadow: 0 16px 50px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--s-panel);
     overflow: hidden;
   }
 
   &__principales {
-    border-right: 1px solid #f0f0f0;
-    background: #fafafa;
+    border-right: 1px solid rgb(var(--c-borde));
+    background: rgb(var(--c-lienzo));
     overflow-y: auto;
-    // El gesto de rueda no se contagia a la página de atrás al llegar al final
+    /* El gesto de rueda no se contagia a la página de atrás al llegar al final */
     overscroll-behavior: contain;
     padding: 8px 8px 30px;
 
-    // Sin esto la lista no se desplaza: un hijo de grid no se encoge por
-    // debajo de su contenido, así que overflow-y nunca llega a activarse.
+    /* Sin esto la lista no se desplaza: un hijo de grid no se encoge por
+       debajo de su contenido, así que overflow-y nunca llega a activarse. */
     min-height: 0;
   }
 
@@ -183,8 +243,12 @@
     min-height: 0;
   }
 
-  // Degradado al pie de la columna izquierda: avisa de que la lista sigue.
-  // Va sobre la tarjeta y no dentro del panel, para no desplazarse con él.
+  /* Degradado al pie de la columna izquierda: avisa de que la lista sigue.
+     Va sobre la tarjeta y no dentro del panel, para no desplazarse con él.
+
+     El final del degradado es el mismo color con opacidad 0 y no `transparent`:
+     `transparent` es negro transparente, y en Safari eso deja un velo gris
+     sucio en la mitad del degradado. */
   &__caja::after {
     content: '';
     position: absolute;
@@ -192,7 +256,11 @@
     bottom: 0;
     width: 250px;
     height: 38px;
-    background: linear-gradient(to top, #fafafa, rgba(250, 250, 250, 0));
+    background: linear-gradient(
+      to top,
+      rgb(var(--c-lienzo)),
+      rgb(var(--c-lienzo) / 0)
+    );
     pointer-events: none;
   }
 
@@ -202,22 +270,24 @@
     gap: 10px;
     padding-bottom: 0.9rem;
     margin-bottom: 1rem;
-    border-bottom: 2px solid #f0f0f0;
+    border-bottom: 2px solid rgb(var(--c-borde));
     position: sticky;
     top: 0;
-    background: white;
+    background: rgb(var(--c-superficie));
     z-index: 2;
 
     h3 {
       flex: 1;
       font-size: 1.25rem;
+      line-height: 1.25;
+      letter-spacing: -0.016em;
       font-weight: 700;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
       margin: 0;
     }
   }
 
-  // Encabezado que solo se usa en móvil
+  /* Encabezado que solo se usa en móvil */
   &__titulo-movil {
     display: none;
   }
@@ -226,31 +296,31 @@
     background: none;
     border: none;
     font-size: 1rem;
-    color: #999;
+    color: rgb(var(--c-tinta-2));
     cursor: pointer;
     padding: 6px 8px;
     line-height: 1;
 
-    &:hover { color: #e94560; }
+    &:hover { color: rgb(var(--c-marca)); }
   }
 }
 
-// La barra de la lista de categorías va al borde izquierdo de la tarjeta, no
-// pegada a la división entre las dos columnas, donde competía visualmente con
-// ella. Se consigue invirtiendo la dirección del contenedor; los hijos vuelven
-// a la normal para que el texto siga alineado a la izquierda.
+/* La barra de la lista de categorías va al borde izquierdo de la tarjeta, no
+   pegada a la división entre las dos columnas, donde competía visualmente con
+   ella. Se consigue invirtiendo la dirección del contenedor; los hijos vuelven
+   a la normal para que el texto siga alineado a la izquierda. */
 .menu__principales {
   direction: rtl;
 
   > * { direction: ltr; }
 }
 
-// Barra de desplazamiento propia: la del sistema es casi invisible en Windows
-// y aquí hace falta que se note, porque las categorías no caben en pantalla.
+/* Barra de desplazamiento propia: la del sistema es casi invisible en Windows
+   y aquí hace falta que se note, porque las categorías no caben en pantalla. */
 .menu__principales,
 .menu__sub {
   scrollbar-width: thin;
-  scrollbar-color: #c3c3d0 transparent;
+  scrollbar-color: rgb(var(--c-borde-fuerte)) transparent;
 
   &::-webkit-scrollbar {
     width: 10px;
@@ -261,12 +331,12 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background-color: #c3c3d0;
+    background-color: rgb(var(--c-borde-fuerte));
     border-radius: 5px;
     border: 3px solid transparent;
     background-clip: content-box;
 
-    &:hover { background-color: #9a9aab; }
+    &:hover { background-color: rgb(var(--c-tinta-3)); }
   }
 }
 
@@ -280,38 +350,39 @@
   border: none;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 0.93rem;
-  color: #444;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  color: rgb(var(--c-tinta-2));
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 
   &__nombre { flex: 1; }
 
   &__flecha {
     font-size: 1.1rem;
-    color: #ccc;
+    color: rgb(var(--c-tinta-3));
     line-height: 1;
   }
 
-  // La que se está viendo a la derecha
+  /* La que se está viendo a la derecha */
   &--activa {
-    background: white;
-    color: #1a1a2e;
+    background: rgb(var(--c-superficie));
+    color: rgb(var(--c-tinta));
     font-weight: 600;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--s-tarjeta);
 
-    .principal__flecha { color: #e94560; }
+    .principal__flecha { color: rgb(var(--c-marca)); }
   }
 
-  // La que está filtrando ahora mismo el catálogo
+  /* La que está filtrando ahora mismo el catálogo */
   &--filtrada {
-    border-left: 3px solid #e94560;
+    border-left: 3px solid rgb(var(--c-marca));
     padding-left: 11px;
   }
 }
 
-// ── Subcategorías en columnas ───────────────────────────────────────────────
+/* ── Subcategorías en columnas ─────────────────────────────────────────── */
 
 .columnas {
   column-count: 3;
@@ -333,47 +404,59 @@
   margin-bottom: 2px;
   font-family: inherit;
   font-size: 0.9rem;
-  color: #555;
+  line-height: 1.4;
+  color: rgb(var(--c-tinta-2));
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background 0.15s, color 0.15s;
 
   &:hover {
-    background: #fdf0f3;
-    color: #e94560;
+    background: rgb(var(--c-marca-suave));
+    color: rgb(var(--c-marca));
   }
 
   &--filtrada {
-    background: #1a1a2e;
-    color: white;
+    background: rgb(var(--c-tinta));
+    color: rgb(var(--c-superficie));
     font-weight: 500;
 
-    &:hover { background: #1a1a2e; color: white; }
+    &:hover {
+      background: rgb(var(--c-tinta));
+      color: rgb(var(--c-superficie));
+    }
   }
 }
 
 .ver-todo {
   display: inline-block;
-  background: #f0f0f5;
+  background: rgb(var(--c-superficie-2));
   border: none;
   border-radius: 20px;
   padding: 9px 20px;
   margin-bottom: 1.2rem;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.875rem;
+  line-height: 1.2;
   font-weight: 600;
-  color: #1a1a2e;
+  color: rgb(var(--c-tinta));
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.2s, color 0.2s;
 
-  &:hover { background: #1a1a2e; color: white; }
+  &:hover {
+    background: rgb(var(--c-tinta));
+    color: rgb(var(--c-superficie));
+  }
 
-  &--filtrada { background: #1a1a2e; color: white; }
+  &--filtrada {
+    background: rgb(var(--c-tinta));
+    color: rgb(var(--c-superficie));
+  }
 }
 
 .sin-sub {
-  color: #999;
+  color: rgb(var(--c-tinta-2));
   font-size: 0.9rem;
+  line-height: 1.6;
   margin: 0;
 }
 
@@ -382,15 +465,15 @@
   background: none;
   border: none;
   font-size: 1.3rem;
-  color: #1a1a2e;
+  color: rgb(var(--c-tinta));
   cursor: pointer;
   padding: 2px 8px;
   line-height: 1;
 }
 
-// ── Móvil: navegación por pasos ─────────────────────────────────────────────
-// Dos paneles lado a lado no caben, así que se ve uno a la vez: la lista de
-// categorías y, al tocar una, sus subcategorías con un botón de volver.
+/* ── Móvil: navegación por pasos ─────────────────────────────────────────────
+   Dos paneles lado a lado no caben, así que se ve uno a la vez: la lista de
+   categorías y, al tocar una, sus subcategorías con un botón de volver.      */
 
 @media (max-width: 860px) {
   .menu {
@@ -409,14 +492,14 @@
     &__principales {
       height: 100%;
       border-right: none;
-      background: white;
+      background: rgb(var(--c-superficie));
       padding: 0 8px 1.5rem;
     }
 
     &__sub {
       position: absolute;
       inset: 0;
-      background: white;
+      background: rgb(var(--c-superficie));
       padding: 0 1rem 1.5rem;
     }
 
@@ -427,16 +510,18 @@
       gap: 10px;
       padding: 1rem 0.6rem;
       margin-bottom: 4px;
-      border-bottom: 1px solid #f0f0f0;
+      border-bottom: 1px solid rgb(var(--c-borde));
       position: sticky;
       top: 0;
-      background: white;
+      background: rgb(var(--c-superficie));
       z-index: 2;
 
       span {
-        font-size: 1.05rem;
+        font-size: 1.0625rem;
+        line-height: 1.25;
+        letter-spacing: -0.012em;
         font-weight: 700;
-        color: #1a1a2e;
+        color: rgb(var(--c-tinta));
       }
     }
 
@@ -444,10 +529,10 @@
       padding: 1rem 0 0.9rem;
       margin-bottom: 1rem;
 
-      h3 { font-size: 1.1rem; }
+      h3 { font-size: 1.0625rem; }
     }
 
-    // Mientras no se elige nada, el panel derecho no estorba
+    /* Mientras no se elige nada, el panel derecho no estorba */
     &__caja:not(.menu__caja--en-sub) .menu__sub { display: none; }
   }
 
@@ -463,9 +548,9 @@
 
   .sub {
     min-height: 46px;
-    font-size: 0.98rem;
+    font-size: 0.9375rem;
     padding: 12px 10px;
-    border-bottom: 1px solid #f7f7f7;
+    border-bottom: 1px solid rgb(var(--c-borde));
     border-radius: 0;
   }
 
@@ -476,20 +561,25 @@
   }
 }
 
-// ── Resto ───────────────────────────────────────────────────────────────────
+/* ── Resto ─────────────────────────────────────────────────────────────── */
 
 .btn-limpiar {
   background: none;
-  border: 1.5px solid #ddd;
+  border: 1.5px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 8px 18px;
-  font-size: 0.9rem;
-  color: #666;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  font-family: inherit;
+  color: rgb(var(--c-tinta-2));
   cursor: pointer;
   margin-top: 12px;
-  transition: all 0.2s;
+  transition: border-color 0.2s, color 0.2s;
 
-  &:hover { border-color: #1a1a2e; color: #1a1a2e; }
+  &:hover {
+    border-color: rgb(var(--c-marca));
+    color: rgb(var(--c-marca));
+  }
 }
 
 .paginacion {
@@ -499,50 +589,74 @@
   gap: 1rem;
   margin-top: 2rem;
 
-  span { color: #666; font-size: 0.9rem; }
+  span {
+    color: rgb(var(--c-tinta-2));
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .btn-pag {
-  background: #1a1a2e;
-  color: white;
+  background: rgb(var(--c-tinta));
+  color: rgb(var(--c-superficie));
   border: none;
   border-radius: 8px;
   padding: 8px 16px;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.2;
   cursor: pointer;
-  &:disabled { background: #ccc; cursor: not-allowed; }
-  &:hover:not(:disabled) { background: #e94560; }
+  transition: background 0.2s, color 0.2s;
+
+  &:disabled {
+    background: rgb(var(--c-superficie-2));
+    color: rgb(var(--c-tinta-3));
+    cursor: not-allowed;
+  }
+
+  &:hover:not(:disabled) {
+    background: rgb(var(--c-marca));
+    color: rgb(var(--c-marca-txt));
+  }
 }
 
-// Aviso de que el catálogo está filtrado por un vendedor. Va arriba de todo y
-// con su salida a la vista: quien llega desde la página de un vendedor debe
-// poder ver el resto de la tienda sin borrar la URL a mano.
+/* Aviso de que el catálogo está filtrado por un vendedor. Va arriba de todo y
+   con su salida a la vista: quien llega desde la página de un vendedor debe
+   poder ver el resto de la tienda sin borrar la URL a mano.
+
+   Era azul (#eff6ff sobre #1e3a8a) y ahora usa el acento: con la paleta nueva,
+   un azul informativo al lado del azul marino de la estructura no se
+   distinguía de un bloque cualquiera. */
 .filtro-vendedor {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: rgb(var(--c-marca-suave));
+  border: 1px solid rgb(var(--c-marca) / 0.35);
   border-radius: 10px;
   padding: 0.7rem 1rem;
   margin-bottom: 1rem;
   font-size: 0.9rem;
-  color: #1e3a8a;
+  line-height: 1.55;
+  color: rgb(var(--c-marca));
 
   strong { font-weight: 600; }
 
   button {
     background: none;
     border: none;
-    color: #1d4ed8;
+    color: rgb(var(--c-marca));
     font-family: inherit;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
+    font-weight: 600;
     text-decoration: underline;
+    text-underline-offset: 2px;
     cursor: pointer;
     padding: 0;
 
-    &:hover { color: #1e40af; }
+    &:hover { color: rgb(var(--c-marca-fuerte)); }
   }
 }
 

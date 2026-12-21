@@ -6,15 +6,15 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    background: #fff;
-    border: 1.5px solid #e5e7eb;
+    background: rgb(var(--c-superficie));
+    border: 1.5px solid rgb(var(--c-borde-fuerte));
     border-radius: 12px;
     padding: 0.1rem 0.9rem;
     transition: border-color 0.15s, box-shadow 0.15s;
 
     &:focus-within {
-      border-color: #1a1a2e;
-      box-shadow: 0 0 0 3px rgba(26, 26, 46, 0.08);
+      border-color: rgb(var(--c-tinta));
+      box-shadow: 0 0 0 3px rgb(var(--c-marca) / 0.18);
     }
 
     input {
@@ -26,9 +26,9 @@
       padding: 0.75rem 0;
       font-size: 0.98rem;
       font-family: inherit;
-      color: #1a1a2e;
+      color: rgb(var(--c-tinta));
 
-      &::placeholder { color: #9ca3af; }
+      &::placeholder { color: rgb(var(--c-tinta-3)); }
 
       // La X del navegador sobra: ya hay un botón propio
       &::-webkit-search-cancel-button { display: none; }
@@ -36,20 +36,21 @@
   }
 
   &__lupa {
-    font-size: 0.95rem;
-    opacity: 0.6;
+    color: rgb(var(--c-tinta-3));
   }
 
   &__limpiar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     background: none;
     border: none;
-    color: #9ca3af;
-    font-size: 0.95rem;
+    color: rgb(var(--c-tinta-3));
     cursor: pointer;
-    padding: 0.3rem;
+    padding: 0.35rem;
     line-height: 1;
 
-    &:hover { color: #e94560; }
+    &:hover { color: rgb(var(--c-marca)); }
   }
 }
 
@@ -61,10 +62,10 @@
   left: 0;
   right: 0;
   z-index: 50;
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  background: rgb(var(--c-superficie));
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--s-tarjeta-alta);
   overflow: hidden;
   max-height: 420px;
   overflow-y: auto;
@@ -75,7 +76,7 @@
     margin: 0;
     padding: 1rem;
     font-size: 0.88rem;
-    color: #9ca3af;
+    color: rgb(var(--c-tinta-3));
   }
 }
 
@@ -87,7 +88,7 @@
   padding: 0.6rem 0.9rem;
   background: none;
   border: none;
-  border-bottom: 1px solid #f5f5f7;
+  border-bottom: 1px solid rgb(var(--c-borde));
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -95,14 +96,14 @@
   &:last-child { border-bottom: none; }
 
   // Vale para el ratón y para las flechas del teclado
-  &--activa { background: #f7f7fb; }
+  &--activa { background: rgb(var(--c-superficie-2)); }
 
   &__foto {
     width: 44px;
     height: 44px;
     object-fit: contain;
     border-radius: 8px;
-    background: #fafafa;
+    background: rgb(var(--c-superficie-2));
     flex-shrink: 0;
   }
 
@@ -110,7 +111,7 @@
     flex: 1;
     min-width: 0;
     font-size: 0.92rem;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -119,7 +120,7 @@
   &__precio {
     font-size: 0.9rem;
     font-weight: 700;
-    color: #1a1a2e;
+    color: rgb(var(--c-tinta));
     white-space: nowrap;
   }
 }
@@ -128,7 +129,7 @@
 .correccion {
   padding: 0.9rem;
   font-size: 0.9rem;
-  color: #4b5563;
+  color: rgb(var(--c-tinta-2));
   line-height: 1.6;
 
   button {
@@ -138,7 +139,7 @@
     font-family: inherit;
     font-size: 0.95rem;
     font-weight: 600;
-    color: #e94560;
+    color: rgb(var(--c-marca));
     text-decoration: underline;
     cursor: pointer;
   }

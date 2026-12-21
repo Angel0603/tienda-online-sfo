@@ -32,14 +32,18 @@
         <span></span><span></span><span></span>
       </span>
       Categorías
-      <span class="btn-categorias__flecha">{{ menuAbierto ? '▲' : '▼' }}</span>
+      <app-icono class="btn-categorias__flecha"
+                 [class.btn-categorias__flecha--abierta]="menuAbierto"
+                 nombre="flecha-abajo" [tamano]="15"></app-icono>
     </button>
 
     <!-- Rastro de lo filtrado, siempre a la vista -->
     <div class="rastro" *ngIf="hayFiltros">
       <span class="rastro__texto">{{ nombreFiltro }}</span>
       <button class="rastro__quitar" (click)="limpiarFiltros()"
-              aria-label="Quitar filtro">✕</button>
+              aria-label="Quitar filtro">
+        <app-icono nombre="cerrar" [tamano]="13"></app-icono>
+      </button>
     </div>
 
     <span class="barra__conteo" *ngIf="!cargando">{{ total }} producto(s)</span>
@@ -56,27 +60,35 @@
         <div class="menu__titulo-movil">
           <span>Elige una categoría</span>
           <button class="menu__cerrar" (click)="cerrarMenu()"
-                  aria-label="Cerrar">✕</button>
+                  aria-label="Cerrar">
+            <app-icono nombre="cerrar" [tamano]="17"></app-icono>
+          </button>
         </div>
 
         <button class="principal"
                 *ngFor="let p of principales"
                 [class.principal--activa]="principalEnFoco?.id === p.id"
                 [class.principal--filtrada]="estaFiltrada(p.id)"
-                (mouseenter)="enfocar(p)"
+                (mouseenter)="enfocarConMouse(p)"
                 (click)="enfocar(p)">
           <span class="principal__nombre">{{ p.nombre }}</span>
-          <span class="principal__flecha">›</span>
+          <app-icono class="principal__flecha" nombre="flecha-derecha"
+                     [tamano]="15"></app-icono>
         </button>
       </div>
 
       <!-- Columna derecha -->
       <div class="menu__sub" *ngIf="principalEnFoco">
         <div class="menu__sub-header">
-          <button class="btn-volver" (click)="volverAPrincipales()">←</button>
+          <button class="btn-volver" (click)="volverAPrincipales()"
+                  aria-label="Volver">
+            <app-icono nombre="flecha-izquierda" [tamano]="17"></app-icono>
+          </button>
           <h3>{{ principalEnFoco.nombre }}</h3>
           <button class="menu__cerrar menu__cerrar--escritorio"
-                  (click)="cerrarMenu()" aria-label="Cerrar">✕</button>
+                  (click)="cerrarMenu()" aria-label="Cerrar">
+            <app-icono nombre="cerrar" [tamano]="17"></app-icono>
+          </button>
         </div>
 
         <!-- Para quien quiere la categoría entera, sin afinar -->
@@ -129,9 +141,15 @@
 
     <!-- Paginación -->
     <div class="paginacion" *ngIf="totalPaginas > 1">
-      <button class="btn-pag" (click)="cambiarPagina(paginaActual - 1)" [disabled]="paginaActual === 1">←</button>
+      <button class="btn-pag" (click)="cambiarPagina(paginaActual - 1)"
+              [disabled]="paginaActual === 1" aria-label="Página anterior">
+        <app-icono nombre="flecha-izquierda" [tamano]="16"></app-icono>
+      </button>
       <span>Página {{ paginaActual }} de {{ totalPaginas }} ({{ total }} productos)</span>
-      <button class="btn-pag" (click)="cambiarPagina(paginaActual + 1)" [disabled]="paginaActual === totalPaginas">→</button>
+      <button class="btn-pag" (click)="cambiarPagina(paginaActual + 1)"
+              [disabled]="paginaActual === totalPaginas" aria-label="Página siguiente">
+        <app-icono nombre="flecha-derecha" [tamano]="16"></app-icono>
+      </button>
     </div>
   </div>
 </div>

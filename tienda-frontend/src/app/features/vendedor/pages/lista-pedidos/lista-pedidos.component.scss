@@ -12,36 +12,77 @@
     h1 { margin: 0; font-size: 1.5rem; }
   }
 
+  /* Los chips, en carrusel. Son seis con su conteo: en un teléfono no caben
+     en una fila, y apilarlos en tres renglones empuja los pedidos fuera de la
+     pantalla.
+
+     `proximity` y no `mandatory` en el enganche: con `mandatory` el navegador
+     obliga a parar justo en un chip, y si el pulgar da un empujón corto la
+     fila rebota hacia atrás. Con `proximity` solo ajusta cuando ya estabas
+     cerca de uno. */
   &__filtros {
     display: flex;
     gap: 8px;
     overflow-x: auto;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
     padding-bottom: 8px;
+
+    /* La barra de desplazamiento sobra: es un gesto, no un control */
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  /* Campo de búsqueda con su lupa dentro */
+  &__buscar-caja {
+    position: relative;
+    margin: 8px 0 16px;
+  }
+
+  &__buscar-lupa {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgb(var(--c-tinta-3));
+    pointer-events: none;
   }
 
   &__buscar {
     width: 100%;
-    margin: 8px 0 16px;
-    padding: 10px 12px;
-    border: 1px solid #d0d5dd;
+    margin: 0;
+    padding: 10px 12px 10px 38px;
+    background: rgb(var(--c-superficie));
+    color: rgb(var(--c-tinta));
+    border: 1px solid rgb(var(--c-borde-fuerte));
     border-radius: 8px;
     font-size: 1rem;
     box-sizing: border-box;
   }
 
   &__msg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     text-align: center;
-    color: #667085;
+    color: rgb(var(--c-tinta-2));
     padding: 24px 0;
 
-    &--error { color: #b42318; }
+    &--error { color: rgb(var(--c-alto)); }
   }
 }
 
 .btn-actualizar,
 .btn-mas {
-  background: #fff;
-  border: 1px solid #d0d5dd;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: rgb(var(--c-tinta));
+  background: rgb(var(--c-superficie));
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
   padding: 8px 14px;
   cursor: pointer;
@@ -54,8 +95,8 @@
 
 .chip {
   flex: 0 0 auto;
-  background: #fff;
-  border: 1px solid #d0d5dd;
+  background: rgb(var(--c-superficie));
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 999px;
   padding: 6px 12px;
   font-size: 0.85rem;
@@ -63,7 +104,7 @@
   white-space: nowrap;
 
   &__n {
-    background: #eef0f3;
+    background: rgb(var(--c-superficie-2));
     border-radius: 999px;
     padding: 1px 7px;
     margin-left: 4px;
@@ -71,17 +112,17 @@
   }
 
   &--activo {
-    background: #198754;
-    border-color: #198754;
-    color: #fff;
+    background: rgb(var(--c-ok));
+    border-color: rgb(var(--c-ok));
+    color: rgb(var(--c-solido-txt));
 
-    .chip__n { background: rgba(255, 255, 255, 0.25); color: #fff; }
+    .chip__n { background: rgb(var(--c-solido-txt) / 0.25); color: rgb(var(--c-solido-txt)); }
   }
 }
 
 .pedido {
-  background: #fff;
-  border: 1px solid #e4e7ec;
+  background: rgb(var(--c-superficie));
+  border: 1px solid rgb(var(--c-borde));
   border-radius: 12px;
   padding: 14px;
   margin-bottom: 12px;
@@ -94,19 +135,19 @@
   }
 
   &__num { font-size: 1.1rem; }
-  &__fecha { margin-left: 8px; color: #667085; font-size: 0.8rem; }
+  &__fecha { margin-left: 8px; color: rgb(var(--c-tinta-2)); font-size: 0.8rem; }
 
   &__cliente {
     margin: 4px 0;
-    a { margin-left: 6px; color: #198754; text-decoration: none; }
+    a { margin-left: 6px; color: rgb(var(--c-ok)); text-decoration: none; }
   }
 
-  &__direccion { margin: 4px 0 2px; color: #344054; }
+  &__direccion { margin: 4px 0 2px; color: rgb(var(--c-tinta)); }
 
   // La referencia, un paso por debajo de la dirección: la acompaña, no compite
   &__referencia {
     margin: 0 0 8px;
-    color: #667085;
+    color: rgb(var(--c-tinta-2));
     font-size: 0.88rem;
     line-height: 1.45;
   }
@@ -115,8 +156,8 @@
     list-style: none;
     margin: 0 0 10px;
     padding: 8px 0;
-    border-top: 1px dashed #e4e7ec;
-    border-bottom: 1px dashed #e4e7ec;
+    border-top: 1px dashed rgb(var(--c-borde));
+    border-bottom: 1px dashed rgb(var(--c-borde));
 
     li { display: flex; justify-content: space-between; padding: 2px 0; font-size: 0.9rem; }
   }
@@ -133,9 +174,12 @@
 }
 
 .btn-mapa {
-  background: #e7f6ec;
-  color: #146c43;
-  border: 1px solid #b7e4c7;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgb(var(--c-ok-suave));
+  color: rgb(var(--c-ok));
+  border: 1px solid rgb(var(--c-ok) / 0.35);
   border-radius: 8px;
   padding: 8px 12px;
   cursor: pointer;
@@ -145,9 +189,12 @@
 // Navegar hasta el domicilio. Comparte la forma del botón de mapa pero en
 // azul: son dos acciones distintas y en el reparto se tocan a prisa.
 .btn-llegar {
-  background: #e7f0fb;
-  color: #0c447c;
-  border: 1px solid #b5d4f4;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgb(var(--c-info-suave));
+  color: rgb(var(--c-info));
+  border: 1px solid rgb(var(--c-info) / 0.35);
   border-radius: 8px;
   padding: 8px 12px;
   cursor: pointer;
@@ -158,9 +205,12 @@
 // ocasional y no debe competir con el cambio de estado, que es lo que el
 // vendedor usa en cada pedido. En rojo, porque esta sí le quita algo a alguien.
 .btn-bloquear {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   background: none;
-  color: #b91c1c;
-  border: 1px solid #f1c9c9;
+  color: rgb(var(--c-alto));
+  border: 1px solid rgb(var(--c-alto) / 0.35);
   border-radius: 8px;
   padding: 8px 12px;
   cursor: pointer;
@@ -169,8 +219,8 @@
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    border-color: #b91c1c;
-    background: #fef2f2;
+    border-color: rgb(var(--c-alto));
+    background: rgb(var(--c-alto-suave));
   }
 
   &:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -178,12 +228,12 @@
   // Ya bloqueado: el mismo botón deshace, en verde, porque devuelve algo en
   // vez de quitarlo
   &--deshacer {
-    color: #166534;
-    border-color: #bbf7d0;
+    color: rgb(var(--c-ok));
+    border-color: rgb(var(--c-ok) / 0.35);
 
     &:hover:not(:disabled) {
-      border-color: #166534;
-      background: #f0fdf4;
+      border-color: rgb(var(--c-ok));
+      background: rgb(var(--c-ok-suave));
     }
   }
 }
@@ -194,8 +244,8 @@
   margin-left: 6px;
   padding: 1px 8px;
   border-radius: 20px;
-  background: #f8d7da;
-  color: #842029;
+  background: rgb(var(--c-alto-suave));
+  color: rgb(var(--c-alto));
   font-size: 11px;
   font-weight: 500;
   vertical-align: middle;
@@ -203,9 +253,9 @@
 
 .select-estado {
   padding: 8px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid rgb(var(--c-borde-fuerte));
   border-radius: 8px;
-  background: #fff;
+  background: rgb(var(--c-superficie));
 }
 
 .badge {
@@ -214,25 +264,28 @@
   font-size: 0.75rem;
   font-weight: 600;
 
-  &--pendiente  { background: #fff4e5; color: #b54708; }
-  &--confirmado { background: #e0f2fe; color: #026aa2; }
-  &--en_camino  { background: #ede9fe; color: #5925dc; }
-  &--entregado  { background: #dcfae6; color: #067647; }
-  &--cancelado  { background: #fee4e2; color: #b42318; }
+  &--pendiente  { background: rgb(var(--c-aviso-suave)); color: rgb(var(--c-aviso)); }
+  &--confirmado { background: rgb(var(--c-info-suave)); color: rgb(var(--c-info)); }
+  &--en_camino  { background: rgb(var(--c-ruta-suave)); color: rgb(var(--c-ruta)); }
+  &--entregado  { background: rgb(var(--c-ok-suave)); color: rgb(var(--c-ok)); }
+  &--cancelado  { background: rgb(var(--c-alto-suave)); color: rgb(var(--c-alto)); }
 }
 
 .btn-aviso {
-  background: #fff7e6;
-  color: #93370d;
-  border: 1px solid #fedf89;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgb(var(--c-aviso-suave));
+  color: rgb(var(--c-aviso));
+  border: 1px solid rgb(var(--c-aviso) / 0.35);
   border-radius: 8px;
   padding: 8px 12px;
   cursor: pointer;
   font-size: 0.9rem;
 
   &__n {
-    background: #f79009;
-    color: #fff;
+    background: rgb(var(--c-aviso));
+    color: rgb(var(--c-solido-txt));
     border-radius: 999px;
     padding: 0 6px;
     margin-left: 4px;
@@ -251,7 +304,7 @@
   z-index: 1000;
 
   &__caja {
-    background: #fff;
+    background: rgb(var(--c-superficie));
     border-radius: 14px;
     padding: 20px;
     width: 100%;
@@ -262,31 +315,31 @@
     h2 { margin: 0 0 4px; font-size: 1.2rem; }
   }
 
-  &__sub { margin: 0 0 12px; color: #667085; font-size: 0.85rem; }
+  &__sub { margin: 0 0 12px; color: rgb(var(--c-tinta-2)); font-size: 0.85rem; }
 
   &__texto {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #d0d5dd;
+    border: 1px solid rgb(var(--c-borde-fuerte));
     border-radius: 8px;
     font: inherit;
     resize: vertical;
     box-sizing: border-box;
   }
 
-  &__contador { display: block; text-align: right; color: #98a2b3; margin: 2px 0 10px; }
+  &__contador { display: block; text-align: right; color: rgb(var(--c-tinta-3)); margin: 2px 0 10px; }
 
   &__historial {
     list-style: none;
     margin: 0 0 12px;
     padding: 8px 0 0;
-    border-top: 1px dashed #e4e7ec;
+    border-top: 1px dashed rgb(var(--c-borde));
     font-size: 0.8rem;
-    color: #475467;
+    color: rgb(var(--c-tinta-2));
 
     li { padding: 3px 0; }
-    span { color: #98a2b3; margin-right: 6px; }
-    em { color: #b42318; }
+    span { color: rgb(var(--c-tinta-3)); margin-right: 6px; }
+    em { color: rgb(var(--c-alto)); }
   }
 
   &__acciones { display: flex; justify-content: flex-end; gap: 8px; }
@@ -300,18 +353,21 @@
 }
 
 .plantilla {
-  background: #f2f4f7;
-  border: 1px solid #e4e7ec;
+  background: rgb(var(--c-superficie-2));
+  border: 1px solid rgb(var(--c-borde));
   border-radius: 999px;
   padding: 5px 12px;
   font-size: 0.8rem;
   cursor: pointer;
 
-  &:hover { background: #e4e7ec; }
+  &:hover { background: rgb(var(--c-superficie-3)); }
 }
 
 .btn-cancelar,
 .btn-enviar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   border-radius: 8px;
   padding: 9px 16px;
   font-size: 0.9rem;
@@ -320,5 +376,94 @@
   &:disabled { opacity: 0.6; cursor: default; }
 }
 
-.btn-cancelar { background: #fff; border: 1px solid #d0d5dd; }
-.btn-enviar { background: #198754; color: #fff; border: 1px solid #198754; }
+.btn-cancelar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px; background: rgb(var(--c-superficie)); border: 1px solid rgb(var(--c-borde-fuerte)); }
+.btn-enviar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px; background: rgb(var(--c-ok)); color: rgb(var(--c-solido-txt)); border: 1px solid rgb(var(--c-ok)); }
+
+
+/* El degradado del borde derecho: avisa de que la fila de chips sigue, sin
+   ocupar sitio ni necesitar una flecha que en táctil nadie toca.
+
+   Termina en el mismo color con opacidad 0 y no en `transparent`:
+   `transparent` es negro transparente, y en Safari eso deja un velo gris
+   sucio en la mitad del degradado. */
+.filtros-carrusel {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 8px;
+    width: 32px;
+    background: linear-gradient(
+      to left,
+      rgb(var(--c-lienzo)),
+      rgb(var(--c-lienzo) / 0)
+    );
+    pointer-events: none;
+  }
+}
+
+.chip {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+}
+
+/* El desplegable de estado: al quitarle la apariencia nativa para darle forma
+   también se va su flechita, así que se repone con la del sistema de diseño. */
+.select-estado {
+  appearance: none;
+  background-image: var(--i-flecha-select);
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 1.05rem;
+  padding-right: 2.2rem;
+}
+
+/* ── Celular ─────────────────────────────────────────────────────────────────
+   Es la pantalla que el vendedor mira desde el teléfono mientras reparte, y
+   no tenía ni una regla de pantalla chica.
+
+   La fila de filtros se queda con su `overflow-x: auto`, que ahí sí es lo
+   correcto: son chips cortos y se recorren con el pulgar. Lo que se arregla
+   es el resto.                                                               */
+
+@media (max-width: 640px) {
+  .pedidos__encabezado {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .pedido {
+    &__cabecera,
+    &__pie {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    /* La fecha va bajo el número en vez de a su lado: juntos pasan de 360 px */
+    &__fecha {
+      margin-left: 0;
+      display: block;
+    }
+
+    &__acciones {
+      width: 100%;
+      > * { flex: 1 1 140px; justify-content: center; }
+    }
+  }
+
+  .btn-actualizar,
+  .btn-mas {
+    width: 100%;
+    justify-content: center;
+  }
+}

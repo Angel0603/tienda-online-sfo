@@ -1,11 +1,42 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>TiendaFrontend</title>
+  <title>Coquito Shop</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+  <!-- ── El tema, antes de que se pinte nada ───────────────────────────────
+
+       Este script tiene que ir aquí, en el <head>, y tiene que ser en línea.
+       No puede vivir en un servicio de Angular.
+
+       La razón: Angular arranca después de que el navegador ya pintó la
+       página. Si la clase `dark` se pusiera desde un servicio, el cliente
+       vería la tienda en blanco durante unas décimas de segundo y luego
+       saltaría a oscuro. En un celular de gama baja ese salto dura lo
+       suficiente para molestar, y de noche deslumbra.
+
+       Corriendo aquí, el <html> ya trae la clase antes del primer pintado.
+
+       Orden de decisión: lo que el cliente haya elegido antes manda; si nunca
+       ha elegido, se sigue la preferencia de su sistema.
+
+       El try/catch es necesario: en modo privado, o con las cookies de sitio
+       bloqueadas, leer localStorage lanza una excepción. Sin el catch, esa
+       excepción detiene el script y la página se queda sin tema. -->
+  <script>
+    (function () {
+      try {
+        var guardado = localStorage.getItem('tema');
+        var oscuro = guardado
+          ? guardado === 'oscuro'
+          : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (oscuro) document.documentElement.classList.add('dark');
+      } catch (e) { /* sin preferencia guardada: se queda en claro */ }
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

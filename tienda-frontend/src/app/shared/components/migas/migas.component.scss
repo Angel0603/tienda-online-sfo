@@ -20,18 +20,18 @@
   }
 
   &__enlace {
-    color: var(--texto-suave, #6b7280);
+    color: var(--texto-suave, rgb(var(--c-tinta-2)));
     text-decoration: none;
 
     &:hover {
-      color: var(--texto, #1a1a2e);
+      color: var(--texto, rgb(var(--c-tinta)));
       text-decoration: underline;
     }
   }
 
   // Dónde estás: se distingue sin gritar
   &__actual {
-    color: var(--texto, #1a1a2e);
+    color: var(--texto, rgb(var(--c-tinta)));
     font-weight: 600;
 
     // Un nombre de producto largo no debe empujar la línea entera
@@ -42,7 +42,7 @@
   }
 
   &__flecha {
-    color: #c9cbd1;
+    color: rgb(var(--c-tinta-3));
   }
 }
 

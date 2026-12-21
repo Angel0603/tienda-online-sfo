@@ -455,7 +455,7 @@ namespace tienda_backend.Controllers
             // La imagen anterior se borra después de guardar: si el guardado
             // falla, la que sigue en la base de datos es la vieja y no hay que
             // haberla destruido.
-            var imagenAnterior = producto.ImagenUrl;
+            var galeriaAnterior = producto.Galeria.ToList();
 
             producto.Nombre = request.Nombre;
             producto.Descripcion = request.Descripcion;
@@ -496,7 +496,12 @@ namespace tienda_backend.Controllers
             await AsignarCategoriasAsync(producto.Id, request.CategoriaIds);
 
             await _context.SaveChangesAsync();
-            await _imagenes.BorrarSiCambioAsync(imagenAnterior, producto.ImagenUrl);
+            var galeriaNueva = producto.Galeria;
+            foreach (var vieja in galeriaAnterior.Where(u =>
+                !galeriaNueva.Contains(u, StringComparer.OrdinalIgnoreCase)))
+            {
+                await _imagenes.BorrarPorUrlAsync(vieja);
+            }
 
             return Ok(MapearProducto(producto));
         }
@@ -511,13 +516,14 @@ namespace tienda_backend.Controllers
             if (producto == null) return NotFound();
             if (vendedorId == null || producto.VendedorId != vendedorId.Value) return Forbid();
 
-            var imagen = producto.ImagenUrl;
+            var galeria = producto.Galeria.ToList();
 
             _context.Productos.Remove(producto);
             await _context.SaveChangesAsync();
 
             // El producto ya no existe, así que su imagen no la usa nadie
-            await _imagenes.BorrarPorUrlAsync(imagen);
+            foreach (var foto in galeria)
+                await _imagenes.BorrarPorUrlAsync(foto);
 
             return NoContent();
         }
