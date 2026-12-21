@@ -98,6 +98,15 @@ services:
       Jwt__Audience: tienda-frontend
       Bot__Url: "http://bot:8000/"
       Bot__ApiKey: "${BOT_API_KEY}"
+      # La URL que Evolution va a llamar cuando llegue un mensaje de WhatsApp.
+      #
+      # Es interna a propósito: Evolution y el bot están en la misma red de
+      # Docker, así que el aviso nunca sale del servidor. En desarrollo esto
+      # era una URL de ngrok porque Evolution corría en Docker y el bot fuera.
+      Bot__WebhookUrl: "http://bot:8000"
+      # Tiene que ser el mismo valor que el BOT_WEBHOOK_TOKEN del bot: el bot
+      # rechaza cualquier webhook que no lo traiga.
+      Bot__WebhookToken: "${BOT_WEBHOOK_TOKEN}"
       Evolution__Url: "http://evolution-api:8080/"
       Evolution__ApiKey: "${EVOLUTION_API_KEY}"
       BgClear__ApiKey: "${BGCLEAR_API_KEY}"
@@ -114,7 +123,8 @@ services:
       redis: { condition: service_healthy }
     environment:
       # Con esto el bot se niega a arrancar si falta una clave, en vez de
-      # levantar con la cadena vacía y aceptar webhooks sin token.
+      # levantar con la cadena vacía y aceptar webhooks sin token. Lo decide
+      # config.py, que por omisión asume desarrollo.
       ENTORNO: produccion
       BACKEND_URL: "http://backend:8080"
       TIENDA_URL: "https://${DOMINIO}"
@@ -124,6 +134,9 @@ services:
       REDIS_URL: "redis://:${REDIS_PASSWORD}@redis:6379"
       BOT_WEBHOOK_TOKEN: "${BOT_WEBHOOK_TOKEN}"
       BOT_API_KEY: "${BOT_API_KEY}"
+      # VENDEDOR_ID y VENDEDOR_AVISO_NUMERO ya no se pasan: con varios
+      # vendedores dejaron de ser fijos, y el bot los resuelve por instancia
+      # contra el backend.
     networks: [tienda-net]
 
   frontend:
